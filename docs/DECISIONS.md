@@ -231,3 +231,8 @@ Experiments (300 mirror games and 900 games against the other decks per row, car
 Full `npm run sim -- --games 400` afterwards: no draws in any pairing. Deck win rates against the other decks: Max 59%, Fortress 53%, Starter 49%, Poison 40%. The first player wins 66% of decided games. The Fortress mirror is still long, at about 33 turns in total.
 
 **Still open:** this fixes the dev deck, not the underlying risk. A human or Oliver (the shield rival, GDD §6) with enough shield and little damage could still stall. Phase 2 may need a rule that ends long matches, for example damage that grows after a set turn. Poison lost its easy Fortress matchup and is now the weakest dev deck.
+
+## 2026-12-03: First-player balance accepted; Phase 1 complete
+
+**Decision:** The user kept second-player compensation at +1 card and +1 energy, with a 66% first-player win rate in AI-vs-AI simulations, and closed milestone 1.6. Phase 1 is complete.
+**Reason:** It is a clear improvement on 83%, and it was the fix the user chose. Matches are still short with the Phase 1 cards. Phase 2 adds draw, energy and Power cards, which will change the race, so the balance should be measured again then. If first-player wins need to come down, the strongest lever is extra energy: +1 card and +2 energy gave 47%.

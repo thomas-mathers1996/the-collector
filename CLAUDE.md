@@ -13,7 +13,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 
 ## Current status
 
-- **Phase 1: Combat prototype.** The plan was approved on 2026-12-03. Milestones 1.1 to 1.5 are done: the game is playable in the browser (`npm run dev`). Milestone 1.6 (playtest and tune) is in progress. Second-player compensation is on and cuts first-player wins from 83% to 66% in simulations. The Fortress dev deck now has real damage cards, which ended the mirror stalemate. Whether to push first-player balance further, and whether Phase 2 needs a rule against long matches, are open (see "Open design questions").
+- **Phase 1: Combat prototype (complete 2026-12-03).** All milestones, 1.1 to 1.6, are done. The game is playable in the browser (`npm run dev`). The second player gets +1 card and +1 energy on their first turn, and the Fortress dev deck no longer stalls. In simulations the first player wins 66% of decided games, which the user accepted. Next step: Phase 2 (cards and rivals, GDD §9). Plan it with the user and get their approval before building anything.
 - Update this section whenever a milestone or phase is finished.
 
 ### Phase 1 scope (approved 2026-12-03)
@@ -34,7 +34,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 - [x] 1.3 (done 2026-12-03) Effect interpreter, the 12 cards, decks, deck validation, per-card tests, invariant fuzz test.
 - [x] 1.4 (done 2026-12-03) AI for Max, AI fairness test, `npm run sim`.
 - [x] 1.5 (done 2026-12-03) Battle scene: hand, play and end turn, status panels, combat log, event-driven animation, paced AI turns, results and rematch. Plus a dev deck menu.
-- [ ] 1.6 Playtest and tune; record findings in `docs/DECISIONS.md`.
+- [x] 1.6 (done 2026-12-03) Playtest and tune: second-player compensation, the turn-order banner, `npm run sim -- --rules`, and a Fortress dev deck that no longer stalls. Findings are in `docs/DECISIONS.md`.
 
 ## Working rules
 
@@ -173,13 +173,12 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 - 2026-12-03: Visual references are organised in `references/` and summarised in `STYLE_GUIDE.md`. The folder is git-ignored because the images are third-party work (approved by the user).
 - 2026-12-03: Architecture boundaries use ESLint's built-in `no-restricted-imports` rather than a plugin, and a second tsconfig keeps DOM and Node types out of the pure layers.
 - 2026-12-03: The coin-and-pack loop stays the default. Field rules, character bonuses and an optional ante mode are recorded in GDD §10a as later ideas, not current scope. Rival hands stay hidden (approved by the user).
-- 2026-12-03: The second player draws 1 extra card and gains 1 extra energy on their first turn (GDD §4, chosen by the user). Starting health stays at 40, because 60 helped little in simulations and broke Fortress. The battle screen shows the turn order and the bonus before each match.
+- 2026-12-03: The second player draws 1 extra card and gains 1 extra energy on their first turn (GDD §4, chosen by the user). Starting health stays at 40, because 60 helped little in simulations and broke Fortress. The battle screen shows the turn order and the bonus before each match. The resulting 66% first-player win rate in simulations is accepted for now (user, closing 1.6).
 
 ## Open design questions
 
 Keep each question here until it is resolved, then move it to `docs/DECISIONS.md`.
 
-- **First-player advantage (partly fixed 2026-12-03; needs a decision).** Second-player compensation (+1 card, +1 energy on their first turn) is on and brings the first player's simulated win rate from 83% to 66%. The GDD's backup, 60 starting health, helped far less (76% alone, 64% with the bonus) and drops Fortress to about 5% against other decks. On the evidence, the next step would be +1 card and +2 energy (47%), which differs from the GDD backup, so it is the user's call. Human playtesting should confirm the AI numbers. Full table in `docs/DECISIONS.md`.
 - **Hand size limit.** The GDD sets none. Revisit when draw-heavy cards arrive in Phase 2.
 - **Long matches and stalemates (dev deck fixed 2026-12-03; rule still open).** The GDD sets no turn limit, and the engine has a safety cap meant only for simulations. The Fortress (dev) mirror used to hit it in every game; giving the dev deck Heavy Swing ×2 and Quick Jab fixed that (no draws, about 33 turns in total). A shield-heavy deck with little damage, such as one Oliver or a player might build, could still stall, so Phase 2 may need a rule that ends long matches (for example damage that grows after a set turn). Details in `docs/DECISIONS.md`.
 - **Phase 2 loop risk.** Momentum plus Arcane Note costs no net energy and no net cards. Played cards go to the discard pile at once, so a mid-turn reshuffle can bring them back. Resonance is the only payoff with no cap. Test this before those cards ship.
