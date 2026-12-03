@@ -395,3 +395,44 @@ Against Starter the order holds: Max < Oliver < Luna < Violet. Against the Max d
 - Against the Fortress dev deck, Oliver beats Violet, and Luna wins only 28%. The Fortress dev deck itself is still the strongest deck (67% against the others).
 - With Max's AI playing every deck (`npm run sim`), Oliver's deck is the strongest (69%) and Violet's third (64%). Violet's edge comes partly from her more careful AI.
 - Whether a playtester feels the same order as the sim.
+
+## 2026-12-04: Milestone 2.6, simulation findings; no card changes
+
+**Decision (user):** No card nerfs. Capping numbers is "kinda boring"; the balance problems below will be solved with new mechanics at a later date. All 24 cards keep their GDD §5 values (with the 2026-12-03 Arcane Note and Momentum tuning). The rival decks and profiles from 2.5 stay as they are.
+
+**Tool:** Both sim modes now end with health checks (`scripts/matchStats.ts`, which replays each match's action list): first-player rate, match length (average, median, 95th percentile, longest), wins by total turn 3, matches over 20 turns, turn-limit draws, largest hand, most cards played in one turn, play-limit hits and most attack damage in one turn.
+
+**Health checks** (`npm run sim -- --games 400`, all 8 decks, 14,400 games; the rival ladder over all 8 player decks gave the same picture):
+- First player wins 60% of decided games (66% at the end of Phase 1; accepted then).
+- Match length: average 6.2 total turns, median 5, 95th percentile 12, longest 24 (29 in the ladder). Wins by total turn 3: 3%.
+- No turn-limit draws. No match hit the 30-play limit; the most cards played in one turn was 10.
+- Largest hand: 6 in 97% of matches (the second player's first turn), 7 in 3%, 8 a handful of times.
+- Most attack damage in one turn: 39.
+
+**Stress decks** (custom decks that are not in the game, 100 games each, Max's AI):
+- A draw-heavy deck (Deep Breath ×3, Arcane Note ×3, Spark ×3, Brace ×3, Quick Jab ×3) never held more than 8 cards and lost 100% to Starter.
+- A turtle deck (shield, Iron Memory ×2, Field Remedy ×3, one Counterpoint) lost every game against Starter, Oliver and the Fortress dev deck, but took 20 to 33 turns on average (longest 71). The turtle mirror, and a turtle with one Ramplate, hit the 100-turn safety cap in every game.
+- A poison and shield deck beat the turtle every time, in about 11 turns.
+
+**Balance problems found (left for new mechanics):**
+- Shield decks are the strongest: with Max's AI on every deck, the Fortress dev deck and Oliver's deck win about 67–70% against the others. Ramplate deals damage equal to your shield (up to 15) without spending it, so Stonewall + Reinforce + Ramplate gives 13 shield and 13 damage for 3 energy.
+- Poison is the weakest (27–31%). Most matches end within about three turns per player, before poison has ticked for long, and Catalytic Burst (2 energy) comes too late.
+- Because of the above, Oliver's deck beats Violet's (Violet wins 41% against it), and Luna wins only 22–24% against shield decks. Against the Starter deck, the deck a new player has, the ladder still rises in order (Max 59%, Oliver 70%, Luna 77%, Violet 83%).
+
+Card-number fixes that were measured and turned down (8 decks, 100–150 games per pairing):
+
+| Change | Shield decks | Poison | Deck spread |
+| --- | --- | --- | --- |
+| None | 66–67% | 31% | 31–67% |
+| Ramplate capped at 10 | 56% | 33% | 33–66% |
+| Ramplate deals half your shield | 24–26% | 44% | 24–71% |
+| Ramplate costs 2 | 20–23% | 46% | 20–72% |
+| Stonewall gives 5 shield | 50–52% | 37% | 37–60% |
+| Catalytic Burst costs 1 | 62–63% | 51% | 34–63% |
+| Ramplate cap 10 + Catalytic Burst costs 1 | 52% | 56% | 37–63% |
+
+**Hand size:** resolved. No hand limit, as the GDD has none; nothing in normal play or the draw-heavy stress deck went above 8 cards.
+
+**Stalemates:** no rival matchup stalls, so Phase 2 needs no rule. A deck with almost no damage can stall against another such deck, and drags out a loss against the rivals. That becomes possible once players build their own decks (Phase 3), so the rule stays open until then.
+
+**New idea (user, open):** a minimum deck size instead of an exact one, so a bigger deck is less consistent. The engine currently requires exactly `RULES.deckSize` (15) cards in `validateDeck`. This mostly matters with the Phase 3 deckbuilder.

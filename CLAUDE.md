@@ -14,7 +14,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 ## Current status
 
 - **Phase 1: Combat prototype (complete 2026-12-03).** All milestones, 1.1 to 1.6, are done. The game is playable in the browser (`npm run dev`). The second player gets +1 card and +1 energy on their first turn, and the Fortress dev deck no longer stalls. In simulations the first player wins 66% of decided games, which the user accepted.
-- **Phase 2: Cards and rivals (in progress).** The plan was approved on 2026-12-03. Milestones 2.1 to 2.5 are done: all 24 GDD cards are playable, the battle screen shows Powers in play, the AI values Powers and has a search budget, and all four rivals (Max, Oliver, Luna, Violet) can be picked from the menu. Next step: milestone 2.6 (simulate, playtest and tune).
+- **Phase 2: Cards and rivals (in progress).** The plan was approved on 2026-12-03. Milestones 2.1 to 2.5 are done: all 24 GDD cards are playable, the battle screen shows Powers in play, the AI values Powers and has a search budget, and all four rivals (Max, Oliver, Luna, Violet) can be picked from the menu. Milestone 2.6 measurements are done and recorded (no card changes, by the user's choice). Phase 2 closes after the user's playtest.
 - Update this section whenever a milestone or phase is finished.
 
 ### Phase 1 scope (approved 2026-12-03)
@@ -57,7 +57,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 - [x] 2.3 (done 2026-12-03) Battle screen: Powers in play, energy above the base amount, trigger animations and log lines, card text fit.
 - [x] 2.4 (done 2026-12-03) AI: weights for energy, Powers and draw; a search budget; fairness and baseline tests still pass.
 - [x] 2.5 (done 2026-12-04) Rivals: Oliver, Luna and Violet decks and profiles, a rival picker with introductions and placeholder portraits, and a rival ladder in the sim (`--rivals`).
-- [ ] 2.6 Simulate, playtest and tune: play-cap hits, largest hand, difficulty order, first-player rate, stalls. Record findings in `docs/DECISIONS.md`.
+- [ ] 2.6 Simulate, playtest and tune: play-cap hits, largest hand, difficulty order, first-player rate, stalls. Record findings in `docs/DECISIONS.md`. Simulation done 2026-12-04 (sim health checks added, findings recorded, no card changes); waiting on the user's playtest.
 
 ## Working rules
 
@@ -169,7 +169,7 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 | `npm run lint` | Run ESLint, including the architecture boundary rules |
 | `npm run build` | Make a production build in `dist/` |
 | `npm run preview` | Serve the production build |
-| `npm run sim` | Run headless AI-vs-AI matches and print summary statistics. Options: `-- --games N --seed S --decks id,id --noise on|off --rules key=value,...` (for example `--rules startingHealth=60`). `-- --rivals [--player-decks id,...]` instead plays each rival, with its own deck and AI, against each player deck (played by Max's AI) |
+| `npm run sim` | Run headless AI-vs-AI matches and print summary statistics. Options: `-- --games N --seed S --decks id,id --noise on|off --rules key=value,...` (for example `--rules startingHealth=60`). `-- --rivals [--player-decks id,...]` instead plays each rival, with its own deck and AI, against each player deck (played by Max's AI). Both modes end with health checks: first-player rate, match length, largest hand, plays per turn and burst damage |
 
 ## Testing guidelines
 
@@ -202,12 +202,12 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 - 2026-12-03: The second player draws 1 extra card and gains 1 extra energy on their first turn (GDD §4, chosen by the user). Starting health stays at 40, because 60 helped little in simulations and broke Fortress. The battle screen shows the turn order and the bonus before each match. The resulting 66% first-player win rate in simulations is accepted for now (user, closing 1.6).
 - 2026-12-03: Arcane Note draws 1 card (was 2) and Momentum gives 1 energy (was 2), because the Spellcasting dev deck won 90% and killed by turn 2 (user's choice after playtesting). This also rules out the Momentum + Arcane Note loop. The GDD table has been updated to match.
 - 2026-12-04: Rival decks and AI profiles are tuned so that, against the Starter deck, difficulty rises Max < Oliver < Luna < Violet (measured with `npm run sim -- --rivals`). Oliver's deck uses Brace and Counterpoint instead of Guard Up, and Luna's has one Momentum and one Deep Breath.
+- 2026-12-04: No card nerfs for balance (user). Shield decks are too strong and Poison too weak in simulations, but capping or repricing cards is "kinda boring"; new mechanics will address it later. No hand size limit (nothing went above 8 cards).
 
 ## Open design questions
 
 Keep each question here until it is resolved, then move it to `docs/DECISIONS.md`.
 
-- **Hand size limit.** The GDD sets none. Revisit when draw-heavy cards arrive in Phase 2.
-- **Long matches and stalemates (dev deck fixed 2026-12-03; rule still open).** The GDD sets no turn limit, and the engine has a safety cap meant only for simulations. The Fortress (dev) mirror used to hit it in every game; giving the dev deck Heavy Swing ×2 and Quick Jab fixed that (no draws, about 33 turns in total). A shield-heavy deck with little damage, such as one Oliver or a player might build, could still stall, so Phase 2 may need a rule that ends long matches (for example damage that grows after a set turn). Details in `docs/DECISIONS.md`.
-- **Dev deck balance (for 2.6).** After the Spellcasting fix, the Fortress dev deck is the strongest (72% against the other decks) and Poison the weakest (36%). Powers rarely pay back their 2 energy in 3-turn matches, so a higher AI Power weight does not raise win rates. Details in `docs/DECISIONS.md`.
-- **Rival ladder (for 2.6).** Against the Starter deck the rivals rise in order (Max 59%, Oliver 70%, Luna 77%, Violet 83%), but against the Fortress dev deck Oliver beats Violet and Luna wins only 28%. With the same AI on every deck, Oliver's deck is the strongest. Needs a playtest. Details in `docs/DECISIONS.md` (2026-12-04).
+- **Long matches and stalemates (dev deck fixed 2026-12-03; rule still open).** The GDD sets no turn limit, and the engine has a safety cap meant only for simulations. The Fortress (dev) mirror used to hit it in every game; giving the dev deck Heavy Swing ×2 and Quick Jab fixed that (no draws, about 33 turns in total). In 2.6 no rival matchup stalled, but a turtle mirror (shield and healing, almost no damage) hits the cap every time and a turtle drags a loss against the rivals out to 20–70 turns. Decide before players can build decks (Phase 3), for example damage that grows after a set turn. Details in `docs/DECISIONS.md` (2026-12-04).
+- **Shield decks too strong, Poison too weak (new mechanics later).** With the same AI on every deck, the shield decks (Fortress dev, Oliver) win about 67–70% and Poison 27–31%. Ramplate turns shield into damage without spending it; poison has little time to tick in short matches. The user chose not to nerf cards with caps or costs; new mechanics will address this later. Until then Oliver's deck beats Violet's, and Luna struggles against shields, though against the Starter deck the ladder rises in order. Powers also rarely pay back their 2 energy in short matches. Details in `docs/DECISIONS.md` (2026-12-04).
+- **Minimum deck size (user's idea, 2026-12-04).** Allow decks above a minimum size instead of exactly 15, so bigger decks are less consistent. `validateDeck` currently requires exactly `RULES.deckSize`. Decide with the Phase 3 deckbuilder.
