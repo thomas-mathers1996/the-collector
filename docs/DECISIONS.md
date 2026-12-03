@@ -530,3 +530,25 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 - **Costs beyond balance:** 20-card decks need a 20-card starting collection (the GDD starter deck is 15). A 2-copy limit needs at least 8 different cards in every deck, so the starter collection (6 different cards) would have to change too.
 
 **Decision (user, 2026-12-04):** keep 15-card decks, at most 3 copies, and 5 cards drawn a turn. Every option lowered consistency only a little, broke the rival ladder and needed a new starter collection. Deck consistency will be revisited with the new mechanics, when the rivals are rebalanced anyway. `minDeckSize` and `maxDeckSize` stay in `RULES` so a range can be tried later without code changes.
+
+## 2026-12-04: First-player advantage: measured, no change until costlier cards arrive
+
+**Playtest finding (user):** going first still feels strong, especially with the starter deck against the Starter deck.
+
+**Measurements** (Max's AI on both sides; first player's win rate; the Starter mirror from 1,200 games, all 8 decks from 3,600, the rival ladder from 1,200 against the Starter deck):
+
+| Option | Starter mirror | All decks | Rival ladder (Max, Oliver, Luna, Violet) |
+| --- | --- | --- | --- |
+| Now: second player +1 card, +1 energy on their first turn | 74% | 60% | 58, 69, 78, 84 (in order) |
+| Second player +1 card, +2 energy | 49% | 42% | 63, 72, 77, 86 (in order) |
+| Second player +2 cards, +1 energy | 70% | 52% | — |
+| Second player +3 cards, +1 energy | 67% | 47% | — |
+| First player draws 1 fewer on turn 1 (bonus unchanged) | 68% | 52% | 61, 69, 72, 80 (in order) |
+| First player draws 2 fewer on turn 1 | 61% | 44% | — |
+| First player −1 energy on turn 1 | 39% | 37% | — |
+
+- **The cause is short matches, not cantrips.** The Starter deck has no draw cards, yet its mirror is the most lopsided. Matches last about 6 turns in total, so the first player usually gets one more attack turn than the second.
+- **Energy is the big lever.** Every card costs 0–2, so one energy is nearly always one more card played: one point moves the first-player rate by about 25 points, one card by only 5–8.
+- The first-player rules ("draws fewer", "less energy") were added only for the measurement and then removed.
+
+**Decision (user):** no change for now. Higher-cost cards are planned; they should lengthen matches and change what a point of energy is worth, so the bonus will be measured again when they arrive. If a fix is wanted before then, the second player's first-turn energy bonus going from +1 to +2 is the one-number option that evens the mirror.
