@@ -441,3 +441,22 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 
 **Decision:** The user closed milestone 2.6 and Phase 2. All 24 GDD §5 cards are in the game, Powers work, and the four rivals (Max, Oliver, Luna, Violet) each have a deck, an AI profile, an introduction and a placeholder portrait. The cards keep their GDD values; the shield-versus-poison imbalance waits for new mechanics, and stalemates and a minimum deck size wait for the Phase 3 deckbuilder (see the 2.6 entry above).
 **Reason:** Phase 2's goal (GDD §9: the 24 cards, their interactions, four AI profiles, tests and simulations that look for loops and balance problems) is met. The simulations found no loops and no stalls among the real decks, and the balance problems are recorded with the options that were measured.
+
+## 2026-12-04: Phase 3 plan approved
+
+**Decision:** The user approved the Phase 3 plan (collection and deckbuilder), with these defaults:
+- **New pure layer `src/meta/`** for everything outside a duel: the collection and active deck now, the economy and progression later. Like the engine it has no Phaser, DOM, timers or `Math.random`. It may import `engine` and `content`; `game` may import it.
+- **Deck size** becomes a min–max range in `RULES`, kept at exactly 15 for now. A minimum on its own does not make decks less consistent, because a player who wants consistency builds at the minimum. Only a larger required size or a lower copy limit does that, and a larger size also means a bigger starting collection. 3.6 measures 20-card decks and a 2-copy limit, and the options go to the user.
+- **A minimal local save** (collection and active deck, versioned, safe fallback) moves forward from Phase 6 into 3.5, because without it every page reload wipes deck edits during playtesting. Coins, unlocks and the reset screen stay in later phases.
+- **No stalemate rule yet.** Every rival deck deals damage, so a player-built deck cannot stall against one; a turtle deck only loses slowly. 3.6 measures this.
+**Reason:** GDD §9 Phase 3 (owned quantities, starter deck, catalogue, deck validation) and the §5 deckbuilder requirements, kept playable and testable before the economy exists.
+
+## 2026-12-04: Collection model (milestone 3.1)
+
+**Decision:**
+- **`src/meta/`** is a new pure layer, with the same determinism rules as the engine (ESLint and `tsconfig.pure.json`). It may import `engine` and `content`; `engine`, `content` and `ai` may not import it. The boundary test covers it.
+- **`Profile`** = `{ collection, activeDeck }`, plain JSON so it can be saved as it is (3.5). The collection maps card ids to owned copies, with sorted keys and only counts above 0, so two equal collections serialise the same way.
+- **Deck edits** check, in order: unknown card, not owned, copy limit, every owned copy already in the deck, deck full. So a player who owns five Quick Jabs is told about the copy limit, and one who owns two is told they have no more.
+- **Unfinished decks can be saved.** The deckbuilder should not lose work just because a deck has 12 cards. Saving refuses only problems that edits can't create anyway (unowned copies, unknown cards, too many copies), which protects against bad saved data. The duel check (`activeDeckProblems`) refuses the wrong size too (GDD §5: "reject incomplete or illegal decks before a battle starts").
+- **Deck stats** report cards per energy cost from 0 up to the highest cost in the catalogue, so the curve has a fixed width (0, 1, 2 today).
+**Reason:** GDD §5 "Deckbuilder" and §7 starting collection, kept free of Phaser so the deckbuilder scene (3.4) only displays it and sends edits.

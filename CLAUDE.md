@@ -15,7 +15,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 
 - **Phase 1: Combat prototype (complete 2026-12-03).** All milestones, 1.1 to 1.6, are done. The game is playable in the browser (`npm run dev`). The second player gets +1 card and +1 energy on their first turn, and the Fortress dev deck no longer stalls. In simulations the first player wins 66% of decided games, which the user accepted.
 - **Phase 2: Cards and rivals (complete 2026-12-04).** All milestones, 2.1 to 2.6, are done: all 24 GDD cards are playable, the battle screen shows Powers in play, the AI values Powers and has a search budget, and all four rivals (Max, Oliver, Luna, Violet) can be picked from the menu. The sim reports health checks; the findings and the balance problems left for new mechanics are in `docs/DECISIONS.md`. No cards were nerfed (user's choice).
-- **Phase 3: Collection and deckbuilder (not started).** GDD §9: owned card quantities, the starter deck, a catalogue and deck validation. Next step: draft the Phase 3 plan for the user's approval. Settle the stalemate rule and the minimum deck size idea (see "Open design questions") as part of it.
+- **Phase 3: Collection and deckbuilder (in progress).** The plan was approved on 2026-12-04. Milestone 3.1 is done: the collection model in `src/meta/`. Next step: milestone 3.2 (deck size rule).
 - Update this section whenever a milestone or phase is finished.
 
 ### Phase 1 scope (approved 2026-12-03)
@@ -60,6 +60,29 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 - [x] 2.5 (done 2026-12-04) Rivals: Oliver, Luna and Violet decks and profiles, a rival picker with introductions and placeholder portraits, and a rival ladder in the sim (`--rivals`).
 - [x] 2.6 (done 2026-12-04) Simulate and tune: sim health checks (play-limit hits, largest hand, match length, first-player rate, stalls), stress decks, findings in `docs/DECISIONS.md`. No card changes (user's choice).
 
+### Phase 3 scope (approved 2026-12-04)
+
+- A collection model in `src/meta/` (pure TypeScript, like the engine): owned copies per card and one active deck. The economy and progression will join it later.
+- The starting collection is the 15 starter-deck cards (GDD §7), and the starter deck is the active deck.
+- Deck checks: the existing deck rules plus "no more copies than you own". An illegal deck is refused before a duel, with the reason shown.
+- A binder (catalogue): all 24 cards in a grid with group filters and owned counts; unowned cards greyed out; click a card to see it at full size with its rarity.
+- A deckbuilder: owned cards on one side, the deck on the other, click to add or remove; owned and in-deck counts, cost, effect, rarity, deck size, energy curve and problems; save or revert the active deck.
+- Dev collection presets (packs arrive in Phase 4): "Starter only", "Every card ×3", "A random 30 cards (seeded)".
+- The menu: "My deck" becomes the default player deck (dev decks stay for testing), with buttons for the binder and the deckbuilder. All rivals stay available.
+
+**Not in Phase 3:** coins, rewards, shop, packs, unlocks (Phase 4), the room and display cabinet (Phase 5), sound, more than one deck slot, a reset-save screen (Phase 6), and the GDD §10a ideas.
+
+**Defaults agreed with the plan:** deck size becomes a min–max range in `RULES`, kept at exactly 15 until 3.6 measures larger decks (for example 20) and a 2-copy limit, with the options going to the user (a minimum alone does not lower consistency, because players build at the minimum). A minimal local save (collection and active deck only, versioned, with a safe fallback) moves forward into 3.5; the full save work stays in Phase 6. No stalemate rule yet: rivals always deal damage, so 3.6 measures player-built decks against them first.
+
+### Phase 3 milestones
+
+- [x] 3.1 (done 2026-12-04) Collection model: `src/meta/` with the collection, active deck, starting state, deck edits within owned copies and copy limits, deck stats (size, energy curve, groups), boundary rules and tests, including an edit fuzz test.
+- [ ] 3.2 Deck size rule: `validateDeck` takes a min and max size from `RULES`; default exactly 15.
+- [ ] 3.3 Binder scene: grid, group filters, owned counts, full-size card view.
+- [ ] 3.4 Deckbuilder scene: editing, counts, energy curve, problem messages, save and revert.
+- [ ] 3.5 Menu and local save: "My deck", dev collection presets, refusing illegal decks, a versioned local save of the collection and active deck.
+- [ ] 3.6 Simulate, playtest and tune: player-built decks (including a turtle) against each rival, deck size and copy-limit options, findings in `docs/DECISIONS.md`.
+
 ## Working rules
 
 1. Build one phase at a time (GDD §9). Do not build later-phase features without the user's explicit approval.
@@ -99,9 +122,10 @@ src/
   engine/    Pure TypeScript rules engine. No Phaser, DOM, timers, Math.random or Date.
   content/   Data: card definitions, decks, rivals and AI profiles.
   ai/        Pure TypeScript opponent AI. Reads a PlayerView and returns an Action.
+  meta/      Pure TypeScript for everything outside a duel: collection and active deck (later economy and progression).
   game/      Phaser layer: scenes, UI widgets, BattleController.
   main.ts    Phaser bootstrap.
-tests/       Vitest tests that mirror src/ (engine, content, ai), plus architecture/ for the boundary rules.
+tests/       Vitest tests that mirror src/ (engine, content, ai, meta), plus architecture/ for the boundary rules.
 scripts/     Headless tools such as the AI-vs-AI simulation.
 docs/        DECISIONS.md and other design notes.
 ```
@@ -109,9 +133,9 @@ docs/        DECISIONS.md and other design notes.
 Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.js`, tested in `tests/architecture/boundaries.test.ts`):
 
 - `engine` imports nothing from the other folders.
-- `content` may import `engine` types. `ai` may import `engine` and `content`.
+- `content` may import `engine` types. `ai` may import `engine` and `content`. `meta` may import `engine` and `content`; `engine`, `content` and `ai` may not import `meta`.
 - Only `game` and `main.ts` may import Phaser.
-- `engine`, `content` and `ai` may not use `Math.random`, `Date`, timers, `window` or `document`. `tsconfig.pure.json` also type-checks them with no DOM or Node types.
+- `engine`, `content`, `ai` and `meta` may not use `Math.random`, `Date`, timers, `window` or `document`. `tsconfig.pure.json` also type-checks them with no DOM or Node types.
 
 ### Engine contract
 
@@ -147,6 +171,14 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 - A rival's personality is a data profile (scoring weights, search depth, randomness), not separate code.
 - Profiles (`AiProfile`, `AiWeights`) and rivals live in `src/content/rivals.ts`; the search is `chooseAction` in `src/ai/search.ts`. It scores the position just after its own turn would end: health on both sides, shield up to a cap, remaining poison damage, and a survival penalty at low health. Its own Powers in play are worth `power` each (or a per-card value), scaled by how much of the match is left (the lower of the two health fractions); a second copy of a passive-only Power is worth nothing. Energy and cards drawn have no weight of their own: the search sees what they let it play, and anything unused is lost at turn end. Each sample may search at most `maxNodes` positions, split evenly between the first actions. A win scores `WIN_SCORE` minus the actions it takes, so the AI takes the quickest win. Ties go to ending the turn.
 - `playMatch(config, agents, aiSeed)` in `src/ai/match.ts` runs a headless match and returns the action list for replays. `randomAgent` is a baseline that Max must clearly beat (tested).
+
+### Collection and decks (`src/meta`)
+
+- `Profile` is the player's progress outside a duel, as plain JSON: `collection` (owned copies per card id, keys sorted, counts above 0) and `activeDeck` (a list of card ids). Coins, unlocks and stats join it in later phases. Functions return new data and never change their input.
+- `startingProfile()` gives the starter deck's cards and makes the starter deck active (GDD §7). `grantCards` adds copies (for packs and dev presets).
+- Deck edits (`addToDeck`, `removeFromDeck`) never break a copy limit, use more copies than are owned or go past the deck size; `addRefusal` says why a card can't be added. `validatePlayerDeck` is the engine's `validateDeck` plus `not_enough_owned`. A deck may be saved unfinished (`saveActiveDeck` allows only a wrong size); `activeDeckProblems` is what refuses it before a duel.
+- `deckStats` gives the size, energy curve (cards per cost), average cost, groups and types for the deckbuilder.
+- Code outside `src/meta` imports it through `src/meta/index.ts`.
 
 ### Presentation (Phaser)
 
