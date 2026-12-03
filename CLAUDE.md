@@ -1,0 +1,171 @@
+# CLAUDE.md — The Collector
+
+Core instructions for working on this project. Read this at the start of every session.
+
+## Project
+
+The Collector is a cosy single-player 2D pixel-art game. The whole world is one bedroom. From their computer the player duels fictional rivals in a 1v1 deckbuilding card game, earns coins, opens booster packs and improves a 15-card deck. The MVP is complete when the player can beat the champion and keep playing.
+
+- **Primary design document:** `THE_COLLECTOR_MVP.md` (the GDD). It is the design baseline.
+- Anything the GDD marks as *suggested* or *proposed* (numbers, card effects, rewards, deck limits, unlocks) is a working default to tune, not a fixed requirement.
+- **The question to answer first:** is a duel against another card player enjoyable on its own, and does it make the player want to discover new combinations?
+
+## Current status
+
+- **Phase 1: Combat prototype.** The plan was approved on 2026-12-03. Milestone 1.1 is done apart from the GitHub remote (waiting on the user). Next step: milestone 1.2.
+- Update this section whenever a milestone or phase is finished.
+
+### Phase 1 scope (approved 2026-12-03)
+
+- Pure TypeScript rules engine with typed actions and events, a seeded RNG, and unit tests.
+- A 12-card slice: all 6 neutral cards, plus Venom Needle, Bitter Brew and Catalytic Burst (poison), and Stonewall, Reinforce and Ramplate (fortress). Powers and energy-generating cards wait for Phase 2.
+- Decks: the GDD starter deck for the player, an aggressive deck for Max, and two dev decks (Poison, Fortress) that can be picked before a match.
+- One AI rival (Max) driven by a scoring profile.
+- A battle scene with placeholder graphics, a combat log, a win/loss screen and rematch.
+- A headless AI-vs-AI simulation script for balance numbers.
+
+**Not in Phase 1:** collection, deckbuilder UI, economy, packs, room, saves, the other rivals, sound.
+
+### Phase 1 milestones
+
+- [x] 1.1 Scaffold (done 2026-12-03, except the GitHub remote and first push, which wait for the user): check that Node.js 22 LTS is installed (`node -v`); rename `THE_COLLECTOR_MVP.md.crdownload` to `THE_COLLECTOR_MVP.md` if that hasn't been done; initialise a git repository with a `.gitignore`; with the user, create a private GitHub repository named `the-collector` and push the first commit to it; set up Vite + TypeScript + Phaser 4 + Vitest + ESLint boundary rules; add an empty battle scene and `docs/DECISIONS.md`.
+- [ ] 1.2 Engine core: state, RNG, setup, turn flow, draw and reshuffle, energy, damage and shield, healing, poison, lethal checks, legal actions, events, player views.
+- [ ] 1.3 Effect interpreter, the 12 cards, decks, deck validation, per-card tests, invariant fuzz test.
+- [ ] 1.4 AI for Max, AI fairness test, `npm run sim`.
+- [ ] 1.5 Battle scene: hand, play and end turn, status panels, combat log, event-driven animation, paced AI turns, results and rematch.
+- [ ] 1.6 Playtest and tune; record findings in `docs/DECISIONS.md`.
+
+## Working rules
+
+1. Build one phase at a time (GDD §9). Do not build later-phase features without the user's explicit approval.
+2. Raise major design conflicts with the user before changing the game's direction. Small tuning changes are fine, but record them.
+3. Make small, testable changes. Every milestone ends with something that can be run or tested.
+4. Before calling a task done, `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` must all pass. If they could not be run, say so plainly.
+5. Record meaningful design and architecture decisions in `docs/DECISIONS.md`, each with a date, the decision and the reason. Copy the important ones into "Key decisions" below.
+6. Placeholder graphics are fine. Never hold up testing for art.
+7. Respect the out-of-scope list in GDD §10.
+8. The user develops on Windows, so npm scripts must work on every platform: no bash-only syntax.
+
+## Version control
+
+- The project is a git repository, created in milestone 1.1. Work happens on `main` unless the user asks for branches.
+- Commit after every finished, verified step (typecheck, lint, tests and build all pass). Never leave `main` broken.
+- Keep commits small and focused. The message says what changed and why, for example `engine: poison ticks at end of the poisoned player's turn`.
+- `.gitignore` covers `node_modules/`, `dist/`, `coverage/`, `.env*`, and editor and OS files. Commit `package-lock.json`.
+- `.gitattributes` contains `* text=auto eol=lf` so Windows line endings don't clutter diffs.
+- Never commit secrets.
+- The remote `origin` is a private GitHub repository, set up in milestone 1.1. Push to `origin main` after each verified commit so the backup stays current.
+- Keep the repository private. Ask the user before changing its visibility, adding another remote, force-pushing or rewriting history.
+- The user signs in to GitHub themselves. Never handle their passwords or tokens.
+
+## Tech stack
+
+- Phaser 4 (latest 4.x), TypeScript in strict mode, Vite, Vitest, ESLint.
+- npm, with Node.js 22 or 24 LTS (`package.json` requires 22.13+; the user's machine runs 24.13).
+- TypeScript is pinned to 6.0.x because `typescript-eslint` does not yet support TypeScript 7.
+- No backend, no network calls and no language models at runtime.
+
+## Architecture
+
+The rules engine is the single source of truth. The presentation layer only displays engine state and sends actions to it.
+
+```
+src/
+  engine/    Pure TypeScript rules engine. No Phaser, DOM, timers, Math.random or Date.
+  content/   Data: card definitions, decks, rivals and AI profiles.
+  ai/        Pure TypeScript opponent AI. Reads a PlayerView and returns an Action.
+  game/      Phaser layer: scenes, UI widgets, BattleController.
+  main.ts    Phaser bootstrap.
+tests/       Vitest tests that mirror src/ (engine, content, ai), plus architecture/ for the boundary rules.
+scripts/     Headless tools such as the AI-vs-AI simulation.
+docs/        DECISIONS.md and other design notes.
+```
+
+Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.js`, tested in `tests/architecture/boundaries.test.ts`):
+
+- `engine` imports nothing from the other folders.
+- `content` may import `engine` types. `ai` may import `engine` and `content`.
+- Only `game` and `main.ts` may import Phaser.
+- `engine`, `content` and `ai` may not use `Math.random`, `Date`, timers, `window` or `document`. `tsconfig.pure.json` also type-checks them with no DOM or Node types.
+
+### Engine contract
+
+- `BattleState` is plain JSON-serialisable data, including the RNG state. It holds no classes, functions or Phaser objects.
+- `createBattle(config)` returns `{ state, events }`.
+- `applyAction(state, action)` returns either `{ ok: true, state, events }` or `{ ok: false, error }`. It never mutates its input. An illegal action returns an error and changes nothing.
+- `getLegalActions(state, playerId)` returns an `Action[]`.
+- `getView(state, viewerId)` returns a redacted `PlayerView`: the opponent's hand and both draw-pile orders are hidden. **The UI and the AI read views, never the raw state.**
+- Actions, events and effect operations are discriminated unions. Every `switch` over them must be exhaustive and end with `assertNever`.
+- The combat log and all animations come from engine events. The UI never works out game results itself.
+- All tuning constants (starting health, deck size, energy, cards drawn, per-turn play limit, copy limits) live in one `RULES` object.
+- All randomness uses the seeded RNG stored in the state, so a match can be replayed from its seed, decks and action list.
+
+### Card effects
+
+- Cards are data in `src/content/cards.ts`. Each has a stable string id (such as `quick_jab`, never renamed once saves exist), a name, cost, type (Attack, Skill or Power), group, rarity, art key and a list of effect operations.
+- Effects are built from reusable typed operations (damage, shield, poison, draw, energy, heal and so on), amounts (a fixed number, or a value read from the state with an optional cap) and conditions. Powers register triggers, such as "after you play an attack" or "at turn start".
+- A new card that uses existing operations must not need any engine or UI change. A new operation type needs an engine change and its own tests.
+- Each card in a match gets a unique instance id so the UI can track it.
+
+### AI
+
+- The AI uses the same `getLegalActions` and `applyAction` as the player, and never reads the full `BattleState`.
+- To look ahead, it builds a *determinised* copy of its `PlayerView`: its own draw pile is shuffled with the AI's own RNG. It never advances the game RNG.
+- It searches the possible play orders for the rest of its turn, carries out only the best first action, then plans again. It ends its turn when no play scores better than ending.
+- A rival's personality is a data profile (scoring weights, search depth, randomness), not separate code.
+
+### Presentation (Phaser)
+
+- `BattleController` holds the current engine state. It sends player and AI actions to the engine and plays the resulting events one at a time. Input is locked while animations run, and AI actions are spaced out with short delays.
+- The logical resolution is 1280×720, with `Scale.FIT` and `pixelArt: true`. Pixel art is drawn at whole-number scales.
+- Placeholder textures are generated at boot. Real art will replace them later, looked up by art key.
+- Debug aids: the match seed is shown on screen, `?seed=` in the URL replays a seed, and a key copies the replay (seed, decks and actions) to the clipboard.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the Vite dev server (http://localhost:5173) |
+| `npm test` | Run the Vitest suite once |
+| `npm run test:watch` | Run Vitest in watch mode |
+| `npm run typecheck` | Run `tsc` with `tsconfig.json`, then with `tsconfig.pure.json` |
+| `npm run lint` | Run ESLint, including the architecture boundary rules |
+| `npm run build` | Make a production build in `dist/` |
+| `npm run preview` | Serve the production build |
+| `npm run sim` | Run headless AI-vs-AI matches and print summary statistics (added in milestone 1.4) |
+
+## Testing guidelines
+
+- Every rule and every card effect has a deterministic test with a fixed seed.
+- Build test states directly with helpers (setting hands, piles and health) instead of relying on shuffles.
+- For illegal actions, check that an error comes back and that the state is deeply equal to before.
+- Invariant (fuzz) test: play random legal actions across many seeds and check that cards are conserved (hand + draw + discard + powers = deck size for each player), that no value goes negative, that health never exceeds its maximum and that every game ends.
+- AI fairness test: two states that differ only in hidden information must produce the same AI decision.
+- Keep the engine fast enough to simulate thousands of matches in a few seconds.
+
+## Coding conventions
+
+- TypeScript strict mode, with no `any` in `engine`, `content` or `ai`.
+- Engine code is made of small pure functions over plain data.
+- Prefer clear names to comments. Comment non-obvious rules and cite the GDD section.
+- Do not add a dependency without saying why it is needed.
+
+## Key decisions
+
+- 2026-12-03: Use Phaser 4 rather than Phaser 3 (confirmed by the user). Phaser 4 has been stable since April 2026, and its team now develops only v4.
+- 2026-12-03: Phase 1 uses the 12-card slice. It also includes the dev deck picker and the AI-vs-AI simulation script, which was moved up from Phase 2 (both approved by the user).
+- 2026-12-03: The project uses git, with a private GitHub repository as its backup (approved by the user).
+- 2026-12-03: The engine returns a new state for every action, which keeps AI lookahead, replays and tests simple.
+- 2026-12-03: The UI and the AI read redacted `PlayerView`s, so neither can leak hidden cards.
+- 2026-12-03: TypeScript is pinned to 6.0.x, since `typescript-eslint` supports only up to 6.0 and its type-aware rules help enforce the engine contract.
+- 2026-12-03: Architecture boundaries use ESLint's built-in `no-restricted-imports` rather than a plugin, and a second tsconfig keeps DOM and Node types out of the pure layers.
+
+## Open design questions
+
+Keep each question here until it is resolved, then move it to `docs/DECISIONS.md`.
+
+- **First-player advantage.** Measure win rate by turn order in simulations before adding any compensation.
+- **Hand size limit.** The GDD sets none. Revisit when draw-heavy cards arrive in Phase 2.
+- **Stalemates.** The GDD sets no turn limit. The engine has a safety turn cap meant only for simulations. Decide on a real rule if a normal match ever reaches it.
+- **Phase 2 loop risk.** Momentum plus Arcane Note costs no net energy and no net cards. Played cards go to the discard pile at once, so a mid-turn reshuffle can bring them back. Resonance is the only payoff with no cap. Test this before those cards ship.
+- **Phase 2, Iron Memory.** Decide whether a second copy stacks, and whether the shield is kept before or after the start-of-turn shield clear.
