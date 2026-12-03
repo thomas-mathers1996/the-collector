@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction, type BattleState, type CardId } from '../../src/engine';
 import { CARDS, getCard } from '../../src/content/cards';
-import { buildState, cardIds, play, type PlayerSpec } from '../engine/helpers';
+import { buildState, cardIds, endTurn, play, type PlayerSpec } from '../engine/helpers';
 
 /** p1 plays `cardId` (first in hand) against p2. */
 function playCard(cardId: CardId, p1: PlayerSpec = {}, p2: PlayerSpec = {}): BattleState {
@@ -89,6 +89,99 @@ const CARD_TESTS: Record<CardId, () => void> = {
     expect(playCard('ramplate', { shield: 20 }).players.p2.health).toBe(25);
     expect(playCard('ramplate').players.p2.health).toBe(40);
   },
+
+  noxious_guard: () => {
+    const after = playCard('noxious_guard');
+    expect(after.players.p1.shield).toBe(4);
+    expect(after.players.p2.poison).toBe(2);
+  },
+
+  cultivate: () => {
+    expect(playCard('cultivate', {}, { poison: 7 }).players.p2.poison).toBe(10);
+    expect(playCard('cultivate', {}, { poison: 10 }).players.p2.poison).toBe(15);
+    expect(playCard('cultivate', {}, { poison: 1 }).players.p2.poison).toBe(1); // 50% of 1 rounds down to 0
+    expect(playCard('cultivate').players.p2.poison).toBe(0);
+  },
+
+  spore_engine: () => {
+    const after = playCard('spore_engine');
+    expect(cardIds(after.players.p1.powers)).toEqual(['spore_engine']);
+    expect(after.players.p2.poison).toBe(0);
+    // In play: each Attack also applies 1 poison; Skills do not.
+    let state = buildState({ cards: CARDS, p1: { hand: ['quick_jab', 'guard_up'], powers: ['spore_engine'] } });
+    state = play(state, 'quick_jab').state;
+    expect(state.players.p2.health).toBe(35);
+    expect(state.players.p2.poison).toBe(1);
+    state = play(state, 'guard_up').state;
+    expect(state.players.p2.poison).toBe(1);
+    // Two copies apply 1 each.
+    const two = buildState({ cards: CARDS, p1: { hand: ['quick_jab'], powers: ['spore_engine', 'spore_engine'] } });
+    expect(play(two, 'quick_jab').state.players.p2.poison).toBe(2);
+  },
+
+  shield_tap: () => {
+    const after = playCard('shield_tap');
+    expect(after.players.p2.health).toBe(36);
+    expect(after.players.p1.shield).toBe(2);
+  },
+
+  iron_memory: () => {
+    const after = playCard('iron_memory');
+    expect(cardIds(after.players.p1.powers)).toEqual(['iron_memory']);
+    // In play: half the shield (rounded down) survives the start of p1's turn.
+    const state = buildState({ cards: CARDS, turn: 2, active: 'p2', p1: { shield: 13, powers: ['iron_memory'] } });
+    expect(endTurn(state).state.players.p1.shield).toBe(6);
+    const two = buildState({ cards: CARDS, turn: 2, active: 'p2', p1: { shield: 13, powers: ['iron_memory', 'iron_memory'] } });
+    expect(endTurn(two).state.players.p1.shield).toBe(6); // copies do not stack
+  },
+
+  brace: () => {
+    const after = playCard('brace');
+    expect(after.players.p1.shield).toBe(2);
+    expect(after.players.p1.energy).toBe(3);
+  },
+
+  spark: () => {
+    const after = playCard('spark');
+    expect(after.players.p2.health).toBe(38);
+    expect(after.players.p1.energy).toBe(3);
+  },
+
+  arcane_note: () => {
+    const after = playCard('arcane_note', { drawPile: ['spark', 'flicker', 'momentum'] });
+    expect(cardIds(after.players.p1.hand)).toEqual(['spark', 'flicker']);
+    expect(after.players.p2.health).toBe(39);
+  },
+
+  flicker: () => {
+    const first = playCard('flicker');
+    expect(first.players.p2.health).toBe(36);
+    expect(first.players.p1.energy).toBe(2);
+    expect(playCard('flicker', { cardsPlayedThisTurn: 1 }).players.p1.energy).toBe(2); // second card: no energy
+    expect(playCard('flicker', { cardsPlayedThisTurn: 2 }).players.p1.energy).toBe(3); // third card: +1
+  },
+
+  momentum: () => {
+    expect(playCard('momentum').players.p1.energy).toBe(4);
+    expect(playCard('momentum', { energy: 1 }).players.p1.energy).toBe(2);
+  },
+
+  echo_pulse: () => {
+    expect(playCard('echo_pulse').players.p2.health).toBe(40); // no other cards yet
+    expect(playCard('echo_pulse', { cardsPlayedThisTurn: 3 }).players.p2.health).toBe(31); // 3 others: 9
+    expect(playCard('echo_pulse', { cardsPlayedThisTurn: 8 }).players.p2.health).toBe(22); // 8 others: 24, capped at 18
+  },
+
+  resonance: () => {
+    // Played as the third card, it does not fire for itself.
+    const after = playCard('resonance', { cardsPlayedThisTurn: 2 });
+    expect(cardIds(after.players.p1.powers)).toEqual(['resonance']);
+    expect(after.players.p2.health).toBe(40);
+    // In play: the third card of the turn adds 3 damage.
+    let state = buildState({ cards: CARDS, p1: { hand: ['spark', 'spark', 'spark'], powers: ['resonance'] } });
+    for (let i = 0; i < 3; i++) state = play(state, 'spark').state;
+    expect(state.players.p2.health).toBe(31);
+  },
 };
 
 describe('cards', () => {
@@ -100,8 +193,10 @@ describe('cards', () => {
     });
 
     it(`${card.name} costs ${card.cost} energy`, () => {
+      // Read the payment from the event: some cards (Momentum) gain energy afterwards.
       const exact = buildState({ cards: CARDS, p1: { hand: [card.id], energy: card.cost } });
-      expect(play(exact, card.id).state.players.p1.energy).toBe(0);
+      const played = play(exact, card.id).events.find((e) => e.type === 'card_played');
+      expect(played).toMatchObject({ cost: card.cost, energy: 0 });
       if (card.cost > 0) {
         const short = buildState({ cards: CARDS, p1: { hand: [card.id], energy: card.cost - 1 } });
         const result = applyAction(short, { type: 'play_card', player: 'p1', instanceId: 1 });
@@ -127,5 +222,52 @@ describe('cards', () => {
     state = play(state, 'venom_needle').state;
     state = play(state, 'bitter_brew').state;
     expect(state.players.p2.poison).toBe(7);
+  });
+
+  /** Plays `ids` in order for p1 and returns the final state. */
+  function playAll(ids: string[], p1: PlayerSpec = {}, p2: PlayerSpec = {}): BattleState {
+    let state = buildState({ cards: CARDS, p1: { ...p1, hand: [...ids, ...(p1.hand ?? [])] }, p2 });
+    for (const id of ids) state = play(state, id).state;
+    return state;
+  }
+
+  it('combo (GDD §5): Venom Needle, Bitter Brew, Cultivate, then Catalytic Burst', () => {
+    // 2 damage + 3 poison, +4 poison (7), +50% (10), then 10 damage.
+    const state = playAll(['venom_needle', 'bitter_brew', 'cultivate', 'catalytic_burst'], { energy: 5 });
+    expect(state.players.p2.poison).toBe(10);
+    expect(state.players.p2.health).toBe(28);
+    expect(state.players.p1.energy).toBe(0);
+  });
+
+  it('combo: Spore Engine turns every Attack into poison for Catalytic Burst', () => {
+    const state = playAll(['venom_needle', 'quick_jab', 'catalytic_burst'], { energy: 4, powers: ['spore_engine'] });
+    // Needle 3 + 1, Jab +1, Burst +1 after it resolves (it reads 5 first).
+    expect(state.players.p2.health).toBe(40 - 2 - 5 - 5);
+    expect(state.players.p2.poison).toBe(6);
+  });
+
+  it('combo (GDD §5): Spark, Momentum and Arcane Note power up Echo Pulse', () => {
+    const state = playAll(['spark', 'momentum', 'arcane_note', 'echo_pulse'], { drawPile: ['brace', 'brace'] });
+    // Energy: 3, -0, -1 +2, -1, -2 = 1. Damage: 2 + 1 + 3 x 3 others = 12.
+    expect(state.players.p1.energy).toBe(1);
+    expect(state.players.p2.health).toBe(28);
+    expect(cardIds(state.players.p1.hand)).toEqual(['brace', 'brace']);
+  });
+
+  it('combo: Flicker refunds energy late in a turn, and Resonance adds damage every third card', () => {
+    const state = playAll(['spark', 'spark', 'flicker', 'flicker'], { energy: 2, powers: ['resonance'] });
+    // Spark 2, Spark 2, Flicker 4 (+1 energy, Resonance +3), Flicker 4 (+1 energy).
+    expect(state.players.p2.health).toBe(40 - 2 - 2 - 4 - 3 - 4);
+    expect(state.players.p1.energy).toBe(2);
+  });
+
+  it('combo (GDD §5): Iron Memory carries shield into the next turn for Ramplate', () => {
+    let state = playAll(['stonewall', 'reinforce', 'brace'], { powers: ['iron_memory'] });
+    expect(state.players.p1.shield).toBe(15); // 7, then 3 + 3, then 2
+    state = endTurn(state).state; // p2's turn: p1's shield stays up
+    state = endTurn(state).state; // p1's turn starts: keep half of 15
+    expect(state.players.p1.shield).toBe(7);
+    state = play(buildState({ cards: CARDS, p1: { hand: ['ramplate'], shield: state.players.p1.shield } }), 'ramplate').state;
+    expect(state.players.p2.health).toBe(33);
   });
 });

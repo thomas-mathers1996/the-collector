@@ -27,6 +27,7 @@ export function checkInvariants(state: BattleState, deckSizes: Record<'p1' | 'p2
     }
     expect(p.health).toBeLessThanOrEqual(p.maxHealth);
     expect(p.cardsPlayedThisTurn).toBeLessThanOrEqual(state.rules.maxCardsPlayedPerTurn);
+    for (const card of p.powers) expect(state.cards[card.cardId]?.type, `${id} powers zone`).toBe('power');
   }
   if (state.result === null) {
     expect(state.players.p1.health > 0 && state.players.p2.health > 0, 'alive while the battle runs').toBe(true);

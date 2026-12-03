@@ -41,17 +41,18 @@ export const MAX_DECK: DeckDefinition = {
   ],
 };
 
-/** Development deck: stack poison, then cash it in with Catalytic Burst. */
+/** Development deck: stack poison, grow it, then cash it in with Catalytic Burst. */
 export const POISON_DECK: DeckDefinition = {
   id: 'dev_poison',
   name: 'Poison (dev)',
-  description: 'Stack poison, then cash it in with Catalytic Burst.',
+  description: 'Stack poison, grow it with Cultivate, then cash it in with Catalytic Burst.',
   cards: [
     ...copies(3, 'venom_needle'),
-    ...copies(3, 'bitter_brew'),
+    ...copies(2, 'bitter_brew'),
+    ...copies(2, 'noxious_guard'),
+    ...copies(2, 'cultivate'),
     ...copies(3, 'catalytic_burst'),
-    ...copies(2, 'guard_up'),
-    ...copies(2, 'deep_breath'),
+    ...copies(1, 'spore_engine'),
     ...copies(2, 'quick_jab'),
   ],
 };
@@ -63,13 +64,30 @@ export const FORTRESS_DECK: DeckDefinition = {
   description: 'Build shield, then swing it with Ramplate and heavy hits.',
   cards: [
     ...copies(3, 'stonewall'),
-    ...copies(3, 'reinforce'),
+    ...copies(2, 'reinforce'),
     ...copies(3, 'ramplate'),
-    ...copies(3, 'guard_up'),
+    ...copies(3, 'shield_tap'),
+    ...copies(1, 'iron_memory'),
+    ...copies(1, 'brace'),
     ...copies(2, 'heavy_swing'),
+  ],
+};
+
+/** Development deck: chain cheap spells for Echo Pulse, Flicker and Resonance. */
+export const SPELLCASTING_DECK: DeckDefinition = {
+  id: 'dev_spellcasting',
+  name: 'Spellcasting (dev)',
+  description: 'Chain cheap spells, then finish with Echo Pulse.',
+  cards: [
+    ...copies(3, 'spark'),
+    ...copies(3, 'arcane_note'),
+    ...copies(3, 'flicker'),
+    ...copies(2, 'momentum'),
+    ...copies(2, 'echo_pulse'),
+    ...copies(1, 'resonance'),
     ...copies(1, 'quick_jab'),
   ],
 };
 
-/** Decks that can be picked before a match during Phase 1. */
-export const DECKS: readonly DeckDefinition[] = [STARTER_DECK, MAX_DECK, POISON_DECK, FORTRESS_DECK];
+/** Decks that can be picked before a match (the dev menu, until the deckbuilder arrives). */
+export const DECKS: readonly DeckDefinition[] = [STARTER_DECK, MAX_DECK, POISON_DECK, FORTRESS_DECK, SPELLCASTING_DECK];

@@ -10,23 +10,10 @@ function countById(cards: readonly string[]): Record<string, number> {
 }
 
 describe('card data', () => {
-  it('has the Phase 1 slice: 6 neutral, 3 poison, 3 fortress, no powers', () => {
-    expect(CARDS.map((c) => c.id)).toEqual([
-      'quick_jab',
-      'heavy_swing',
-      'guard_up',
-      'deep_breath',
-      'field_remedy',
-      'counterpoint',
-      'venom_needle',
-      'bitter_brew',
-      'catalytic_burst',
-      'stonewall',
-      'reinforce',
-      'ramplate',
-    ]);
-    expect(countById(CARDS.map((c) => c.group))).toEqual({ neutral: 6, poison: 3, fortress: 3 });
-    expect(CARDS.some((c) => c.type === 'power')).toBe(false);
+  it('has the 24 cards of GDD §5: six per group, one Power per strategy', () => {
+    expect(CARDS).toHaveLength(24);
+    expect(countById(CARDS.map((c) => c.group))).toEqual({ neutral: 6, poison: 6, fortress: 6, spellcasting: 6 });
+    expect(CARDS.filter((c) => c.type === 'power').map((c) => c.id)).toEqual(['spore_engine', 'iron_memory', 'resonance']);
   });
 
   it('uses unique snake_case ids', () => {
@@ -41,7 +28,15 @@ describe('card data', () => {
       expect(card.text.length, card.id).toBeGreaterThan(0);
       expect(card.artKey.length, card.id).toBeGreaterThan(0);
       expect(Number.isInteger(card.cost) && card.cost >= 0, card.id).toBe(true);
-      expect(card.effects.length, card.id).toBeGreaterThan(0);
+      if (card.type === 'power') {
+        // A Power does its work while in play, through triggers or passives.
+        expect(card.effects, card.id).toEqual([]);
+        expect((card.triggers?.length ?? 0) + (card.passives?.length ?? 0), card.id).toBeGreaterThan(0);
+      } else {
+        expect(card.effects.length, card.id).toBeGreaterThan(0);
+        expect(card.triggers, card.id).toBeUndefined();
+        expect(card.passives, card.id).toBeUndefined();
+      }
     }
   });
 
@@ -59,7 +54,19 @@ describe('card data', () => {
       catalytic_burst: '2 attack uncommon',
       stonewall: '1 skill common',
       reinforce: '1 skill common',
+      noxious_guard: '1 skill common',
+      cultivate: '1 skill uncommon',
+      spore_engine: '2 power rare',
+      shield_tap: '1 attack common',
       ramplate: '1 attack uncommon',
+      iron_memory: '2 power rare',
+      brace: '0 skill uncommon',
+      spark: '0 attack common',
+      arcane_note: '1 skill common',
+      flicker: '1 attack common',
+      momentum: '1 skill uncommon',
+      echo_pulse: '2 attack uncommon',
+      resonance: '2 power rare',
     });
   });
 

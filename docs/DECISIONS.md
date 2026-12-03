@@ -247,3 +247,51 @@ Full `npm run sim -- --games 400` afterwards: no draws in any pairing. Deck win 
 - **Events.** `power_triggered { player, card }` comes before a power's effects, so the screen can light up the power that fired. `shield_expired` now also reports the shield left, keeping the rule that every event carries its "after" values.
 
 **Reason:** These cover all 12 remaining GDD cards with data only. The 2.1 tests use stand-in cards (Spore Engine, Resonance and Iron Memory shapes) to check order, filtering, copies, ownership, lethal stops and the no-mutation rule. Milestone 2.2 then adds the real cards with no further engine change.
+
+## 2026-12-03: The 24 cards and Phase 2 dev decks (milestone 2.2)
+
+**Decision:**
+- All 12 remaining GDD §5 cards are in `src/content/cards.ts` as pure data, with the GDD's first-pass numbers. No engine change was needed.
+- Card readings:
+  - **Arcane Note** draws before it deals its 1 damage. It is a Skill, so Spore Engine does not trigger on it.
+  - **Flicker** counts itself: it refunds 1 energy when it is the third or later card of the turn.
+  - **Echo Pulse** counts the *other* cards played this turn, so not itself.
+  - **Cultivate** adds 50% of the current poison, rounded down: 1 poison stays 1.
+  - The Power cards (Spore Engine, Iron Memory, Resonance) have no on-play effect. Their rules text starts with "Power."
+- Dev decks:
+  - **Poison:** Venom Needle ×3, Bitter Brew ×2, Noxious Guard ×2, Cultivate ×2, Catalytic Burst ×3, Spore Engine, Quick Jab ×2.
+  - **Fortress:** Stonewall ×3, Reinforce ×2, Ramplate ×3, Shield Tap ×3, Iron Memory, Brace, Heavy Swing ×2.
+  - **Spellcasting (new):** Spark ×3, Arcane Note ×3, Flicker ×3, Momentum ×2, Echo Pulse ×2, Resonance, Quick Jab.
+- Tests: one block per card, five combo tests (GDD §5 examples plus Spore Engine, Resonance with Flicker, and Iron Memory with Ramplate), a powers-zone invariant, and a fuzz test of 400 games between random legal decks that between them use all 24 cards.
+
+**Reason:** This implements the GDD cards as written, so balance problems show up in measurements rather than being guessed at.
+
+**Finding: Spellcasting is far too strong (for milestone 2.6).** `npm run sim -- --games 200` with Max's AI on both sides:
+
+| Deck | Win rate vs the other decks |
+| --- | --- |
+| Spellcasting (dev) | 90% |
+| Fortress (dev) | 56% |
+| Max | 42% |
+| Poison (dev) | 32% |
+| Starter | 31% |
+
+Games against Spellcasting last 3.6–4.3 turns in total.
+
+- **It is not a loop.** In 300 games against the Starter deck, Spellcasting never reached the 30-card play limit. It played at most 12 cards in a turn, and its largest hand was 9.
+- **It is raw strength.** It deals about 21 damage per turn on average, with a median of 20, a 90th percentile of 36 and a maximum of 46. A 40-health opponent is usually dead in two turns.
+- **Single-card tweaks don't fix it** (150 games against each other deck):
+
+| Tweak | Spellcasting win rate |
+| --- | --- |
+| None | 90% |
+| Spark deals 1 | 86% |
+| Flicker deals 3 | 85% |
+| Echo Pulse 2 per card, at most 12 | 79% |
+| Momentum gives 1 energy | 72% |
+| Arcane Note draws 1 | 69% |
+| Echo Pulse 2/12 + Spark 1 | 69% |
+| Echo Pulse 2/12 + Flicker 3 | 67% |
+
+  Its strength comes from cheap card draw and net-positive energy feeding damage that scales with every card played.
+- **Not changed yet.** These are GDD card values, and the AI work in 2.4 may move the numbers. Tuning is planned for 2.6, with the user.

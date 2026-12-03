@@ -14,7 +14,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 ## Current status
 
 - **Phase 1: Combat prototype (complete 2026-12-03).** All milestones, 1.1 to 1.6, are done. The game is playable in the browser (`npm run dev`). The second player gets +1 card and +1 energy on their first turn, and the Fortress dev deck no longer stalls. In simulations the first player wins 66% of decided games, which the user accepted.
-- **Phase 2: Cards and rivals (in progress).** The plan was approved on 2026-12-03. Milestone 2.1 is done. Next step: milestone 2.2 (the 12 cards).
+- **Phase 2: Cards and rivals (in progress).** The plan was approved on 2026-12-03. Milestones 2.1 and 2.2 are done: all 24 GDD cards are playable, with a Spellcasting dev deck. Next step: milestone 2.3 (battle screen). Known for 2.3: Flicker's rules text and the "Attack · spellcasting" type line do not fit on the card.
 - Update this section whenever a milestone or phase is finished.
 
 ### Phase 1 scope (approved 2026-12-03)
@@ -53,7 +53,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 ### Phase 2 milestones
 
 - [x] 2.1 (done 2026-12-03) Engine extensions: an energy operation, calculated amounts (multiply, add, round down, cap), Power triggers (after you play a card, optionally only Attacks or every Nth card), the Iron Memory shield rule, trigger events, tests.
-- [ ] 2.2 The 12 cards, a test block for each, combo tests and a fuzz test over random legal decks from all 24 cards.
+- [x] 2.2 (done 2026-12-03) The 12 cards, a test block for each, combo tests and a fuzz test over random legal decks from all 24 cards.
 - [ ] 2.3 Battle screen: Powers in play, energy above the base amount, trigger animations and log lines, card text fit.
 - [ ] 2.4 AI: weights for energy, Powers and draw; a search budget; fairness and baseline tests still pass.
 - [ ] 2.5 Rivals: Oliver, Luna and Violet decks and profiles, a rival picker, per-rival profiles in the sim.
@@ -205,4 +205,5 @@ Keep each question here until it is resolved, then move it to `docs/DECISIONS.md
 
 - **Hand size limit.** The GDD sets none. Revisit when draw-heavy cards arrive in Phase 2.
 - **Long matches and stalemates (dev deck fixed 2026-12-03; rule still open).** The GDD sets no turn limit, and the engine has a safety cap meant only for simulations. The Fortress (dev) mirror used to hit it in every game; giving the dev deck Heavy Swing ×2 and Quick Jab fixed that (no draws, about 33 turns in total). A shield-heavy deck with little damage, such as one Oliver or a player might build, could still stall, so Phase 2 may need a rule that ends long matches (for example damage that grows after a set turn). Details in `docs/DECISIONS.md`.
-- **Phase 2 loop risk.** Momentum plus Arcane Note costs no net energy and no net cards. Played cards go to the discard pile at once, so a mid-turn reshuffle can bring them back. Resonance is the only payoff with no cap. Test this before those cards ship.
+- **Phase 2 loop risk (measured 2026-12-03, no loop so far).** Momentum plus Arcane Note costs no net energy and no net cards, and a mid-turn reshuffle can bring played cards back. With the Spellcasting dev deck and Max's AI, the 30-card play limit was never reached (at most 12 plays in a turn). Measure again after the AI work in 2.4 and in 2.6.
+- **Spellcasting is far too strong (found 2026-12-03, tune in 2.6 with the user).** With the GDD numbers, the Spellcasting dev deck wins 90% against the other decks and deals about 21 damage per turn. No single card tweak fixes it; the biggest levers are Arcane Note's draw and Momentum's net energy. Details in `docs/DECISIONS.md`.

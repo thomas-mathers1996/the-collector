@@ -1,7 +1,7 @@
 import type { CardDefinition, CardId } from '../engine';
 
 /**
- * The Phase 1 card slice (GDD §5, first-pass values to tune). Ids are stable:
+ * The 24 cards of GDD §5 (first-pass values to tune). Ids are stable:
  * never rename one once saves exist. The art key is the id until real art
  * arrives.
  */
@@ -104,6 +104,31 @@ export const CARDS: readonly CardDefinition[] = [
     effects: [{ op: 'poison', amount: 4 }],
   },
   {
+    id: 'noxious_guard',
+    name: 'Noxious Guard',
+    cost: 1,
+    type: 'skill',
+    group: 'poison',
+    rarity: 'common',
+    artKey: 'noxious_guard',
+    text: 'Gain 4 shield. Apply 2 poison.',
+    effects: [
+      { op: 'shield', amount: 4 },
+      { op: 'poison', amount: 2 },
+    ],
+  },
+  {
+    id: 'cultivate',
+    name: 'Cultivate',
+    cost: 1,
+    type: 'skill',
+    group: 'poison',
+    rarity: 'uncommon',
+    artKey: 'cultivate',
+    text: "Increase the opponent's poison by 50%, rounded down.",
+    effects: [{ op: 'poison', amount: { stat: 'poison', of: 'opponent', times: 0.5 } }],
+  },
+  {
     id: 'catalytic_burst',
     name: 'Catalytic Burst',
     cost: 2,
@@ -113,6 +138,18 @@ export const CARDS: readonly CardDefinition[] = [
     artKey: 'catalytic_burst',
     text: "Deal damage equal to the opponent's poison.",
     effects: [{ op: 'damage', amount: { stat: 'poison', of: 'opponent' } }],
+  },
+  {
+    id: 'spore_engine',
+    name: 'Spore Engine',
+    cost: 2,
+    type: 'power',
+    group: 'poison',
+    rarity: 'rare',
+    artKey: 'spore_engine',
+    text: 'Power. After each Attack you play, apply 1 poison.',
+    effects: [],
+    triggers: [{ when: 'card_played', cardType: 'attack', effects: [{ op: 'poison', amount: 1 }] }],
   },
 
   // Fortress
@@ -126,6 +163,20 @@ export const CARDS: readonly CardDefinition[] = [
     artKey: 'stonewall',
     text: 'Gain 7 shield.',
     effects: [{ op: 'shield', amount: 7 }],
+  },
+  {
+    id: 'shield_tap',
+    name: 'Shield Tap',
+    cost: 1,
+    type: 'attack',
+    group: 'fortress',
+    rarity: 'common',
+    artKey: 'shield_tap',
+    text: 'Deal 4 damage. Gain 2 shield.',
+    effects: [
+      { op: 'damage', amount: 4 },
+      { op: 'shield', amount: 2 },
+    ],
   },
   {
     id: 'reinforce',
@@ -152,6 +203,106 @@ export const CARDS: readonly CardDefinition[] = [
     artKey: 'ramplate',
     text: 'Deal damage equal to your shield (at most 15).',
     effects: [{ op: 'damage', amount: { stat: 'shield', of: 'self', cap: 15 } }],
+  },
+  {
+    id: 'iron_memory',
+    name: 'Iron Memory',
+    cost: 2,
+    type: 'power',
+    group: 'fortress',
+    rarity: 'rare',
+    artKey: 'iron_memory',
+    text: 'Power. At the start of your turn, keep half your shield (rounded down).',
+    effects: [],
+    passives: [{ kind: 'keep_shield', fraction: 0.5 }],
+  },
+  {
+    id: 'brace',
+    name: 'Brace',
+    cost: 0,
+    type: 'skill',
+    group: 'fortress',
+    rarity: 'uncommon',
+    artKey: 'brace',
+    text: 'Gain 2 shield.',
+    effects: [{ op: 'shield', amount: 2 }],
+  },
+
+  // Spellcasting
+  {
+    id: 'spark',
+    name: 'Spark',
+    cost: 0,
+    type: 'attack',
+    group: 'spellcasting',
+    rarity: 'common',
+    artKey: 'spark',
+    text: 'Deal 2 damage.',
+    effects: [{ op: 'damage', amount: 2 }],
+  },
+  {
+    id: 'arcane_note',
+    name: 'Arcane Note',
+    cost: 1,
+    type: 'skill',
+    group: 'spellcasting',
+    rarity: 'common',
+    artKey: 'arcane_note',
+    text: 'Draw 2 cards. Deal 1 damage.',
+    effects: [
+      { op: 'draw', amount: 2 },
+      { op: 'damage', amount: 1 },
+    ],
+  },
+  {
+    id: 'flicker',
+    name: 'Flicker',
+    cost: 1,
+    type: 'attack',
+    group: 'spellcasting',
+    rarity: 'common',
+    artKey: 'flicker',
+    text: 'Deal 4 damage. If this is your third or later card this turn, gain 1 energy.',
+    effects: [
+      { op: 'damage', amount: 4 },
+      // The play count already includes this card while it resolves.
+      { op: 'conditional', if: { stat: 'cardsPlayedThisTurn', of: 'self', atLeast: 3 }, then: [{ op: 'energy', amount: 1 }] },
+    ],
+  },
+  {
+    id: 'momentum',
+    name: 'Momentum',
+    cost: 1,
+    type: 'skill',
+    group: 'spellcasting',
+    rarity: 'uncommon',
+    artKey: 'momentum',
+    text: 'Gain 2 energy.',
+    effects: [{ op: 'energy', amount: 2 }],
+  },
+  {
+    id: 'echo_pulse',
+    name: 'Echo Pulse',
+    cost: 2,
+    type: 'attack',
+    group: 'spellcasting',
+    rarity: 'uncommon',
+    artKey: 'echo_pulse',
+    text: 'Deal 3 damage for each other card you played this turn (at most 18).',
+    // "Other" cards: the play count includes Echo Pulse itself, so subtract one.
+    effects: [{ op: 'damage', amount: { stat: 'cardsPlayedThisTurn', of: 'self', plus: -1, times: 3, cap: 18 } }],
+  },
+  {
+    id: 'resonance',
+    name: 'Resonance',
+    cost: 2,
+    type: 'power',
+    group: 'spellcasting',
+    rarity: 'rare',
+    artKey: 'resonance',
+    text: 'Power. After every third card you play each turn, deal 3 damage.',
+    effects: [],
+    triggers: [{ when: 'card_played', everyNth: 3, effects: [{ op: 'damage', amount: 3 }] }],
   },
 ];
 
