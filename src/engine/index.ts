@@ -6,7 +6,7 @@ export type { BattleConfig, PlayerSetup } from './battle';
 export { describeDeckProblem, validateDeck } from './deck';
 export type { DeckProblem } from './deck';
 export type { BattleEvent, ViewEvent } from './events';
-export { nextInt, nextUint32, seedRng, shuffle } from './rng';
+export { nextFloat, nextInt, nextUint32, seedRng, shuffle } from './rng';
 export type { RngState } from './rng';
 export { RULES } from './rules';
 export type { Rules } from './rules';

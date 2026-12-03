@@ -30,6 +30,12 @@ export function nextInt(state: RngState, maxExclusive: number): [value: number, 
   return [Math.floor((value / TWO_POW_32) * maxExclusive), next];
 }
 
+/** Returns a number in [0, 1). */
+export function nextFloat(state: RngState): [value: number, next: RngState] {
+  const [value, next] = nextUint32(state);
+  return [value / TWO_POW_32, next];
+}
+
 /** Returns a shuffled copy (Fisher–Yates). The input array is not changed. */
 export function shuffle<T>(items: readonly T[], state: RngState): [shuffled: T[], next: RngState] {
   const result = [...items];

@@ -12,7 +12,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 
 ## Current status
 
-- **Phase 1: Combat prototype.** The plan was approved on 2026-12-03. Milestones 1.1 to 1.3 are done. Next step: milestone 1.4.
+- **Phase 1: Combat prototype.** The plan was approved on 2026-12-03. Milestones 1.1 to 1.4 are done. Next step: milestone 1.5. The 1.4 simulations found a large first-player advantage and a Fortress-mirror stalemate (see "Open design questions"); tuning is planned for 1.6 unless the user decides otherwise.
 - Update this section whenever a milestone or phase is finished.
 
 ### Phase 1 scope (approved 2026-12-03)
@@ -31,7 +31,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 - [x] 1.1 Scaffold (done 2026-12-03): check that Node.js 22 LTS is installed (`node -v`); rename `THE_COLLECTOR_MVP.md.crdownload` to `THE_COLLECTOR_MVP.md` if that hasn't been done; initialise a git repository with a `.gitignore`; with the user, create a private GitHub repository named `the-collector` and push the first commit to it; set up Vite + TypeScript + Phaser 4 + Vitest + ESLint boundary rules; add an empty battle scene and `docs/DECISIONS.md`.
 - [x] 1.2 Engine core (done 2026-12-03): state, RNG, setup, turn flow, draw and reshuffle, energy, damage and shield, healing, poison, lethal checks, legal actions, events, player views. Effects so far are fixed-amount operations with implied targets; 1.3 adds computed amounts and conditions.
 - [x] 1.3 (done 2026-12-03) Effect interpreter, the 12 cards, decks, deck validation, per-card tests, invariant fuzz test.
-- [ ] 1.4 AI for Max, AI fairness test, `npm run sim`.
+- [x] 1.4 (done 2026-12-03) AI for Max, AI fairness test, `npm run sim`.
 - [ ] 1.5 Battle scene: hand, play and end turn, status panels, combat log, event-driven animation, paced AI turns, results and rematch.
 - [ ] 1.6 Playtest and tune; record findings in `docs/DECISIONS.md`.
 
@@ -119,6 +119,8 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 - To look ahead, it builds a *determinised* copy of its `PlayerView`: its own draw pile is shuffled with the AI's own RNG. It never advances the game RNG.
 - It searches the possible play orders for the rest of its turn, carries out only the best first action, then plans again. It ends its turn when no play scores better than ending.
 - A rival's personality is a data profile (scoring weights, search depth, randomness), not separate code.
+- Profiles (`AiProfile`, `AiWeights`) and rivals live in `src/content/rivals.ts`; the search is `chooseAction` in `src/ai/search.ts`. It scores the position just after its own turn would end: health on both sides, shield up to a cap, remaining poison damage, and a survival penalty at low health. A win scores `WIN_SCORE` minus the actions it takes, so the AI takes the quickest win. Ties go to ending the turn.
+- `playMatch(config, agents, aiSeed)` in `src/ai/match.ts` runs a headless match and returns the action list for replays. `randomAgent` is a baseline that Max must clearly beat (tested).
 
 ### Presentation (Phaser)
 
@@ -138,7 +140,7 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 | `npm run lint` | Run ESLint, including the architecture boundary rules |
 | `npm run build` | Make a production build in `dist/` |
 | `npm run preview` | Serve the production build |
-| `npm run sim` | Run headless AI-vs-AI matches and print summary statistics (added in milestone 1.4) |
+| `npm run sim` | Run headless AI-vs-AI matches and print summary statistics. Options: `-- --games N --seed S --decks id,id --noise on|off` |
 
 ## Testing guidelines
 
@@ -171,8 +173,8 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 
 Keep each question here until it is resolved, then move it to `docs/DECISIONS.md`.
 
-- **First-player advantage.** Measure win rate by turn order in simulations before adding any compensation.
+- **First-player advantage (measured 2026-12-03, needs a decision).** With Max's AI on both sides, the first player wins about 83% of decided games (4,000-game runs, two seeds, with and without AI noise), and over 90% in the fast aggro pairings. Matches last about 3 turns per player outside Fortress pairings. Options are in `docs/DECISIONS.md`.
 - **Hand size limit.** The GDD sets none. Revisit when draw-heavy cards arrive in Phase 2.
-- **Stalemates.** The GDD sets no turn limit. The engine has a safety turn cap meant only for simulations. Decide on a real rule if a normal match ever reaches it.
+- **Stalemates (reached 2026-12-03, needs a decision).** The GDD sets no turn limit, and the engine has a safety cap meant only for simulations. The Fortress (dev) mirror reaches it in 100% of simulated games: each side's shield absorbs the other's Ramplate every turn.
 - **Phase 2 loop risk.** Momentum plus Arcane Note costs no net energy and no net cards. Played cards go to the discard pile at once, so a mid-turn reshuffle can bring them back. Resonance is the only payoff with no cap. Test this before those cards ship.
 - **Phase 2, Iron Memory.** Decide whether a second copy stacks, and whether the shield is kept before or after the start-of-turn shield clear.

@@ -125,3 +125,41 @@ Where GDD §4 leaves room for interpretation, the engine does the following. Eac
 
 **Decision:** `validateDeck(deck, catalog, rules)` returns every problem (wrong size, unknown card, too many copies: 3 per card, 2 per power). `createBattle` does not call it, so small test decks stay possible. The code that starts a real match must validate first.
 **Reason:** The deck rules are game rules and use `RULES`. The deckbuilder (Phase 3) and the match setup will share the same check.
+
+## 2026-12-03: AI design (milestone 1.4)
+
+**Decision:**
+- **What it sees.** `chooseAction(view, profile, rng)` reads only a `PlayerView`. It builds a searchable state with `determinise`: its own draw pile is shuffled with the AI's RNG, and the opponent's hidden cards become a `__hidden__` placeholder.
+- **How it searches.** It tries every order of distinct plays for the rest of its turn, up to `searchDepth` actions deep, and averages over `samples` shuffles. It scores the position just after its own turn would end, adds up to `randomness` points of noise, then makes only the first move of the best line.
+- **Where profiles live.** Profiles and rivals live in `src/content/rivals.ts`, because `content` may not import `ai`.
+
+**Reason:** This follows CLAUDE.md "AI" directly. Scoring after the end of the turn takes the turn's own poison tick into account, and values shield only while it actually protects. Dedupe by card id keeps the search small: a decision takes well under a millisecond.
+
+**Tests:**
+- Tactics: lethal, playing Stonewall before Ramplate, Guard Up before Reinforce, ending the turn when no play helps.
+- Fairness: the same decision for states that differ only in hidden information, checked at every decision of 12 full matches.
+- Strength: Max beats a random-move baseline in at least 80% of 40 games.
+
+## 2026-12-03: tsx for scripts
+
+**Decision:** Add `tsx` as a dev dependency to run `scripts/sim.ts`.
+**Reason:** Node can strip types itself, but it needs file extensions in imports, and the codebase uses extensionless imports, which Vite expects.
+
+## 2026-12-03: First simulation results (milestone 1.4)
+
+`npm run sim -- --games 400`, Max's AI on both sides, every pairing of the four Phase 1 decks, 4,000 games. Runs at about 2.5 ms per game.
+
+| Finding | Numbers |
+| --- | --- |
+| First player wins | ~83% of decided games overall (82.4–83.4% across two seeds, with or without noise); 93–97% in Starter/Max mirrors and Starter vs Max |
+| Match length | ~3 turns per player in aggro pairings (5.5–6.2 total turns); ~6 per player against Fortress |
+| Deck strength (vs other decks) | Max 63%, Starter 62%, Poison 49%, Fortress 26% |
+| Fortress mirror | 100% of games hit the 100-turn safety cap |
+
+**Why:** With 40 health and about 5 damage per energy, two good turns kill, so the match is a race and the first player is a full turn ahead. Fortress has only five damage cards, and in the mirror each side's fresh shield absorbs the other's Ramplate every turn.
+
+**Not decided:** these are design questions for the user, to settle before or during 1.6. Options to test with the sim:
+1. **Slow the race.** Raise starting health (for example to 60). This also moves matches toward the GDD's 3–8 minute target.
+2. **Weaken the first turn.** The first player draws 3 cards (or gets 2 energy) on turn 1.
+3. **Compensate the second player.** For example, extra shield or an extra card on their first turn.
+4. **Break stalemates.** Add a real rule, such as damage that grows after turn N, or a smaller safety cap that ends in a draw. Or make Fortress more varied so the mirror can't lock.
