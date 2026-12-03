@@ -12,7 +12,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 
 ## Current status
 
-- **Phase 1: Combat prototype.** The plan was approved on 2026-12-03. Milestone 1.1 is done apart from the GitHub remote (waiting on the user). Next step: milestone 1.2.
+- **Phase 1: Combat prototype.** The plan was approved on 2026-12-03. Milestone 1.1 is done. Next step: milestone 1.2.
 - Update this section whenever a milestone or phase is finished.
 
 ### Phase 1 scope (approved 2026-12-03)
@@ -28,7 +28,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 
 ### Phase 1 milestones
 
-- [x] 1.1 Scaffold (done 2026-12-03, except the GitHub remote and first push, which wait for the user): check that Node.js 22 LTS is installed (`node -v`); rename `THE_COLLECTOR_MVP.md.crdownload` to `THE_COLLECTOR_MVP.md` if that hasn't been done; initialise a git repository with a `.gitignore`; with the user, create a private GitHub repository named `the-collector` and push the first commit to it; set up Vite + TypeScript + Phaser 4 + Vitest + ESLint boundary rules; add an empty battle scene and `docs/DECISIONS.md`.
+- [x] 1.1 Scaffold (done 2026-12-03): check that Node.js 22 LTS is installed (`node -v`); rename `THE_COLLECTOR_MVP.md.crdownload` to `THE_COLLECTOR_MVP.md` if that hasn't been done; initialise a git repository with a `.gitignore`; with the user, create a private GitHub repository named `the-collector` and push the first commit to it; set up Vite + TypeScript + Phaser 4 + Vitest + ESLint boundary rules; add an empty battle scene and `docs/DECISIONS.md`.
 - [ ] 1.2 Engine core: state, RNG, setup, turn flow, draw and reshuffle, energy, damage and shield, healing, poison, lethal checks, legal actions, events, player views.
 - [ ] 1.3 Effect interpreter, the 12 cards, decks, deck validation, per-card tests, invariant fuzz test.
 - [ ] 1.4 AI for Max, AI fairness test, `npm run sim`.
@@ -54,7 +54,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 - `.gitignore` covers `node_modules/`, `dist/`, `coverage/`, `.env*`, and editor and OS files. Commit `package-lock.json`.
 - `.gitattributes` contains `* text=auto eol=lf` so Windows line endings don't clutter diffs.
 - Never commit secrets.
-- The remote `origin` is a private GitHub repository, set up in milestone 1.1. Push to `origin main` after each verified commit so the backup stays current.
+- The remote `origin` is the private GitHub repository https://github.com/thomas-mathers1996/the-collector, set up in milestone 1.1. Push to `origin main` after each verified commit so the backup stays current.
 - Keep the repository private. Ask the user before changing its visibility, adding another remote, force-pushing or rewriting history.
 - The user signs in to GitHub themselves. Never handle their passwords or tokens.
 
