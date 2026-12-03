@@ -6,6 +6,7 @@ import { defaultSetup, findDeck, randomSeed, type MatchSetup } from '../battle/m
 import { COLORS, FONT_FAMILY, GAME_WIDTH, PORTRAIT_SIZE } from '../layout';
 import { Button } from '../ui/Button';
 import { addText, fitText } from '../ui/text';
+import type { BinderSceneData } from './BinderScene';
 import { SCENE_KEYS, TEXTURE_KEYS } from './keys';
 
 export interface MenuSceneData {
@@ -105,10 +106,13 @@ export class MenuScene extends Phaser.Scene {
       wordWrap: { width: PANEL.width - 40 },
     });
 
-    new Button(this, { x: LEFT, y: 612, width: 2 * COLUMN_WIDTH + COLUMN_GAP, height: 60 }, 'Start duel  (Enter)', () => {
+    new Button(this, { x: LEFT, y: 612, width: 380, height: 60 }, 'Start duel  (Enter)', () => {
       this.startDuel();
     }, 22);
-    addText(this, PANEL.x, 606, '1-4: rival   Up/Down: your deck   Left/Right: rival\'s deck\nAdd ?seed=123 to the URL to replay a seed.', {
+    new Button(this, { x: LEFT + 390, y: 612, width: 2 * COLUMN_WIDTH + COLUMN_GAP - 390, height: 60 }, 'Binder  (B)', () => {
+      this.openBinder();
+    }, 20);
+    addText(this, PANEL.x, 606, '1-4: rival   Up/Down: your deck   Left/Right: rival\'s deck\nB: binder   Add ?seed=123 to the URL to replay a seed.', {
       fontFamily: FONT_FAMILY,
       fontSize: '13px',
       color: COLORS.mutedText,
@@ -126,6 +130,10 @@ export class MenuScene extends Phaser.Scene {
         case 'Enter':
         case ' ':
           this.startDuel();
+          return;
+        case 'b':
+        case 'B':
+          this.openBinder();
           return;
         case 'ArrowUp':
           this.playerDeck = cycle(this.playerDeck, -1);
@@ -172,6 +180,11 @@ export class MenuScene extends Phaser.Scene {
     this.details.setText([...describeDeck('You', this.playerDeck), '', ...describeDeck(this.rival.name, this.rivalDeck)].join('\n'));
     // Two eight-card lists can run long, so the text shrinks to stay inside the panel.
     fitText(this.details, PANEL.width - 40, PANEL.y + PANEL.height - 12 - this.details.y, 10);
+  }
+
+  private openBinder(): void {
+    const data: BinderSceneData = { menu: { playerDeckId: this.playerDeck.id, rivalId: this.rival.id, rivalDeckId: this.rivalDeck.id } };
+    this.scene.start(SCENE_KEYS.binder, data);
   }
 
   private startDuel(): void {

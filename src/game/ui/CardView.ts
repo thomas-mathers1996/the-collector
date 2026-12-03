@@ -2,10 +2,8 @@ import Phaser from 'phaser';
 import type { CardDefinition, CardInstance } from '../../engine';
 import { CARD_HEIGHT, CARD_WIDTH, COLORS, FONT_FAMILY } from '../layout';
 import { addText, fitText } from './text';
+import { GROUP_LABEL, TYPE_LABEL } from './labels';
 import { TEXTURE_KEYS } from '../scenes/keys';
-
-const TYPE_LABEL = { attack: 'Attack', skill: 'Skill', power: 'Power' } as const;
-const GROUP_LABEL = { neutral: 'Neutral', poison: 'Poison', fortress: 'Fortress', spellcasting: 'Spellcasting' } as const;
 
 /**
  * One card on screen: frame, cost, name, art (looked up by art key), type and

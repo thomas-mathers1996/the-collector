@@ -4,6 +4,7 @@ export const SCENE_KEYS = {
   boot: 'boot',
   menu: 'menu',
   battle: 'battle',
+  binder: 'binder',
 } as const;
 
 /**

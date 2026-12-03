@@ -3,6 +3,8 @@ import { COLORS, GAME_HEIGHT, GAME_WIDTH } from './game/layout';
 import { BattleScene } from './game/scenes/BattleScene';
 import { MenuScene } from './game/scenes/MenuScene';
 import { BootScene } from './game/scenes/BootScene';
+import { BinderScene } from './game/scenes/BinderScene';
+import './game/profileStore';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -15,7 +17,7 @@ const game = new Phaser.Game({
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [BootScene, MenuScene, BattleScene],
+  scene: [BootScene, MenuScene, BattleScene, BinderScene],
 });
 
 // Handy when poking at scenes from the browser console during development.

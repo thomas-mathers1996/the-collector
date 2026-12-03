@@ -465,3 +465,14 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 
 **Decision:** `RULES.deckSize` is replaced by `minDeckSize` and `maxDeckSize`, both 15, so the game still asks for exactly 15 cards (GDD §5). `validateDeck` accepts any size in the range; its `wrong_size` problem now carries `min` and `max`, and reads "it needs exactly 15" or "it needs 15 to 20". Deck edits in `src/meta` stop at `maxDeckSize`. The sim takes both as `--rules` keys and refuses a minimum above the maximum.
 **Reason:** The user's minimum deck size idea, and the 3.6 measurements of larger decks, become a data change instead of a code change. Nothing else in the engine depends on the deck size: drawing and reshuffling already work for any size, and the fuzz invariants count each player's actual deck.
+
+## 2026-12-04: Binder scene (milestone 3.3)
+
+**Decision:**
+- The binder shows all 24 cards in an 8×3 grid of normal-size cards, so every card fits on one screen with no scrolling. Filters (All and the four groups, keys 1 to 5) narrow it down.
+- Each card has a count chip ("×3") on its art. Unowned cards are faded to 45% with a "Not owned" chip, but stay visible (GDD §5).
+- Clicking a card opens a full-size view: the card drawn at 2× (a whole-number scale, so the pixel art stays crisp), its rarity in colour, group, type, cost, rules text, how many you own and how many are in your deck. Left and Right step through the filtered cards.
+- The header tracks distinct cards collected out of 24 and total copies (GDD §7).
+- The binder is reached from the menu (B) until the room arrives. Esc returns to the menu with its rival and deck choices kept.
+- The profile lives in `src/game/profileStore.ts`, in memory only until 3.5. In development, `profile.grantAll()` in the browser console gives three of every card, until the dev presets arrive in 3.5.
+**Reason:** GDD §3 (bookshelf or binder: browse the complete collection and inspect cards) and §5 (unowned cards visible but not usable).
