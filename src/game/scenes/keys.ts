@@ -1,11 +1,20 @@
+import type { CardGroup } from '../../engine';
+
 export const SCENE_KEYS = {
   boot: 'boot',
+  menu: 'menu',
   battle: 'battle',
 } as const;
 
+/**
+ * Texture keys. Placeholders are generated at boot; real art will later be
+ * loaded under the same keys (CLAUDE.md, "Presentation").
+ */
 export const TEXTURE_KEYS = {
-  cardFront: 'placeholder-card-front',
-  cardBack: 'placeholder-card-back',
-  portraitPlayer: 'placeholder-portrait-player',
-  portraitRival: 'placeholder-portrait-rival',
+  cardBack: 'card-back',
+  cardFrame: (group: CardGroup) => `card-frame-${group}`,
+  cardArt: (artKey: string) => `card-art-${artKey}`,
+  portrait: (who: string) => `portrait-${who}`,
 } as const;
+
+export const PLAYER_PORTRAIT = 'player';

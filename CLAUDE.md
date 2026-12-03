@@ -12,7 +12,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 
 ## Current status
 
-- **Phase 1: Combat prototype.** The plan was approved on 2026-12-03. Milestones 1.1 to 1.4 are done. Next step: milestone 1.5. The 1.4 simulations found a large first-player advantage and a Fortress-mirror stalemate (see "Open design questions"); tuning is planned for 1.6 unless the user decides otherwise.
+- **Phase 1: Combat prototype.** The plan was approved on 2026-12-03. Milestones 1.1 to 1.5 are done: the game is playable in the browser (`npm run dev`). Next step: milestone 1.6 (playtest and tune). The 1.4 simulations found a large first-player advantage and a Fortress-mirror stalemate (see "Open design questions"); tuning is planned for 1.6 unless the user decides otherwise.
 - Update this section whenever a milestone or phase is finished.
 
 ### Phase 1 scope (approved 2026-12-03)
@@ -32,7 +32,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 - [x] 1.2 Engine core (done 2026-12-03): state, RNG, setup, turn flow, draw and reshuffle, energy, damage and shield, healing, poison, lethal checks, legal actions, events, player views. Effects so far are fixed-amount operations with implied targets; 1.3 adds computed amounts and conditions.
 - [x] 1.3 (done 2026-12-03) Effect interpreter, the 12 cards, decks, deck validation, per-card tests, invariant fuzz test.
 - [x] 1.4 (done 2026-12-03) AI for Max, AI fairness test, `npm run sim`.
-- [ ] 1.5 Battle scene: hand, play and end turn, status panels, combat log, event-driven animation, paced AI turns, results and rematch.
+- [x] 1.5 (done 2026-12-03) Battle scene: hand, play and end turn, status panels, combat log, event-driven animation, paced AI turns, results and rematch. Plus a dev deck menu.
 - [ ] 1.6 Playtest and tune; record findings in `docs/DECISIONS.md`.
 
 ## Working rules
@@ -127,7 +127,9 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 - `BattleController` holds the current engine state. It sends player and AI actions to the engine and plays the resulting events one at a time. Input is locked while animations run, and AI actions are spaced out with short delays.
 - The logical resolution is 1280×720, with `Scale.FIT` and `pixelArt: true`. Pixel art is drawn at whole-number scales.
 - Placeholder textures are generated at boot. Real art will replace them later, looked up by art key.
-- Debug aids: the match seed is shown on screen, `?seed=` in the URL replays a seed, and a key copies the replay (seed, decks and actions) to the clipboard.
+- Debug aids: the match seed is shown on screen; `?seed=123&deck=starter&vs=max` in the URL starts that exact match (deck ids are in `src/content/decks.ts`); C copies the replay (seed, AI seed, deck ids and every action) to the clipboard; F toggles fast animations; Esc returns to the deck menu. In development, `window.battle` exposes the controller and scene.
+- Scenes: `BootScene` (placeholder textures) → `MenuScene` (pick both decks; Phase 1 only) → `BattleScene`. `BattleScene` implements `BattlePresenter`: it keeps a small display model per player, updated event by event, and when events stop `settle()` checks it against the view and warns in the console if they ever differ.
+- Create text with `addText` (`src/game/ui/text.ts`), never `scene.add.text`: it renders at double resolution with smooth filtering, because nearest-neighbour scaling drops thin strokes from text when the window is smaller than 1280×720.
 
 ## Commands
 

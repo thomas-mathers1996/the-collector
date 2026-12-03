@@ -1,3 +1,5 @@
+import type { CardGroup } from '../engine';
+
 /** Logical resolution. The canvas is scaled to fit the window (CLAUDE.md, "Presentation"). */
 export const GAME_WIDTH = 1280;
 export const GAME_HEIGHT = 720;
@@ -6,12 +8,47 @@ export const COLORS = {
   background: 0x1b1726,
   panel: 0x2d2640,
   panelEdge: 0x5b4d80,
+  activeEdge: 0xf2c14e,
   player: 0x4f9d69,
   rival: 0xc0504d,
-  cardFace: 0xe8dcc0,
-  cardEdge: 0x3a2f4f,
+  cardEdge: 0x2a2238,
+  cardText: '#2a2238',
+  healthBar: 0xc0504d,
+  healthBarBack: 0x4a2a35,
+  button: 0x4a3f6b,
+  buttonHover: 0x6a5a99,
+  buttonDisabled: 0x3a3450,
+  overlay: 0x0d0b14,
   text: '#f2ead3',
   mutedText: '#a89cc8',
+  damage: '#ff6b6b',
+  shield: '#7fb2ff',
+  heal: '#7ddc8a',
+  poison: '#b98cff',
+  warning: '#ffb35c',
+  gold: '#f2c14e',
 } as const;
 
+export const GROUP_COLORS: Record<CardGroup, { face: number; art: number; accent: number }> = {
+  neutral: { face: 0xe8dcc0, art: 0xb8a888, accent: 0x8a7a5a },
+  poison: { face: 0xcfe3b8, art: 0x7fa35a, accent: 0x4f6b35 },
+  fortress: { face: 0xc8d4e3, art: 0x7a8fa8, accent: 0x4a5a70 },
+  spellcasting: { face: 0xdcc8e8, art: 0x9a7ab8, accent: 0x5e4680 },
+};
+
 export const FONT_FAMILY = 'monospace';
+
+export const CARD_WIDTH = 140;
+export const CARD_HEIGHT = 196;
+export const PORTRAIT_SIZE = 80;
+
+/** Screen regions of the battle layout. */
+export const BATTLE_LAYOUT = {
+  rivalPanel: { x: 24, y: 12, width: 896, height: 100 },
+  playerPanel: { x: 24, y: 336, width: 896, height: 100 },
+  playZone: { x: 472, y: 224 },
+  hand: { left: 24, right: 920, top: 466, hoverLift: 22 },
+  log: { x: 936, y: 12, width: 320, height: 540 },
+  endTurn: { x: 936, y: 562, width: 320, height: 56 },
+  info: { x: 936, y: 630 },
+} as const;

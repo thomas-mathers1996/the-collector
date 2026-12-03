@@ -1,14 +1,20 @@
 import Phaser from 'phaser';
-import { COLORS } from '../layout';
-import { SCENE_KEYS, TEXTURE_KEYS } from './keys';
+import type { CardGroup } from '../../engine';
+import { CARDS } from '../../content/cards';
+import { RIVALS } from '../../content/rivals';
+import { CARD_HEIGHT, CARD_WIDTH, COLORS, GROUP_COLORS, PORTRAIT_SIZE } from '../layout';
+import { setupFromUrl } from '../battle/matchSetup';
+import { PLAYER_PORTRAIT, SCENE_KEYS, TEXTURE_KEYS } from './keys';
 
-const CARD_WIDTH = 96;
-const CARD_HEIGHT = 136;
-const PORTRAIT_SIZE = 96;
+export const CARD_ART_WIDTH = 120;
+export const CARD_ART_HEIGHT = 64;
+
+const GROUPS: readonly CardGroup[] = ['neutral', 'poison', 'fortress', 'spellcasting'];
 
 /**
- * Generates placeholder textures, then starts the battle scene. Real art will
- * later be loaded here and looked up by the same keys.
+ * Generates placeholder textures, then opens the deck menu (or, with
+ * `?seed=` in the URL, goes straight to that match). Real art will later be
+ * loaded under the same texture keys.
  */
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -16,36 +22,97 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.makeCard(TEXTURE_KEYS.cardFront, COLORS.cardFace);
-    this.makeCard(TEXTURE_KEYS.cardBack, COLORS.panelEdge);
-    this.makePortrait(TEXTURE_KEYS.portraitPlayer, COLORS.player);
-    this.makePortrait(TEXTURE_KEYS.portraitRival, COLORS.rival);
+    for (const group of GROUPS) this.makeCardFrame(group);
+    this.makeCardBack();
+    for (const card of CARDS) this.makeCardArt(card.artKey, card.group);
+    this.makePortrait(PLAYER_PORTRAIT, COLORS.player, 0);
+    RIVALS.forEach((rival, i) => {
+      this.makePortrait(rival.id, COLORS.rival, i + 1);
+    });
 
-    this.scene.start(SCENE_KEYS.battle);
+    const fromUrl = setupFromUrl(window.location.search);
+    if (fromUrl === null) this.scene.start(SCENE_KEYS.menu);
+    else this.scene.start(SCENE_KEYS.battle, fromUrl);
   }
 
-  private makeCard(key: string, fill: number): void {
+  private draw(key: string, width: number, height: number, paint: (g: Phaser.GameObjects.Graphics) => void): void {
     const g = this.add.graphics();
-    g.fillStyle(COLORS.cardEdge);
-    g.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
-    g.fillStyle(fill);
-    g.fillRect(4, 4, CARD_WIDTH - 8, CARD_HEIGHT - 8);
-    g.generateTexture(key, CARD_WIDTH, CARD_HEIGHT);
+    paint(g);
+    g.generateTexture(key, width, height);
     g.destroy();
   }
 
-  private makePortrait(key: string, fill: number): void {
-    const g = this.add.graphics();
-    g.fillStyle(COLORS.panelEdge);
-    g.fillRect(0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE);
-    g.fillStyle(fill);
-    g.fillRect(4, 4, PORTRAIT_SIZE - 8, PORTRAIT_SIZE - 8);
-    // A simple face so the two sides are easy to tell apart at a glance.
-    g.fillStyle(COLORS.background);
-    g.fillRect(28, 36, 10, 10);
-    g.fillRect(58, 36, 10, 10);
-    g.fillRect(32, 64, 32, 6);
-    g.generateTexture(key, PORTRAIT_SIZE, PORTRAIT_SIZE);
-    g.destroy();
+  private makeCardFrame(group: CardGroup): void {
+    const colors = GROUP_COLORS[group];
+    this.draw(TEXTURE_KEYS.cardFrame(group), CARD_WIDTH, CARD_HEIGHT, (g) => {
+      g.fillStyle(COLORS.cardEdge);
+      g.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+      g.fillStyle(colors.accent);
+      g.fillRect(3, 3, CARD_WIDTH - 6, CARD_HEIGHT - 6);
+      g.fillStyle(colors.face);
+      g.fillRect(6, 6, CARD_WIDTH - 12, CARD_HEIGHT - 12);
+    });
+  }
+
+  private makeCardBack(): void {
+    this.draw(TEXTURE_KEYS.cardBack, CARD_WIDTH, CARD_HEIGHT, (g) => {
+      g.fillStyle(COLORS.cardEdge);
+      g.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+      g.fillStyle(COLORS.panelEdge);
+      g.fillRect(6, 6, CARD_WIDTH - 12, CARD_HEIGHT - 12);
+      g.fillStyle(COLORS.panel);
+      for (let y = 14; y < CARD_HEIGHT - 14; y += 16) {
+        for (let x = 14 + ((y / 16) % 2) * 8; x < CARD_WIDTH - 14; x += 16) g.fillRect(x, y, 6, 6);
+      }
+    });
+  }
+
+  /** A simple pattern derived from the art key, so each card looks different. */
+  private makeCardArt(artKey: string, group: CardGroup): void {
+    const colors = GROUP_COLORS[group];
+    let hash = 0;
+    for (const ch of artKey) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+    const w = CARD_ART_WIDTH;
+    const h = CARD_ART_HEIGHT;
+    this.draw(TEXTURE_KEYS.cardArt(artKey), w, h, (g) => {
+      g.fillStyle(colors.art);
+      g.fillRect(0, 0, w, h);
+      g.fillStyle(colors.accent);
+      const cx = 30 + (hash % 60);
+      const cy = 20 + ((hash >>> 8) % 24);
+      switch (hash % 3) {
+        case 0:
+          g.fillCircle(cx, cy, 12 + ((hash >>> 4) % 10));
+          break;
+        case 1:
+          g.fillTriangle(cx, cy - 18, cx - 18, cy + 16, cx + 18, cy + 16);
+          break;
+        default:
+          g.fillRect(cx - 16, cy - 14, 32, 28);
+      }
+      g.fillStyle(colors.face, 0.6);
+      for (let i = 0; i < 4; i++) g.fillRect(((hash >>> (i * 3)) % (w - 12)) + 2, ((hash >>> (i * 5)) % (h - 10)) + 2, 6, 4);
+    });
+  }
+
+  private makePortrait(who: string, fill: number, variant: number): void {
+    const s = PORTRAIT_SIZE;
+    this.draw(TEXTURE_KEYS.portrait(who), s, s, (g) => {
+      g.fillStyle(COLORS.panelEdge);
+      g.fillRect(0, 0, s, s);
+      g.fillStyle(fill);
+      g.fillRect(4, 4, s - 8, s - 8);
+      g.fillStyle(COLORS.background);
+      g.fillRect(22, 28, 9, 9);
+      g.fillRect(49, 28, 9, 9);
+      if (variant === 0) g.fillRect(28, 54, 24, 5);
+      else {
+        // Rivals get a determined frown and spiky hair.
+        g.fillRect(26, 56, 28, 5);
+        g.fillRect(24, 52, 4, 4);
+        g.fillRect(52, 52, 4, 4);
+        for (let x = 8; x < s - 8; x += 12) g.fillTriangle(x, 12, x + 6, 2, x + 12, 12);
+      }
+    });
   }
 }

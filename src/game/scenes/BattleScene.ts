@@ -1,70 +1,513 @@
 import Phaser from 'phaser';
-import { COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH } from '../layout';
-import { SCENE_KEYS, TEXTURE_KEYS } from './keys';
+import {
+  assertNever,
+  RULES,
+  type BattleResult,
+  type CardDefinition,
+  type CardId,
+  type CardInstance,
+  type PlayerId,
+  type PlayerView,
+  type ViewEvent,
+} from '../../engine';
+import { CARDS } from '../../content/cards';
+import { BattleController, HUMAN, type BattlePresenter } from '../battle/BattleController';
+import { describeEvent } from '../battle/describeEvent';
+import { randomSeed, type MatchSetup } from '../battle/matchSetup';
+import { BATTLE_LAYOUT, CARD_HEIGHT, CARD_WIDTH, COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH } from '../layout';
+import { Button } from '../ui/Button';
+import { addText } from '../ui/text';
+import { CardView } from '../ui/CardView';
+import { CombatLog } from '../ui/CombatLog';
+import { PlayerPanel, type SideModel } from '../ui/PlayerPanel';
+import { tweenAsync, waitAsync } from '../ui/tween';
+import type { MenuSceneData } from './MenuScene';
+import { PLAYER_PORTRAIT, SCENE_KEYS, TEXTURE_KEYS } from './keys';
+
+const CARD_DEFINITIONS: Readonly<Record<CardId, CardDefinition>> = Object.fromEntries(CARDS.map((c) => [c.id, c]));
+const FAST_SPEED = 0.3;
 
 /**
- * Milestone 1.1: an empty battle layout with placeholder graphics. It shows
- * where each piece of the duel will go; nothing here reads engine state yet.
+ * The duel screen. It draws whatever the engine's events say, one event at a
+ * time, and sends the player's clicks to the BattleController. It never works
+ * out game results itself (CLAUDE.md, "Engine contract").
  */
-export class BattleScene extends Phaser.Scene {
+export class BattleScene extends Phaser.Scene implements BattlePresenter {
+  private setup!: MatchSetup;
+  private controller!: BattleController;
+  private names!: Record<PlayerId, string>;
+  private models!: Record<PlayerId, SideModel>;
+  private panels!: Record<PlayerId, PlayerPanel>;
+  private log!: CombatLog;
+  private endTurnButton!: Button;
+  private statusText!: Phaser.GameObjects.Text;
+  private hand: CardView[] = [];
+  private shownCard: { view: CardView; owner: PlayerId } | null = null;
+  private lastClicked: CardView | null = null;
+  private canAct = false;
+  private resultShown = false;
+  private turn = 0;
+  /** Multiplier on every animation and AI delay; F toggles fast mode. Kept across rematches. */
+  private speed = 1;
+
   constructor() {
     super(SCENE_KEYS.battle);
   }
 
+  // Phaser reuses the scene object on restart, so per-match state is reset here.
+  init(data: MatchSetup): void {
+    this.setup = data;
+    this.hand = [];
+    this.shownCard = null;
+    this.lastClicked = null;
+    this.canAct = false;
+    this.resultShown = false;
+    this.turn = 0;
+  }
+
   create(): void {
     this.cameras.main.setBackgroundColor(COLORS.background);
-
-    this.drawSide({
-      y: 24,
-      name: 'Max',
-      portrait: TEXTURE_KEYS.portraitRival,
-      accent: COLORS.rival,
+    const { setup } = this;
+    this.names = { p1: 'You', p2: setup.rival.name };
+    const startModel = (deckSize: number): SideModel => ({
+      health: RULES.startingHealth,
+      maxHealth: RULES.startingHealth,
+      shield: 0,
+      energy: 0,
+      maxEnergy: RULES.energyPerTurn,
+      poison: 0,
+      handCount: 0,
+      drawCount: deckSize,
+      discardCount: 0,
+      powersCount: 0,
     });
-    this.drawSide({
-      y: 456,
-      name: 'You',
-      portrait: TEXTURE_KEYS.portraitPlayer,
-      accent: COLORS.player,
+    this.models = { p1: startModel(setup.playerDeck.cards.length), p2: startModel(setup.rivalDeck.cards.length) };
+    this.panels = {
+      p2: new PlayerPanel(this, BATTLE_LAYOUT.rivalPanel, setup.rival.name, TEXTURE_KEYS.portrait(setup.rival.id), COLORS.rival),
+      p1: new PlayerPanel(this, BATTLE_LAYOUT.playerPanel, 'You', TEXTURE_KEYS.portrait(PLAYER_PORTRAIT), COLORS.player),
+    };
+    this.renderPanels();
+
+    this.log = new CombatLog(this, BATTLE_LAYOUT.log);
+    this.endTurnButton = new Button(this, BATTLE_LAYOUT.endTurn, 'End turn  (Space)', () => {
+      void this.controller.endTurn();
+    }).setEnabled(false);
+
+    const { info } = BATTLE_LAYOUT;
+    this.statusText = addText(this, info.x, info.y, '', { fontFamily: FONT_FAMILY, fontSize: '15px', color: COLORS.gold, fontStyle: 'bold' });
+    addText(this, 
+      info.x,
+      info.y + 24,
+      `Seed ${setup.seed}\nYou: ${setup.playerDeck.name}  vs  ${setup.rival.name}: ${setup.rivalDeck.name}\nC copy replay · F fast · Esc menu`,
+      { fontFamily: FONT_FAMILY, fontSize: '12px', color: COLORS.mutedText, lineSpacing: 3 },
+    );
+    addText(this, BATTLE_LAYOUT.hand.left, GAME_HEIGHT - 6, 'Click a card (or press 1-9) to play it. Space ends your turn.', {
+        fontFamily: FONT_FAMILY,
+        fontSize: '12px',
+        color: COLORS.mutedText,
+      })
+      .setOrigin(0, 1);
+
+    this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
+      this.onKey(event);
     });
 
-    this.drawPanel(976, 24, 280, 672);
-    this.label(992, 40, 'Combat log');
-    this.label(992, 72, 'Waiting for the engine (milestone 1.2).', COLORS.mutedText).setWordWrapWidth(248);
+    this.controller = new BattleController(setup, this, (ms) => waitAsync(this, ms * this.speed));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.controller.dispose();
+    });
+    if (import.meta.env.DEV) (window as unknown as { battle: unknown }).battle = { controller: this.controller, scene: this };
+    void this.controller.start();
+  }
 
-    this.drawHand();
+  // ---- BattlePresenter -----------------------------------------------------
 
-    this.label(24, GAME_HEIGHT - 24, 'Phase 1 · milestone 1.1 · placeholder battle scene', COLORS.mutedText).setOrigin(
-      0,
-      1,
+  async present(event: ViewEvent): Promise<void> {
+    const line = describeEvent(event, this.names, CARD_DEFINITIONS);
+    switch (event.type) {
+      case 'battle_started':
+        this.addLog(line);
+        return this.pause(300);
+
+      case 'turn_started':
+        this.turn = event.turn;
+        this.clearPlayZone();
+        this.panels.p1.setActive(event.player === 'p1');
+        this.panels.p2.setActive(event.player === 'p2');
+        this.statusText.setText(`Turn ${event.turn}: ${event.player === HUMAN ? 'your turn' : `${this.names[event.player]}'s turn`}`);
+        this.addLog(line, COLORS.gold);
+        return this.banner(event.player === HUMAN ? 'Your turn' : `${this.names[event.player]}'s turn`);
+
+      case 'shield_expired':
+        this.models[event.player].shield = 0;
+        this.renderPanels();
+        this.panels[event.player].float(`-${event.amount} shield`, COLORS.shield);
+        this.addLog(line, COLORS.mutedText);
+        return this.pause(250);
+
+      case 'energy_refilled':
+        this.models[event.player].energy = event.energy;
+        this.renderPanels();
+        return Promise.resolve();
+
+      case 'card_drawn': {
+        const m = this.models[event.player];
+        m.handCount += 1;
+        m.drawCount = Math.max(0, m.drawCount - 1);
+        this.renderPanels();
+        if (event.card !== null && event.player === HUMAN) return this.drawToHand(event.card);
+        return this.pause(60);
+      }
+
+      case 'deck_reshuffled': {
+        const m = this.models[event.player];
+        m.drawCount += event.count;
+        m.discardCount = Math.max(0, m.discardCount - event.count);
+        this.renderPanels();
+        this.addLog(line, COLORS.mutedText);
+        return this.pause(300);
+      }
+
+      case 'card_played': {
+        const m = this.models[event.player];
+        const definition = CARD_DEFINITIONS[event.card.cardId];
+        m.energy = event.energy;
+        m.handCount = Math.max(0, m.handCount - 1);
+        if (definition?.type === 'power') m.powersCount += 1;
+        else m.discardCount += 1;
+        this.renderPanels();
+        this.addLog(line);
+        return this.showPlayed(event.player, event.card);
+      }
+
+      case 'damage_dealt': {
+        const m = this.models[event.target];
+        m.shield = event.shield;
+        m.health = event.health;
+        this.renderPanels();
+        const panel = this.panels[event.target];
+        if (event.absorbed > 0) panel.float(`-${event.absorbed} shield`, COLORS.shield);
+        if (event.healthLost > 0) {
+          panel.float(`-${event.healthLost}`, COLORS.damage, event.absorbed > 0 ? 1 : 0);
+          panel.shake();
+        }
+        this.addLog(line, event.target === HUMAN ? COLORS.damage : COLORS.text);
+        return this.pause(450);
+      }
+
+      case 'shield_gained':
+        this.models[event.player].shield = event.shield;
+        this.renderPanels();
+        this.panels[event.player].float(`+${event.amount} shield`, COLORS.shield);
+        this.addLog(line, COLORS.shield);
+        return this.pause(300);
+
+      case 'healed':
+        this.models[event.player].health = event.health;
+        this.renderPanels();
+        this.panels[event.player].float(`+${event.amount}`, COLORS.heal);
+        this.addLog(line, COLORS.heal);
+        return this.pause(300);
+
+      case 'poison_applied':
+        this.models[event.target].poison = event.poison;
+        this.renderPanels();
+        this.panels[event.target].float(`+${event.amount} poison`, COLORS.poison);
+        this.addLog(line, COLORS.poison);
+        return this.pause(300);
+
+      case 'poison_ticked': {
+        const m = this.models[event.player];
+        m.health = event.health;
+        m.poison = event.poison;
+        this.renderPanels();
+        this.panels[event.player].float(`-${event.damage} poison`, COLORS.poison);
+        this.panels[event.player].shake();
+        this.addLog(line, COLORS.poison);
+        return this.pause(500);
+      }
+
+      case 'hand_discarded': {
+        const m = this.models[event.player];
+        m.handCount = 0;
+        m.discardCount += event.cards.length;
+        this.renderPanels();
+        this.addLog(line, COLORS.mutedText);
+        return event.player === HUMAN ? this.discardHand() : this.pause(150);
+      }
+
+      case 'turn_ended':
+        return Promise.resolve();
+
+      case 'battle_ended':
+        this.clearPlayZone();
+        this.addLog(line, COLORS.gold);
+        this.showResult(event.result);
+        return Promise.resolve();
+
+      default:
+        return assertNever(event, 'event');
+    }
+  }
+
+  settle(view: PlayerView, playable: ReadonlySet<number>, canAct: boolean): void {
+    this.syncModels(view);
+    this.syncHand(view.self.hand);
+    this.canAct = canAct;
+    for (const card of this.hand) card.setPlayable(!canAct || playable.has(card.instance.instanceId));
+    this.endTurnButton.setEnabled(canAct);
+    if (view.result === null) {
+      this.panels.p1.setActive(view.activePlayer === 'p1');
+      this.panels.p2.setActive(view.activePlayer === 'p2');
+    }
+  }
+
+  lock(): void {
+    this.canAct = false;
+    this.endTurnButton.setEnabled(false);
+  }
+
+  rejected(message: string): void {
+    this.addLog(message, COLORS.warning);
+    this.lastClicked?.shake();
+  }
+
+  // ---- Input ---------------------------------------------------------------
+
+  private onKey(event: KeyboardEvent): void {
+    const key = event.key.toLowerCase();
+    if (this.resultShown) {
+      if (key === 'r' || key === 'enter' || key === ' ') this.rematch(randomSeed());
+      else if (key === 's') this.rematch(this.setup.seed);
+      else if (key === 'm' || key === 'escape') this.toMenu();
+      return;
+    }
+    if (key === ' ' || key === 'enter') {
+      event.preventDefault();
+      void this.controller.endTurn();
+    } else if (/^[1-9]$/.test(key)) {
+      const card = this.hand[Number(key) - 1];
+      if (card !== undefined) this.onCardClicked(card);
+    } else if (key === 'c') {
+      this.copyReplay();
+    } else if (key === 'f') {
+      this.speed = this.speed === 1 ? FAST_SPEED : 1;
+      this.addLog(this.speed === 1 ? 'Normal speed.' : 'Fast animations.', COLORS.mutedText);
+    } else if (key === 'escape') {
+      this.toMenu();
+    }
+  }
+
+  private onCardClicked(card: CardView): void {
+    if (!this.canAct) return;
+    this.lastClicked = card;
+    void this.controller.playCard(card.instance.instanceId);
+  }
+
+  private copyReplay(): void {
+    const json = JSON.stringify(this.controller.replay());
+    navigator.clipboard.writeText(json).then(
+      () => {
+        this.addLog('Replay copied to the clipboard.', COLORS.gold);
+      },
+      () => {
+        console.log(json);
+        this.addLog('Could not reach the clipboard; the replay is in the browser console.', COLORS.warning);
+      },
     );
   }
 
-  private drawSide(side: { y: number; name: string; portrait: string; accent: number }): void {
-    const { y, name, portrait, accent } = side;
-    this.drawPanel(24, y, 928, 120);
-    this.add.image(36, y + 12, portrait).setOrigin(0, 0);
-    this.label(148, y + 16, name).setColor(Phaser.Display.Color.IntegerToColor(accent).rgba);
-    this.label(148, y + 48, 'Health 40 / 40    Shield 0    Energy 3 / 3    Poison 0');
-    this.label(148, y + 80, 'Draw 15    Discard 0    Powers: none', COLORS.mutedText);
+  private rematch(seed: number): void {
+    this.scene.restart({ ...this.setup, seed });
   }
 
-  private drawHand(): void {
-    const cardCount = 5;
-    const cardWidth = 96;
-    const gap = 16;
-    const totalWidth = cardCount * cardWidth + (cardCount - 1) * gap;
-    const startX = Math.round((GAME_WIDTH - 304 - totalWidth) / 2);
-    for (let i = 0; i < cardCount; i++) {
-      this.add.image(startX + i * (cardWidth + gap), 296, TEXTURE_KEYS.cardFront).setOrigin(0, 0);
+  private toMenu(): void {
+    const data: MenuSceneData = { playerDeckId: this.setup.playerDeck.id, rivalDeckId: this.setup.rivalDeck.id };
+    this.scene.start(SCENE_KEYS.menu, data);
+  }
+
+  // ---- Drawing helpers -----------------------------------------------------
+
+  private pause(ms: number): Promise<void> {
+    return waitAsync(this, ms * this.speed);
+  }
+
+  private addLog(line: string | null, color: string = COLORS.text): void {
+    if (line !== null) this.log.add(line, color);
+  }
+
+  private renderPanels(): void {
+    this.panels.p1.render(this.models.p1);
+    this.panels.p2.render(this.models.p2);
+  }
+
+  private async banner(text: string): Promise<void> {
+    const { x, y } = BATTLE_LAYOUT.playZone;
+    const label = addText(this, x, y, text, { fontFamily: FONT_FAMILY, fontSize: '34px', color: COLORS.gold, fontStyle: 'bold', stroke: '#1b1726', strokeThickness: 6 })
+      .setOrigin(0.5, 0.5)
+      .setAlpha(0)
+      .setDepth(250);
+    await tweenAsync(this, { targets: label, alpha: 1, duration: 180 * this.speed });
+    await this.pause(350);
+    await tweenAsync(this, { targets: label, alpha: 0, duration: 180 * this.speed });
+    label.destroy();
+  }
+
+  private makeCard(instance: CardInstance, x: number, y: number): CardView {
+    const definition = CARD_DEFINITIONS[instance.cardId];
+    if (definition === undefined) throw new Error(`No definition for ${instance.cardId}`);
+    const card = new CardView(this, x, y, instance, definition).setDepth(10);
+    return card;
+  }
+
+  private addToHand(instance: CardInstance, x: number, y: number): CardView {
+    const card = this.makeCard(instance, x, y);
+    card.enableInput(() => {
+      this.onCardClicked(card);
+    }, BATTLE_LAYOUT.hand.hoverLift);
+    this.hand.push(card);
+    return card;
+  }
+
+  private async drawToHand(instance: CardInstance): Promise<void> {
+    const from = this.panels.p1.pilePoint;
+    const card = this.addToHand(instance, from.x, from.y).setScale(0.3).setAlpha(0);
+    this.layoutHand(false, card);
+    await tweenAsync(this, { targets: card, x: card.home.x, y: card.home.y, scale: 1, alpha: 1, duration: 170 * this.speed, ease: 'Cubic.easeOut' });
+  }
+
+  /** Spreads the hand across the bottom of the screen, overlapping cards if there are many. */
+  private layoutHand(animate: boolean, skip?: CardView): void {
+    const { left, right, top } = BATTLE_LAYOUT.hand;
+    const n = this.hand.length;
+    const space = right - left;
+    const step = n > 1 ? Math.min(CARD_WIDTH + 12, (space - CARD_WIDTH) / (n - 1)) : 0;
+    const total = CARD_WIDTH + step * (n - 1);
+    const start = Math.round(left + (space - total) / 2);
+    this.hand.forEach((card, i) => {
+      card.home = { x: Math.round(start + i * step), y: top };
+      if (card === skip) return;
+      if (animate) this.tweens.add({ targets: card, x: card.home.x, y: card.home.y, duration: 150 * this.speed });
+      else card.setPosition(card.home.x, card.home.y);
+    });
+  }
+
+  private async showPlayed(owner: PlayerId, instance: CardInstance): Promise<void> {
+    this.clearPlayZone();
+    let card: CardView;
+    const index = this.hand.findIndex((c) => c.instance.instanceId === instance.instanceId);
+    const fromHand = owner === HUMAN ? this.hand[index] : undefined;
+    if (fromHand !== undefined) {
+      this.hand.splice(index, 1);
+      fromHand.disableInput();
+      card = fromHand;
+      this.layoutHand(true);
+    } else {
+      const from = this.panels[owner].pilePoint;
+      card = this.makeCard(instance, from.x, from.y).setScale(0.4);
     }
-    this.label(startX, 264, 'Your hand');
+    card.setDepth(100);
+    this.shownCard = { view: card, owner };
+    const { x, y } = BATTLE_LAYOUT.playZone;
+    await tweenAsync(this, { targets: card, x: x - CARD_WIDTH / 2, y: y - CARD_HEIGHT / 2, scale: 1, alpha: 1, duration: 260 * this.speed, ease: 'Cubic.easeOut' });
+    await this.pause(250);
   }
 
-  private drawPanel(x: number, y: number, width: number, height: number): void {
-    this.add.rectangle(x, y, width, height, COLORS.panel).setOrigin(0, 0).setStrokeStyle(2, COLORS.panelEdge);
+  /** Sends the card in the play zone off to its owner's discard pile. */
+  private clearPlayZone(): void {
+    if (this.shownCard === null) return;
+    const { view, owner } = this.shownCard;
+    this.shownCard = null;
+    const to = this.panels[owner].pilePoint;
+    this.tweens.add({ targets: view, x: to.x, y: to.y, scale: 0.2, alpha: 0, duration: 220 * this.speed, onComplete: () => { view.destroy(); } });
   }
 
-  private label(x: number, y: number, text: string, color: string = COLORS.text): Phaser.GameObjects.Text {
-    return this.add.text(x, y, text, { fontFamily: FONT_FAMILY, fontSize: '18px', color });
+  private async discardHand(): Promise<void> {
+    const to = this.panels.p1.pilePoint;
+    const leaving = this.hand;
+    this.hand = [];
+    for (const card of leaving) card.disableInput();
+    await Promise.all(
+      leaving.map((card, i) =>
+        tweenAsync(this, { targets: card, x: to.x, y: to.y, scale: 0.2, alpha: 0, delay: i * 30 * this.speed, duration: 220 * this.speed }).then(() => {
+          card.destroy();
+        }),
+      ),
+    );
+  }
+
+  /**
+   * After events stop, the panels are checked against the engine's view. The
+   * two should always agree; if they do not, the view wins and a warning is
+   * logged in development so the presentation bug can be fixed.
+   */
+  private syncModels(view: PlayerView): void {
+    const fromView = (side: PlayerView['self'] | PlayerView['opponent']): SideModel => ({
+      health: side.health,
+      maxHealth: side.maxHealth,
+      shield: side.shield,
+      energy: side.energy,
+      maxEnergy: view.rules.energyPerTurn,
+      poison: side.poison,
+      handCount: side.handCount,
+      drawCount: side.drawPileCount,
+      discardCount: side.discardPile.length,
+      powersCount: side.powers.length,
+    });
+    const truth = { p1: fromView(view.self), p2: fromView(view.opponent) };
+    for (const id of ['p1', 'p2'] as const) {
+      if (import.meta.env.DEV && JSON.stringify(truth[id]) !== JSON.stringify(this.models[id])) {
+        console.warn(`Battle display drifted from the engine for ${id}`, { shown: this.models[id], engine: truth[id] });
+      }
+    }
+    this.models = truth;
+    this.renderPanels();
+  }
+
+  private syncHand(cards: readonly CardInstance[]): void {
+    const shown = this.hand.map((c) => c.instance.instanceId).join();
+    const truth = cards.map((c) => c.instanceId).join();
+    if (shown === truth) return;
+    if (import.meta.env.DEV) console.warn('Hand display drifted from the engine', { shown, engine: truth });
+    for (const card of this.hand) card.destroy();
+    this.hand = [];
+    for (const instance of cards) this.addToHand(instance, 0, 0);
+    this.layoutHand(false);
+  }
+
+  private showResult(result: BattleResult): void {
+    this.resultShown = true;
+    this.lock();
+    const title = result.kind === 'draw' ? 'Draw' : result.winner === HUMAN ? 'Victory!' : 'Defeat';
+    const detail =
+      result.kind === 'draw'
+        ? 'Nobody won this one.'
+        : result.winner === HUMAN
+          ? `You beat ${this.setup.rival.name}.`
+          : `${this.setup.rival.name} wins this round.`;
+    const depth = 300;
+    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.overlay, 0.75).setOrigin(0, 0).setDepth(depth).setInteractive();
+    addText(this, GAME_WIDTH / 2, 200, title, { fontFamily: FONT_FAMILY, fontSize: '56px', color: COLORS.gold, fontStyle: 'bold' })
+      .setOrigin(0.5, 0.5)
+      .setDepth(depth + 1);
+    addText(this, GAME_WIDTH / 2, 262, `${detail}\nTurn ${this.turn} · Seed ${this.setup.seed}`, {
+        fontFamily: FONT_FAMILY,
+        fontSize: '18px',
+        color: COLORS.text,
+        align: 'center',
+        lineSpacing: 6,
+      })
+      .setOrigin(0.5, 0)
+      .setDepth(depth + 1);
+    const y = 360;
+    new Button(this, { x: GAME_WIDTH / 2 - 330, y, width: 200, height: 56 }, 'Rematch (R)', () => {
+      this.rematch(randomSeed());
+    }).setDepth(depth + 2);
+    new Button(this, { x: GAME_WIDTH / 2 - 100, y, width: 200, height: 56 }, 'Same seed (S)', () => {
+      this.rematch(this.setup.seed);
+    }).setDepth(depth + 2);
+    new Button(this, { x: GAME_WIDTH / 2 + 130, y, width: 200, height: 56 }, 'Decks (M)', () => {
+      this.toMenu();
+    }).setDepth(depth + 2);
   }
 }

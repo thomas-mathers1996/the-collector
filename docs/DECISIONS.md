@@ -163,3 +163,24 @@ Where GDD §4 leaves room for interpretation, the engine does the following. Eac
 2. **Weaken the first turn.** The first player draws 3 cards (or gets 2 energy) on turn 1.
 3. **Compensate the second player.** For example, extra shield or an extra card on their first turn.
 4. **Break stalemates.** Add a real rule, such as damage that grows after turn N, or a smaller safety cap that ends in a draw. Or make Fortress more varied so the mirror can't lock.
+
+## 2026-12-03: Battle screen structure (milestone 1.5)
+
+**Decision:**
+- **Controller and screen.** `BattleController` holds the engine state and talks to the screen through a small `BattlePresenter` interface: `present(event)`, `settle(view, playable, canAct)`, `lock()` and `rejected(message)`.
+- **Event playback.** The screen plays redacted events one at a time and keeps its own per-player numbers, taken straight from each event's "after" values. When events stop, it checks them against `getView` and warns in development if they differ.
+- **Rejected plays.** Clicks always go to the engine. A refused play shows the engine's own error message in the log.
+- **AI pacing.** AI actions wait 650 ms (scaled by fast mode).
+- **Replays.** The AI's RNG is seeded from the match seed (`aiSeedFor`), so a seed alone replays the AI too.
+
+**Reason:** This keeps every rule in the engine and gives step-by-step animation without the engine needing to produce intermediate states. The drift check catches any presentation bug at once. In browser testing it never fired: four full matches, rematches, and leaving mid-animation.
+
+## 2026-12-03: Phase 1 deck menu
+
+**Decision:** A simple `MenuScene` lets the player pick their own deck and Max's deck from the four Phase 1 decks before each duel. Esc and the results screen return to it.
+**Reason:** The Phase 1 scope includes picking dev decks before a match. The room hub (Phase 5) will replace this screen.
+
+## 2026-12-03: Smooth text on a pixel-art canvas
+
+**Decision:** All text goes through `addText`, which renders at double resolution with linear filtering. Sprites keep nearest-neighbour filtering (`pixelArt: true`).
+**Reason:** In a window smaller than 1280×720, nearest-neighbour downscaling dropped one-pixel strokes from text (dashes in the combat log disappeared). The GDD asks for readable text, and the placeholder pixel art should stay crisp.

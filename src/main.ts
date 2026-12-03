@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from './game/layout';
 import { BattleScene } from './game/scenes/BattleScene';
+import { MenuScene } from './game/scenes/MenuScene';
 import { BootScene } from './game/scenes/BootScene';
 
 const game = new Phaser.Game({
@@ -14,7 +15,7 @@ const game = new Phaser.Game({
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [BootScene, BattleScene],
+  scene: [BootScene, MenuScene, BattleScene],
 });
 
 // Handy when poking at scenes from the browser console during development.
