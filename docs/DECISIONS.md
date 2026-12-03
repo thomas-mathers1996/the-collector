@@ -497,3 +497,36 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 - **Dev collection presets** in the menu's top-left corner: Starter, All ×3 (three of every card on top of the starter cards) and Random +30 (thirty cards drawn evenly with a seeded RNG; rarity weights wait for packs). Each keeps the starter cards and resets the active deck to the starter deck, so My deck is always legal afterwards. A preset replaces the collection, so it needs a second click to confirm. The presets are a stand-in for packs and should go once Phase 4 adds them.
 - The menu subtitle now says "Phase 3 prototype".
 **Reason:** The approved Phase 3 plan (a minimal save moved forward from Phase 6 so playtesting the deckbuilder survives a reload) and GDD §5 and §8.
+
+## 2026-12-04: Milestone 3.6 measurements: player-built decks, deck size and copy limits
+
+**Player-built decks against the rivals** (decks a player could build with every card; Max's AI plays them; 200 games per rival; player's win rate, average total turns, longest match):
+
+| Player deck | Max | Oliver | Luna | Violet |
+| --- | --- | --- | --- | --- |
+| Turtle (shield and healing, no damage) | 0%, 18 turns, max 49 | 0%, 26, max 52 | 0%, 11, max 22 | 0%, 15, max 31 |
+| Turtle + 2 Ramplate | 22% | 2%, max 63 | 46% | 40% |
+| Shield wall (the Fortress dev deck) | 65% | 26% | 75% | 56% |
+| All-in aggro (Quick Jab, Heavy Swing, Shield Tap, Spark, Flicker ×3) | 88% | 33% | 73% | 59% |
+| Poison control | 59% | 75% | 35% | 35% |
+| Spell combo | 51% | 7% | 31% | 24% |
+| Healer (Field Remedy, Guard Up, Counterpoint, attacks) | 30% | 5% | 25% | 7% |
+
+- **No stalls.** Every rival deals damage, so no player deck can stall against one; no match reached the turn limit. A turtle deck just loses slowly (up to 63 turns). The stalemate rule stays unneeded while rivals are the only opponents.
+- **Oliver is the wall, not Violet.** For most player decks Oliver is the hardest rival; only poison beats him (75%). A simple aggro deck beats Violet 59% of the time, and the shield wall 56%. This follows from the shield imbalance recorded on 2026-12-04 (2.6), and is for the new mechanics to solve.
+
+**Consistency: deck size and copy limits** (all 8 decks, Max's AI, 120 games per pairing; 20-card and 2-copy versions of each deck were built by hand in the spirit of each deck; "key pieces" is the chance a deck has its combo in its first two hands, from 20,000 shuffles):
+
+| Rules | Key pieces in first two hands (Fortress, Spellcasting, Poison) | Deck win rates (spread) | Rival ladder vs Starter (Max, Oliver, Luna, Violet) | First player | Average turns |
+| --- | --- | --- | --- | --- | --- |
+| **15 cards, 3 copies, draw 5 (now)** | 98%, 91%, 98% | 30–70% (40) | 59, 64, 74, 83 | 61% | 6.0 |
+| 20 cards, 3 copies | 89%, 90%, 89% | 34–69% (35) | 51, 60, **44**, 85 | 59% | 6.8 |
+| 15 cards, 2 copies | 91%, 91%, 90% | 31–72% (41) | 50, **45**, 50, 83 | 60% | 6.5 |
+| 15 cards, draw 4 | 92%, 80%, 91% | 19–68% (49) | 56, 55, **30**, 59 | 56% | 6.7 |
+| 20 cards, draw 4 | 81%, 80%, 78% | 19–65% (46) | 49, 45, **19**, 61 | 55% | 7.7 |
+
+- **Why decks are so consistent:** drawing 5 cards a turn from 15 means a player sees two-thirds of their deck by their second turn and all of it by their third. A bigger deck or fewer copies only trims this (98% to about 90%); drawing fewer cards trims it more.
+- **Every option changes balance more than consistency.** 20 cards and 2 copies both weaken Luna and the combo decks (fewer full chains) and help Starter and Poison a little. Drawing 4 hits combo decks hard (Spellcasting 19%) and lowers the first-player advantage (56%). Each option breaks the rival ladder, so the rivals would need retuning.
+- **Costs beyond balance:** 20-card decks need a 20-card starting collection (the GDD starter deck is 15). A 2-copy limit needs at least 8 different cards in every deck, so the starter collection (6 different cards) would have to change too.
+
+**Decision:** pending, options to the user (CLAUDE.md, "Open design questions").
