@@ -529,4 +529,4 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 - **Every option changes balance more than consistency.** 20 cards and 2 copies both weaken Luna and the combo decks (fewer full chains) and help Starter and Poison a little. Drawing 4 hits combo decks hard (Spellcasting 19%) and lowers the first-player advantage (56%). Each option breaks the rival ladder, so the rivals would need retuning.
 - **Costs beyond balance:** 20-card decks need a 20-card starting collection (the GDD starter deck is 15). A 2-copy limit needs at least 8 different cards in every deck, so the starter collection (6 different cards) would have to change too.
 
-**Decision:** pending, options to the user (CLAUDE.md, "Open design questions").
+**Decision (user, 2026-12-04):** keep 15-card decks, at most 3 copies, and 5 cards drawn a turn. Every option lowered consistency only a little, broke the rival ladder and needed a new starter collection. Deck consistency will be revisited with the new mechanics, when the rivals are rebalanced anyway. `minDeckSize` and `maxDeckSize` stay in `RULES` so a range can be tried later without code changes.
