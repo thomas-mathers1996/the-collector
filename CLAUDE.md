@@ -15,7 +15,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 
 - **Phase 1: Combat prototype (complete 2026-12-03).** All milestones, 1.1 to 1.6, are done. The game is playable in the browser (`npm run dev`). The second player gets +1 card and +1 energy on their first turn, and the Fortress dev deck no longer stalls. In simulations the first player wins 66% of decided games, which the user accepted.
 - **Phase 2: Cards and rivals (complete 2026-12-04).** All milestones, 2.1 to 2.6, are done: all 24 GDD cards are playable, the battle screen shows Powers in play, the AI values Powers and has a search budget, and all four rivals (Max, Oliver, Luna, Violet) can be picked from the menu. The sim reports health checks; the findings and the balance problems left for new mechanics are in `docs/DECISIONS.md`. No cards were nerfed (user's choice).
-- **Phase 3: Collection and deckbuilder (in progress).** The plan was approved on 2026-12-04. Milestone 3.1 is done: the collection model in `src/meta/`. Next step: milestone 3.2 (deck size rule).
+- **Phase 3: Collection and deckbuilder (in progress).** The plan was approved on 2026-12-04. Milestones 3.1 and 3.2 are done: the collection model in `src/meta/`, and deck size as a range (`minDeckSize`, `maxDeckSize`, both 15). Next step: milestone 3.3 (binder scene).
 - Update this section whenever a milestone or phase is finished.
 
 ### Phase 1 scope (approved 2026-12-03)
@@ -77,7 +77,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 ### Phase 3 milestones
 
 - [x] 3.1 (done 2026-12-04) Collection model: `src/meta/` with the collection, active deck, starting state, deck edits within owned copies and copy limits, deck stats (size, energy curve, groups), boundary rules and tests, including an edit fuzz test.
-- [ ] 3.2 Deck size rule: `validateDeck` takes a min and max size from `RULES`; default exactly 15.
+- [x] 3.2 (done 2026-12-04) Deck size rule: `validateDeck` takes a min and max size from `RULES`; default exactly 15.
 - [ ] 3.3 Binder scene: grid, group filters, owned counts, full-size card view.
 - [ ] 3.4 Deckbuilder scene: editing, counts, energy curve, problem messages, save and revert.
 - [ ] 3.5 Menu and local save: "My deck", dev collection presets, refusing illegal decks, a versioned local save of the collection and active deck.

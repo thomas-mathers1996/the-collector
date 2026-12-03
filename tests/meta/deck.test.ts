@@ -64,11 +64,26 @@ describe('deck edits', () => {
   it('refuses a card once the deck is full', () => {
     let deck: CardId[] = [];
     for (const card of CARDS.filter((c) => c.type !== 'power')) {
-      if (deck.length === RULES.deckSize) break;
+      if (deck.length === RULES.maxDeckSize) break;
       deck = add(deck, card.id);
     }
-    expect(deck.length).toBe(RULES.deckSize);
+    expect(deck.length).toBe(RULES.maxDeckSize);
     expect(addRefusal(deck, 'spark', ALL_X3, CARDS)).toBe('deck_full');
+  });
+
+  it('with a size range, fills up to the maximum and accepts any size from the minimum', () => {
+    const rules = { ...RULES, minDeckSize: 15, maxDeckSize: 20 };
+    let deck: CardId[] = [];
+    for (const card of CARDS.filter((c) => c.type !== 'power')) {
+      const result = addToDeck(deck, card.id, ALL_X3, CARDS, rules);
+      if (!result.ok) break;
+      deck = result.deck;
+    }
+    expect(deck.length).toBe(20);
+    expect(addRefusal(deck, 'spark', ALL_X3, CARDS, rules)).toBe('deck_full');
+    expect(describeAddRefusal('deck_full', rules)).toBe('The deck is full (20 cards).');
+    expect(validatePlayerDeck(deck.slice(0, 15), ALL_X3, CARDS, rules)).toEqual([]);
+    expect(validatePlayerDeck(deck.slice(0, 14), ALL_X3, CARDS, rules)).toEqual([{ kind: 'wrong_size', size: 14, min: 15, max: 20 }]);
   });
 
   it('counts copies in a deck', () => {
@@ -84,7 +99,7 @@ describe('deck edits', () => {
   it('describes every refusal', () => {
     const reasons: (AddRefusal | 'not_in_deck')[] = ['unknown_card', 'not_owned', 'all_copies_in_deck', 'copy_limit', 'deck_full', 'not_in_deck'];
     for (const reason of reasons) expect(describeAddRefusal(reason).length).toBeGreaterThan(5);
-    expect(describeAddRefusal('deck_full')).toContain(String(RULES.deckSize));
+    expect(describeAddRefusal('deck_full')).toContain(String(RULES.maxDeckSize));
   });
 });
 
@@ -97,7 +112,7 @@ describe('validatePlayerDeck', () => {
     const collection = collectionOf(['quick_jab']);
     const problems = validatePlayerDeck(['spark', 'quick_jab', 'quick_jab'], collection, CARDS);
     expect(problems).toEqual([
-      { kind: 'wrong_size', size: 3, expected: RULES.deckSize },
+      { kind: 'wrong_size', size: 3, min: RULES.minDeckSize, max: RULES.maxDeckSize },
       { kind: 'not_enough_owned', cardId: 'quick_jab', inDeck: 2, owned: 1 },
       { kind: 'not_enough_owned', cardId: 'spark', inDeck: 1, owned: 0 },
     ]);
@@ -109,7 +124,7 @@ describe('validatePlayerDeck', () => {
 
   it('describes every problem with card names', () => {
     const problems: PlayerDeckProblem[] = [
-      { kind: 'wrong_size', size: 3, expected: 15 },
+      { kind: 'wrong_size', size: 3, min: 15, max: 15 },
       { kind: 'unknown_card', cardId: 'mystery' },
       { kind: 'too_many_copies', cardId: 'quick_jab', count: 4, max: 3 },
       { kind: 'not_enough_owned', cardId: 'spark', inDeck: 2, owned: 1 },
@@ -171,7 +186,7 @@ describe('deck edit fuzz', () => {
         [roll, rng] = nextInt(rng, 3);
         const result = roll === 0 ? removeFromDeck(deck, cardId) : addToDeck(deck, cardId, collection, CARDS);
         if (result.ok) deck = result.deck;
-        expect(deck.length).toBeLessThanOrEqual(RULES.deckSize);
+        expect(deck.length).toBeLessThanOrEqual(RULES.maxDeckSize);
         for (const [id, count] of deckCounts(deck)) {
           expect(count, `${id}, seed ${seed}`).toBeLessThanOrEqual(ownedCount(collection, id));
         }

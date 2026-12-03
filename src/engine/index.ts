@@ -3,7 +3,7 @@ export type { Action, ActionError, ActionErrorCode, ActionResult } from './actio
 export { assertNever } from './assertNever';
 export { applyAction, createBattle, getLegalActions, validateAction } from './battle';
 export type { BattleConfig, PlayerSetup } from './battle';
-export { describeDeckProblem, validateDeck } from './deck';
+export { describeDeckProblem, describeSizeRange, validateDeck } from './deck';
 export type { DeckProblem } from './deck';
 export type { BattleEvent, ViewEvent } from './events';
 export { nextFloat, nextInt, nextUint32, seedRng, shuffle } from './rng';

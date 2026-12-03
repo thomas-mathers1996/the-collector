@@ -460,3 +460,8 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 - **Unfinished decks can be saved.** The deckbuilder should not lose work just because a deck has 12 cards. Saving refuses only problems that edits can't create anyway (unowned copies, unknown cards, too many copies), which protects against bad saved data. The duel check (`activeDeckProblems`) refuses the wrong size too (GDD §5: "reject incomplete or illegal decks before a battle starts").
 - **Deck stats** report cards per energy cost from 0 up to the highest cost in the catalogue, so the curve has a fixed width (0, 1, 2 today).
 **Reason:** GDD §5 "Deckbuilder" and §7 starting collection, kept free of Phaser so the deckbuilder scene (3.4) only displays it and sends edits.
+
+## 2026-12-04: Deck size as a range (milestone 3.2)
+
+**Decision:** `RULES.deckSize` is replaced by `minDeckSize` and `maxDeckSize`, both 15, so the game still asks for exactly 15 cards (GDD §5). `validateDeck` accepts any size in the range; its `wrong_size` problem now carries `min` and `max`, and reads "it needs exactly 15" or "it needs 15 to 20". Deck edits in `src/meta` stop at `maxDeckSize`. The sim takes both as `--rules` keys and refuses a minimum above the maximum.
+**Reason:** The user's minimum deck size idea, and the 3.6 measurements of larger decks, become a data change instead of a code change. Nothing else in the engine depends on the deck size: drawing and reshuffling already work for any size, and the fuzz invariants count each player's actual deck.

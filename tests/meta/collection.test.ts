@@ -79,7 +79,7 @@ describe('profile', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.profile.activeDeck).toEqual(['quick_jab', 'quick_jab']);
-    expect(activeDeckProblems(result.profile)).toEqual([{ kind: 'wrong_size', size: 2, expected: RULES.deckSize }]);
+    expect(activeDeckProblems(result.profile)).toEqual([{ kind: 'wrong_size', size: 2, min: RULES.minDeckSize, max: RULES.maxDeckSize }]);
     expect(profile.activeDeck).toEqual(STARTER_DECK.cards);
   });
 

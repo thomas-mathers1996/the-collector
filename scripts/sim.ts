@@ -80,6 +80,10 @@ function parseRules(list: string | undefined): Partial<Rules> {
 
 const ruleOverrides = parseRules(values.rules);
 const rules: Rules = { ...RULES, ...ruleOverrides };
+if (rules.minDeckSize > rules.maxDeckSize) {
+  console.error(`minDeckSize (${rules.minDeckSize}) is above maxDeckSize (${rules.maxDeckSize}).`);
+  process.exit(1);
+}
 const decks = pickDecks(values.decks);
 for (const deck of decks) {
   const problems = validateDeck(deck.cards, CARDS, rules);

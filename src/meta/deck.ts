@@ -1,5 +1,6 @@
 import {
   assertNever,
+  describeSizeRange,
   RULES,
   validateDeck,
   type CardDefinition,
@@ -51,7 +52,7 @@ export function addRefusal(deck: readonly CardId[], cardId: CardId, collection: 
   const inDeck = countInDeck(deck, cardId);
   if (inDeck >= copyLimit(card, rules)) return 'copy_limit';
   if (inDeck >= owned) return 'all_copies_in_deck';
-  if (deck.length >= rules.deckSize) return 'deck_full';
+  if (deck.length >= rules.maxDeckSize) return 'deck_full';
   return null;
 }
 
@@ -90,7 +91,7 @@ export function describePlayerDeckProblem(problem: PlayerDeckProblem, catalog: r
   const name = (cardId: CardId): string => catalog.find((c) => c.id === cardId)?.name ?? cardId;
   switch (problem.kind) {
     case 'wrong_size':
-      return `The deck has ${problem.size} cards; it needs exactly ${problem.expected}.`;
+      return `The deck has ${problem.size} cards; ${describeSizeRange(problem.min, problem.max)}.`;
     case 'unknown_card':
       return `Unknown card "${problem.cardId}".`;
     case 'too_many_copies':
@@ -113,7 +114,7 @@ export function describeAddRefusal(reason: AddRefusal | 'not_in_deck', rules: Ru
     case 'copy_limit':
       return 'The deck already has the most copies allowed.';
     case 'deck_full':
-      return `The deck is full (${rules.deckSize} cards).`;
+      return `The deck is full (${rules.maxDeckSize} cards).`;
     case 'not_in_deck':
       return 'That card is not in the deck.';
     default:

@@ -33,7 +33,7 @@ function randomDeck(seed: number): CardId[] {
   const pool = CARDS.flatMap((card) =>
     Array.from({ length: card.type === 'power' ? RULES.maxCopiesPerPower : RULES.maxCopiesPerCard }, () => card.id),
   );
-  return shuffle(pool, seedRng(seed))[0].slice(0, RULES.deckSize);
+  return shuffle(pool, seedRng(seed))[0].slice(0, RULES.minDeckSize);
 }
 
 describe('invariants under random legal play (random decks from all 24 cards)', () => {
