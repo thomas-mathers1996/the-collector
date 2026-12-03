@@ -1,5 +1,5 @@
 import type { CardId } from '../engine';
-import { MAX_DECK, type DeckDefinition } from './decks';
+import { LUNA_DECK, MAX_DECK, OLIVER_DECK, VIOLET_DECK, type DeckDefinition } from './decks';
 
 /**
  * How an AI values the position at the end of its turn. Scores are in
@@ -83,4 +83,92 @@ export const MAX: RivalDefinition = {
   ai: MAX_AI,
 };
 
-export const RIVALS: readonly RivalDefinition[] = [MAX];
+/** GDD §6: Oliver, intermediate. Patient: values shield and his own health, sets up Iron Memory. */
+export const OLIVER_AI: AiProfile = {
+  id: 'oliver',
+  weights: {
+    opponentHealth: 1.0,
+    ownHealth: 1.0,
+    lowHealthWeight: 0.8,
+    lowHealthThreshold: 14,
+    shield: 0.6,
+    shieldCap: 15,
+    opponentPoison: 0.8,
+    ownPoison: 0.8,
+    power: 10,
+  },
+  searchDepth: 6,
+  samples: 2,
+  randomness: 1.0,
+  maxNodes: 50_000,
+};
+
+export const OLIVER: RivalDefinition = {
+  id: 'oliver',
+  name: 'Oliver',
+  difficulty: 'intermediate',
+  intro: 'Oliver builds a wall, waits, then brings the wall down on you.',
+  deck: OLIVER_DECK,
+  ai: OLIVER_AI,
+};
+
+/** GDD §6: Luna, advanced. Plans long combo turns and values her Powers. */
+export const LUNA_AI: AiProfile = {
+  id: 'luna',
+  weights: {
+    opponentHealth: 1.1,
+    ownHealth: 0.9,
+    lowHealthWeight: 0.8,
+    lowHealthThreshold: 12,
+    shield: 0.5,
+    shieldCap: 10,
+    opponentPoison: 0.8,
+    ownPoison: 0.8,
+    power: 12,
+  },
+  searchDepth: 8,
+  samples: 3,
+  randomness: 0.6,
+  maxNodes: 50_000,
+};
+
+export const LUNA: RivalDefinition = {
+  id: 'luna',
+  name: 'Luna',
+  difficulty: 'advanced',
+  intro: 'Luna rarely plays one card when she could play six.',
+  deck: LUNA_DECK,
+  ai: LUNA_AI,
+};
+
+/** GDD §6: Violet, the champion. Balanced judgement, deep search, almost no mistakes. */
+export const VIOLET_AI: AiProfile = {
+  id: 'violet',
+  weights: {
+    opponentHealth: 1.0,
+    ownHealth: 1.0,
+    lowHealthWeight: 1.0,
+    lowHealthThreshold: 15,
+    shield: 0.7,
+    shieldCap: 15,
+    opponentPoison: 0.9,
+    ownPoison: 0.9,
+    power: 8,
+  },
+  searchDepth: 8,
+  samples: 4,
+  randomness: 0.2,
+  maxNodes: 50_000,
+};
+
+export const VIOLET: RivalDefinition = {
+  id: 'violet',
+  name: 'Violet',
+  difficulty: 'champion',
+  intro: 'The champion. Violet has seen every trick, and has a few of her own.',
+  deck: VIOLET_DECK,
+  ai: VIOLET_AI,
+};
+
+/** In GDD §6 order: each is unlocked by beating the one before (Phase 4). */
+export const RIVALS: readonly RivalDefinition[] = [MAX, OLIVER, LUNA, VIOLET];

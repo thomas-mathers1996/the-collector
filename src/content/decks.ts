@@ -41,6 +41,58 @@ export const MAX_DECK: DeckDefinition = {
   ],
 };
 
+
+/** Oliver (GDD §6, intermediate): shields, then turns them into damage. */
+export const OLIVER_DECK: DeckDefinition = {
+  id: 'oliver',
+  name: 'Oliver',
+  description: 'Stack shield, keep it with Iron Memory, then ram it home.',
+  cards: [
+    ...copies(3, 'stonewall'),
+    ...copies(2, 'reinforce'),
+    ...copies(3, 'ramplate'),
+    ...copies(2, 'shield_tap'),
+    ...copies(1, 'iron_memory'),
+    ...copies(1, 'brace'),
+    ...copies(1, 'counterpoint'),
+    ...copies(2, 'heavy_swing'),
+  ],
+};
+
+/** Luna (GDD §6, advanced): energy, draw and long combo turns. */
+export const LUNA_DECK: DeckDefinition = {
+  id: 'luna',
+  name: 'Luna',
+  description: 'Chain cheap spells into Echo Pulse, with Resonance humming along.',
+  cards: [
+    ...copies(3, 'spark'),
+    ...copies(3, 'flicker'),
+    ...copies(2, 'arcane_note'),
+    ...copies(1, 'momentum'),
+    ...copies(2, 'echo_pulse'),
+    ...copies(1, 'resonance'),
+    ...copies(2, 'quick_jab'),
+    ...copies(1, 'deep_breath'),
+  ],
+};
+
+/** Violet (GDD §6, champion): a tuned hybrid of the strongest pieces. */
+export const VIOLET_DECK: DeckDefinition = {
+  id: 'violet',
+  name: 'Violet',
+  description: 'A bit of every strategy, and the best of each.',
+  cards: [
+    ...copies(2, 'heavy_swing'),
+    ...copies(2, 'quick_jab'),
+    ...copies(2, 'venom_needle'),
+    ...copies(2, 'stonewall'),
+    ...copies(2, 'ramplate'),
+    ...copies(2, 'flicker'),
+    ...copies(2, 'spark'),
+    ...copies(1, 'echo_pulse'),
+  ],
+};
+
 /** Development deck: stack poison, grow it, then cash it in with Catalytic Burst. */
 export const POISON_DECK: DeckDefinition = {
   id: 'dev_poison',
@@ -90,4 +142,13 @@ export const SPELLCASTING_DECK: DeckDefinition = {
 };
 
 /** Decks that can be picked before a match (the dev menu, until the deckbuilder arrives). */
-export const DECKS: readonly DeckDefinition[] = [STARTER_DECK, MAX_DECK, POISON_DECK, FORTRESS_DECK, SPELLCASTING_DECK];
+export const DECKS: readonly DeckDefinition[] = [
+  STARTER_DECK,
+  MAX_DECK,
+  OLIVER_DECK,
+  LUNA_DECK,
+  VIOLET_DECK,
+  POISON_DECK,
+  FORTRESS_DECK,
+  SPELLCASTING_DECK,
+];

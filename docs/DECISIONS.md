@@ -360,3 +360,38 @@ This choice keeps Echo Pulse as the archetype's big finisher. It also removes th
 **Still open for 2.6:** the Fortress dev deck, now the strongest at 72%, and Poison, the weakest at 36%.
 
 **GDD:** At the user's request, the GDD §5 table now shows the new values.
+
+## 2026-12-04: Milestone 2.5, the rivals Oliver, Luna and Violet
+
+**Decision:** Three rivals join Max (GDD §6). Each has a fixed deck, an AI profile, an introduction and a placeholder portrait:
+
+| Rival | Difficulty | Deck | AI profile |
+| --- | --- | --- | --- |
+| Oliver | Intermediate | Stonewall ×3, Reinforce ×2, Ramplate ×3, Shield Tap ×2, Iron Memory, Brace, Counterpoint, Heavy Swing ×2 | Even weights; shield 0.6 up to 15; Powers 10; depth 6, 2 samples, randomness 1.0 |
+| Luna | Advanced | Spark ×3, Flicker ×3, Arcane Note ×2, Momentum, Echo Pulse ×2, Resonance, Quick Jab ×2, Deep Breath | Attack-leaning (1.1 / 0.9); Powers 12; depth 8, 3 samples, randomness 0.6 |
+| Violet | Champion | Heavy Swing ×2, Quick Jab ×2, Venom Needle ×2, Stonewall ×2, Ramplate ×2, Flicker ×2, Spark ×2, Echo Pulse | Careful (low-health weight 1.0 below 15); Powers 8; depth 8, 4 samples, randomness 0.2 |
+
+The menu now has a rival picker (buttons, or keys 1 to 4). Picking a rival also picks their own deck, and the deck column can still override it. The details panel shows the rival's portrait, difficulty and introduction. Esc from a battle returns to the same rival. Portrait colours and features are presentation data (`RIVAL_LOOKS` in `src/game/layout.ts`), not content.
+
+**Tool:** `npm run sim -- --rivals [--player-decks id,...]` plays each rival, with its own deck and profile, against a stand-in for the player: each player deck, played by Max's AI. It reports each rival's win rate, average match length and draws.
+
+**Reason for the tuning:** The difficulty should rise in GDD §6 order against the deck a new player actually has, the Starter deck. The first drafts did not: Oliver won only 44% against Starter, less than Max. Two changes fixed it:
+- **Oliver:** Guard Up ×2 became Brace and Counterpoint, and his shield weight fell from 0.8 (up to 18) to 0.6 (up to 15). He had been over-valuing shield and stacking it instead of attacking. Brace (cost 0) was worth far more than Guard Up in his deck: the same deck with Brace in place of Guard Up rose from 45% to 57% with his old profile.
+- **Luna:** one Momentum became Deep Breath, taking her from 68% to 77%. Momentum gives no net energy since the 2026-12-03 tuning, so the draw does more for her combos.
+- **Violet:** no change. Swapping a Spark for Bitter Brew, Shield Tap or Catalytic Burst moved her by at most 2 points against Starter or the Fortress dev deck.
+
+**Ladder after tuning** (`npm run sim -- --rivals --games 400`, rival's win rate):
+
+| Rival | Starter | Max | Poison (dev) | Fortress (dev) | Spellcasting (dev) |
+| --- | --- | --- | --- | --- | --- |
+| Max | 59% | 47% | 66% | 34% | 39% |
+| Oliver | 70% | 71% | 71% | 70% | 87% |
+| Luna | 77% | 79% | 80% | 28% | 60% |
+| Violet | 83% | 79% | 82% | 44% | 68% |
+
+Against Starter the order holds: Max < Oliver < Luna < Violet. Against the Max deck it nearly holds (Luna and Violet tie at 79%). No draws; Oliver's matches are the longest (8.5 turns against Starter, 14 against the Fortress dev deck), but none stalled.
+
+**Still open for 2.6:**
+- Against the Fortress dev deck, Oliver beats Violet, and Luna wins only 28%. The Fortress dev deck itself is still the strongest deck (67% against the others).
+- With Max's AI playing every deck (`npm run sim`), Oliver's deck is the strongest (69%) and Violet's third (64%). Violet's edge comes partly from her more careful AI.
+- Whether a playtester feels the same order as the sim.

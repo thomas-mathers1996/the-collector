@@ -14,7 +14,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 ## Current status
 
 - **Phase 1: Combat prototype (complete 2026-12-03).** All milestones, 1.1 to 1.6, are done. The game is playable in the browser (`npm run dev`). The second player gets +1 card and +1 energy on their first turn, and the Fortress dev deck no longer stalls. In simulations the first player wins 66% of decided games, which the user accepted.
-- **Phase 2: Cards and rivals (in progress).** The plan was approved on 2026-12-03. Milestones 2.1 to 2.4 are done: all 24 GDD cards are playable, the battle screen shows Powers in play, and the AI values Powers and has a search budget. Next step: milestone 2.5 (rivals: Oliver, Luna and Violet).
+- **Phase 2: Cards and rivals (in progress).** The plan was approved on 2026-12-03. Milestones 2.1 to 2.5 are done: all 24 GDD cards are playable, the battle screen shows Powers in play, the AI values Powers and has a search budget, and all four rivals (Max, Oliver, Luna, Violet) can be picked from the menu. Next step: milestone 2.6 (simulate, playtest and tune).
 - Update this section whenever a milestone or phase is finished.
 
 ### Phase 1 scope (approved 2026-12-03)
@@ -56,7 +56,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 - [x] 2.2 (done 2026-12-03) The 12 cards, a test block for each, combo tests and a fuzz test over random legal decks from all 24 cards.
 - [x] 2.3 (done 2026-12-03) Battle screen: Powers in play, energy above the base amount, trigger animations and log lines, card text fit.
 - [x] 2.4 (done 2026-12-03) AI: weights for energy, Powers and draw; a search budget; fairness and baseline tests still pass.
-- [ ] 2.5 Rivals: Oliver, Luna and Violet decks and profiles, a rival picker, per-rival profiles in the sim.
+- [x] 2.5 (done 2026-12-04) Rivals: Oliver, Luna and Violet decks and profiles, a rival picker with introductions and placeholder portraits, and a rival ladder in the sim (`--rivals`).
 - [ ] 2.6 Simulate, playtest and tune: play-cap hits, largest hand, difficulty order, first-player rate, stalls. Record findings in `docs/DECISIONS.md`.
 
 ## Working rules
@@ -152,8 +152,8 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 - `BattleController` holds the current engine state. It sends player and AI actions to the engine and plays the resulting events one at a time. Input is locked while animations run, and AI actions are spaced out with short delays.
 - The logical resolution is 1280×720, with `Scale.FIT` and `pixelArt: true`. Pixel art is drawn at whole-number scales.
 - Placeholder textures are generated at boot. Real art will replace them later, looked up by art key.
-- Debug aids: the match seed is shown on screen; `?seed=123&deck=starter&vs=max` in the URL starts that exact match (deck ids are in `src/content/decks.ts`); C copies the replay (seed, AI seed, deck ids and every action) to the clipboard; F toggles fast animations; Esc returns to the deck menu. In development, `window.battle` exposes the controller and scene.
-- Scenes: `BootScene` (placeholder textures) → `MenuScene` (pick both decks; Phase 1 only) → `BattleScene`. `BattleScene` implements `BattlePresenter`: it keeps a small display model per player, updated event by event, and when events stop `settle()` checks it against the view and warns in the console if they ever differ.
+- Debug aids: the match seed is shown on screen; `?seed=123&rival=oliver&deck=starter&vs=oliver` in the URL starts that exact match (rival ids are in `src/content/rivals.ts`, deck ids in `src/content/decks.ts`; `vs` defaults to the rival's own deck); C copies the replay (seed, AI seed, deck ids and every action) to the clipboard; F toggles fast animations; Esc returns to the deck menu. In development, `window.battle` exposes the controller and scene.
+- Scenes: `BootScene` (placeholder textures) → `MenuScene` (pick a rival and both decks; a dev menu until the room arrives) → `BattleScene`. `BattleScene` implements `BattlePresenter`: it keeps a small display model per player, updated event by event, and when events stop `settle()` checks it against the view and warns in the console if they ever differ.
 - Create text with `addText` (`src/game/ui/text.ts`), never `scene.add.text`: it renders at double resolution with smooth filtering, because nearest-neighbour scaling drops thin strokes from text when the window is smaller than 1280×720.
 - Text that must fit a fixed space (card types and rules text, Power chip names) goes through `fitText`, which shrinks the font one pixel at a time down to a minimum.
 - Powers in play are shown by `PowersRow`: one row of chips per player, in the gap between that player's panel and the play zone. A played Power flies to its chip slot instead of the discard pile. A chip pulses on `power_triggered`, and hovering it shows the card's rules text. Energy above the normal amount shows as "+N" after the pips.
@@ -169,7 +169,7 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 | `npm run lint` | Run ESLint, including the architecture boundary rules |
 | `npm run build` | Make a production build in `dist/` |
 | `npm run preview` | Serve the production build |
-| `npm run sim` | Run headless AI-vs-AI matches and print summary statistics. Options: `-- --games N --seed S --decks id,id --noise on|off --rules key=value,...` (for example `--rules startingHealth=60`) |
+| `npm run sim` | Run headless AI-vs-AI matches and print summary statistics. Options: `-- --games N --seed S --decks id,id --noise on|off --rules key=value,...` (for example `--rules startingHealth=60`). `-- --rivals [--player-decks id,...]` instead plays each rival, with its own deck and AI, against each player deck (played by Max's AI) |
 
 ## Testing guidelines
 
@@ -201,6 +201,7 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 - 2026-12-03: The coin-and-pack loop stays the default. Field rules, character bonuses and an optional ante mode are recorded in GDD §10a as later ideas, not current scope. Rival hands stay hidden (approved by the user).
 - 2026-12-03: The second player draws 1 extra card and gains 1 extra energy on their first turn (GDD §4, chosen by the user). Starting health stays at 40, because 60 helped little in simulations and broke Fortress. The battle screen shows the turn order and the bonus before each match. The resulting 66% first-player win rate in simulations is accepted for now (user, closing 1.6).
 - 2026-12-03: Arcane Note draws 1 card (was 2) and Momentum gives 1 energy (was 2), because the Spellcasting dev deck won 90% and killed by turn 2 (user's choice after playtesting). This also rules out the Momentum + Arcane Note loop. The GDD table has been updated to match.
+- 2026-12-04: Rival decks and AI profiles are tuned so that, against the Starter deck, difficulty rises Max < Oliver < Luna < Violet (measured with `npm run sim -- --rivals`). Oliver's deck uses Brace and Counterpoint instead of Guard Up, and Luna's has one Momentum and one Deep Breath.
 
 ## Open design questions
 
@@ -209,3 +210,4 @@ Keep each question here until it is resolved, then move it to `docs/DECISIONS.md
 - **Hand size limit.** The GDD sets none. Revisit when draw-heavy cards arrive in Phase 2.
 - **Long matches and stalemates (dev deck fixed 2026-12-03; rule still open).** The GDD sets no turn limit, and the engine has a safety cap meant only for simulations. The Fortress (dev) mirror used to hit it in every game; giving the dev deck Heavy Swing ×2 and Quick Jab fixed that (no draws, about 33 turns in total). A shield-heavy deck with little damage, such as one Oliver or a player might build, could still stall, so Phase 2 may need a rule that ends long matches (for example damage that grows after a set turn). Details in `docs/DECISIONS.md`.
 - **Dev deck balance (for 2.6).** After the Spellcasting fix, the Fortress dev deck is the strongest (72% against the other decks) and Poison the weakest (36%). Powers rarely pay back their 2 energy in 3-turn matches, so a higher AI Power weight does not raise win rates. Details in `docs/DECISIONS.md`.
+- **Rival ladder (for 2.6).** Against the Starter deck the rivals rise in order (Max 59%, Oliver 70%, Luna 77%, Violet 83%), but against the Fortress dev deck Oliver beats Violet and Luna wins only 28%. With the same AI on every deck, Oliver's deck is the strongest. Needs a playtest. Details in `docs/DECISIONS.md` (2026-12-04).

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { validateDeck } from '../../src/engine';
 import { CARDS, getCard } from '../../src/content/cards';
 import { DECKS, STARTER_DECK } from '../../src/content/decks';
+import { RIVALS } from '../../src/content/rivals';
 
 function countById(cards: readonly string[]): Record<string, number> {
   const counts: Record<string, number> = {};
@@ -97,4 +98,32 @@ describe('decks', () => {
       counterpoint: 2,
     });
   });
+});
+
+describe('rivals', () => {
+  it('are the four GDD §6 rivals, in rising difficulty', () => {
+    expect(RIVALS.map((r) => [r.id, r.difficulty])).toEqual([
+      ['max', 'beginner'],
+      ['oliver', 'intermediate'],
+      ['luna', 'advanced'],
+      ['violet', 'champion'],
+    ]);
+  });
+
+  for (const rival of RIVALS) {
+    it(`${rival.name} has a listed, legal deck, an introduction and a sane AI profile`, () => {
+      expect(DECKS).toContain(rival.deck);
+      expect(validateDeck(rival.deck.cards, CARDS)).toEqual([]);
+      expect(rival.intro.length).toBeGreaterThan(10);
+      const { ai } = rival;
+      expect(ai.id).toBe(rival.id);
+      for (const [key, value] of Object.entries(ai.weights)) {
+        if (typeof value === 'number') expect(value, key).toBeGreaterThanOrEqual(0);
+      }
+      expect(ai.searchDepth).toBeGreaterThanOrEqual(1);
+      expect(ai.samples).toBeGreaterThanOrEqual(1);
+      expect(ai.randomness).toBeGreaterThanOrEqual(0);
+      expect(ai.maxNodes).toBeGreaterThan(0);
+    });
+  }
 });

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { chooseAction, playMatch, profileAgent, randomAgent } from '../../src/ai';
 import { CARDS } from '../../src/content/cards';
 import { DECKS, MAX_DECK, STARTER_DECK } from '../../src/content/decks';
-import { MAX_AI, type AiProfile } from '../../src/content/rivals';
+import { MAX, MAX_AI, RIVALS, type AiProfile } from '../../src/content/rivals';
 import { applyAction, getView, seedRng, type Action, type BattleState } from '../../src/engine';
 import { buildState, type PlayerSpec } from '../engine/helpers';
 
@@ -78,20 +78,22 @@ describe('playMatch', () => {
     expect(playMatch(config, agents, 5)).toEqual(playMatch(config, agents, 5));
   });
 
-  it('Max clearly beats a player who picks random legal actions', () => {
-    let maxWins = 0;
-    const games = 40;
-    for (let seed = 1; seed <= games; seed++) {
-      const deck = DECKS[seed % DECKS.length]?.cards ?? STARTER_DECK.cards;
-      const { state } = playMatch(
-        { seed, cards: CARDS, players: { p1: { name: 'Max', deck: MAX_DECK.cards }, p2: { name: 'Random', deck } } },
-        { p1: profileAgent(MAX_AI), p2: randomAgent },
-        seed,
-      );
-      if (state.result?.kind === 'victory' && state.result.winner === 'p1') maxWins++;
-    }
-    expect(maxWins / games).toBeGreaterThanOrEqual(0.8);
-  });
+  for (const rival of RIVALS) {
+    it(`${rival.name} clearly beats a player who picks random legal actions`, () => {
+      let wins = 0;
+      const games = rival === MAX ? 40 : 20;
+      for (let seed = 1; seed <= games; seed++) {
+        const deck = DECKS[seed % DECKS.length]?.cards ?? STARTER_DECK.cards;
+        const { state } = playMatch(
+          { seed, cards: CARDS, players: { p1: { name: rival.name, deck: rival.deck.cards }, p2: { name: 'Random', deck } } },
+          { p1: profileAgent(rival.ai), p2: randomAgent },
+          seed,
+        );
+        if (state.result?.kind === 'victory' && state.result.winner === 'p1') wins++;
+      }
+      expect(wins / games).toBeGreaterThanOrEqual(0.8);
+    });
+  }
 });
 
 /** Lets the AI play p1's whole turn; returns the state when it ends its turn and the cards it played. */

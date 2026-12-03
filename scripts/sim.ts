@@ -6,12 +6,18 @@
  *
  * Every pair of decks (including mirrors) plays `--games` matches with Max's
  * AI on both sides. The first player is picked at random from each match seed.
+ *
+ *   npm run sim -- --rivals [--player-decks starter,dev_poison]
+ *
+ * Rival ladder: each rival plays its own deck with its own AI profile against
+ * a stand-in for the player (each player deck, played by Max's AI), to check
+ * that difficulty rises in GDD §6 order.
  */
 import { parseArgs } from 'node:util';
 import { playMatch, profileAgent } from '../src/ai';
 import { CARDS } from '../src/content/cards';
 import { DECKS, type DeckDefinition } from '../src/content/decks';
-import { MAX_AI, type AiProfile } from '../src/content/rivals';
+import { MAX_AI, RIVALS, type AiProfile } from '../src/content/rivals';
 import { RULES, opponentOf, validateDeck, type BattleState, type PlayerId, type Rules } from '../src/engine';
 
 const { values } = parseArgs({
@@ -21,12 +27,14 @@ const { values } = parseArgs({
     decks: { type: 'string' },
     noise: { type: 'string', default: 'on' },
     rules: { type: 'string' },
+    rivals: { type: 'boolean', default: false },
+    'player-decks': { type: 'string', default: 'starter' },
     help: { type: 'boolean', default: false },
   },
 });
 
 if (values.help) {
-  console.log('Usage: npm run sim -- [--games N] [--seed S] [--decks id,id,...] [--noise on|off] [--rules key=value,...]');
+  console.log('Usage: npm run sim -- [--games N] [--seed S] [--decks id,id,...] [--noise on|off] [--rules key=value,...] [--rivals [--player-decks id,...]]');
   console.log(`Rule keys: ${Object.keys(RULES).join(', ')}`);
   console.log(`Deck ids: ${DECKS.map((d) => d.id).join(', ')}`);
   process.exit(0);
@@ -74,6 +82,53 @@ for (const deck of decks) {
   if (problems.length > 0) throw new Error(`${deck.name} is not a legal deck: ${JSON.stringify(problems)}`);
 }
 const profile: AiProfile = values.noise === 'off' ? { ...MAX_AI, randomness: 0 } : MAX_AI;
+
+if (values.rivals) {
+  runRivalLadder(pickDecks(values['player-decks']));
+  process.exit(0);
+}
+
+/** Each rival, with its own deck and profile, against the player stand-in on each player deck. */
+function runRivalLadder(playerDecks: DeckDefinition[]): void {
+  const player = profileAgent(profile);
+  const started = performance.now();
+  let total = 0;
+  console.log('The Collector: rival ladder');
+  console.log(`Player stand-in: ${profile.id} AI (noise ${profile.randomness}). ${games} games per rival and player deck, seed ${baseSeed}\n`);
+  if (Object.keys(ruleOverrides).length > 0) console.log(`Rule overrides: ${Object.entries(ruleOverrides).map(([k, v]) => `${k}=${String(v)}`).join(', ')}\n`);
+  const width = Math.max(...playerDecks.map((d) => d.name.length), 11);
+  console.log(`${'Rival'.padEnd(10)} ${'Player deck'.padEnd(width)}   Rival wins   Avg turns   Draws   ms per game`);
+  for (const [r, rival] of RIVALS.entries()) {
+    const agent = profileAgent(rival.ai);
+    for (const [d, deck] of playerDecks.entries()) {
+      let wins = 0;
+      let decided = 0;
+      let draws = 0;
+      let turns = 0;
+      const t0 = performance.now();
+      for (let g = 0; g < games; g++) {
+        const seed = baseSeed * 1_000_003 + (r * 31 + d) * 100_000 + g;
+        const { state } = playMatch(
+          { seed, cards: CARDS, rules: ruleOverrides, players: { p1: { name: deck.name, deck: deck.cards }, p2: { name: rival.name, deck: rival.deck.cards } } },
+          { p1: player, p2: agent },
+          seed ^ 0x2545f491,
+        );
+        turns += state.turn;
+        if (state.result === null || state.result.kind === 'draw') {
+          draws++;
+          continue;
+        }
+        decided++;
+        if (state.result.winner === 'p2') wins++;
+      }
+      total += games;
+      const ms = (performance.now() - t0) / games;
+      const pctText = decided === 0 ? '   -  ' : `${((100 * wins) / decided).toFixed(1).padStart(5)}%`;
+      console.log(`${rival.name.padEnd(10)} ${deck.name.padEnd(width)}   ${pctText.padStart(10)}   ${(turns / games).toFixed(1).padStart(9)}   ${String(draws).padStart(5)}   ${ms.toFixed(1).padStart(11)}`);
+    }
+  }
+  console.log(`\n${total} games in ${((performance.now() - started) / 1000).toFixed(1)} s.`);
+}
 
 interface Tally {
   games: number;

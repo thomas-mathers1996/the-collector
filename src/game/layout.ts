@@ -58,3 +58,13 @@ export const BATTLE_LAYOUT = {
   endTurn: { x: 936, y: 562, width: 320, height: 56 },
   info: { x: 936, y: 630 },
 } as const;
+
+/** Placeholder portrait looks, by rival id. Real portraits replace these later (looked up by the same key). */
+export type PortraitFeature = 'spikes' | 'glasses' | 'moon' | 'crown';
+export const RIVAL_LOOKS: Readonly<Record<string, { face: number; feature: PortraitFeature; detail: number }>> = {
+  max: { face: 0xc0504d, feature: 'spikes', detail: 0x7a2e2c },
+  oliver: { face: 0x5b8fb9, feature: 'glasses', detail: 0x2a2238 },
+  luna: { face: 0x8c6bc8, feature: 'moon', detail: 0xf2ead3 },
+  violet: { face: 0xb0487f, feature: 'crown', detail: 0xf2c14e },
+};
+export const DEFAULT_RIVAL_LOOK = RIVAL_LOOKS.max ?? { face: 0xc0504d, feature: 'spikes', detail: 0x7a2e2c };

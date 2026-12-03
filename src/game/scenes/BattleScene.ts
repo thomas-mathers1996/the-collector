@@ -355,7 +355,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
   }
 
   private toMenu(): void {
-    const data: MenuSceneData = { playerDeckId: this.setup.playerDeck.id, rivalDeckId: this.setup.rivalDeck.id };
+    const data: MenuSceneData = { playerDeckId: this.setup.playerDeck.id, rivalId: this.setup.rival.id, rivalDeckId: this.setup.rivalDeck.id };
     this.scene.start(SCENE_KEYS.menu, data);
   }
 

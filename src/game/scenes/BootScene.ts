@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
-import type { CardGroup } from '../../engine';
+import { assertNever, type CardGroup } from '../../engine';
 import { CARDS } from '../../content/cards';
 import { RIVALS } from '../../content/rivals';
-import { CARD_HEIGHT, CARD_WIDTH, COLORS, GROUP_COLORS, PORTRAIT_SIZE } from '../layout';
+import { CARD_HEIGHT, CARD_WIDTH, COLORS, DEFAULT_RIVAL_LOOK, GROUP_COLORS, PORTRAIT_SIZE, RIVAL_LOOKS, type PortraitFeature } from '../layout';
 import { setupFromUrl } from '../battle/matchSetup';
 import { PLAYER_PORTRAIT, SCENE_KEYS, TEXTURE_KEYS } from './keys';
 
@@ -25,10 +25,11 @@ export class BootScene extends Phaser.Scene {
     for (const group of GROUPS) this.makeCardFrame(group);
     this.makeCardBack();
     for (const card of CARDS) this.makeCardArt(card.artKey, card.group);
-    this.makePortrait(PLAYER_PORTRAIT, COLORS.player, 0);
-    RIVALS.forEach((rival, i) => {
-      this.makePortrait(rival.id, COLORS.rival, i + 1);
-    });
+    this.makePortrait(PLAYER_PORTRAIT, COLORS.player, null, 0);
+    for (const rival of RIVALS) {
+      const look = RIVAL_LOOKS[rival.id] ?? DEFAULT_RIVAL_LOOK;
+      this.makePortrait(rival.id, look.face, look.feature, look.detail);
+    }
 
     const fromUrl = setupFromUrl(window.location.search);
     if (fromUrl === null) this.scene.start(SCENE_KEYS.menu);
@@ -95,7 +96,8 @@ export class BootScene extends Phaser.Scene {
     });
   }
 
-  private makePortrait(who: string, fill: number, variant: number): void {
+  /** A square face: the player smiles; each rival frowns and has one distinguishing feature. */
+  private makePortrait(who: string, fill: number, feature: PortraitFeature | null, detail: number): void {
     const s = PORTRAIT_SIZE;
     this.draw(TEXTURE_KEYS.portrait(who), s, s, (g) => {
       g.fillStyle(COLORS.panelEdge);
@@ -105,13 +107,38 @@ export class BootScene extends Phaser.Scene {
       g.fillStyle(COLORS.background);
       g.fillRect(22, 28, 9, 9);
       g.fillRect(49, 28, 9, 9);
-      if (variant === 0) g.fillRect(28, 54, 24, 5);
-      else {
-        // Rivals get a determined frown and spiky hair.
-        g.fillRect(26, 56, 28, 5);
-        g.fillRect(24, 52, 4, 4);
-        g.fillRect(52, 52, 4, 4);
-        for (let x = 8; x < s - 8; x += 12) g.fillTriangle(x, 12, x + 6, 2, x + 12, 12);
+      if (feature === null) {
+        g.fillRect(28, 54, 24, 5);
+        return;
+      }
+      g.fillRect(26, 56, 28, 5);
+      g.fillRect(24, 52, 4, 4);
+      g.fillRect(52, 52, 4, 4);
+      g.fillStyle(detail);
+      switch (feature) {
+        case 'spikes':
+          for (let x = 8; x < s - 8; x += 12) g.fillTriangle(x, 12, x + 6, 2, x + 12, 12);
+          break;
+        case 'glasses':
+          g.fillRect(4, 4, s - 8, 10);
+          g.lineStyle(3, detail);
+          g.strokeRect(17, 23, 19, 19);
+          g.strokeRect(44, 23, 19, 19);
+          g.fillRect(36, 30, 8, 3);
+          break;
+        case 'moon':
+          g.fillCircle(s - 18, 17, 9);
+          g.fillStyle(fill);
+          g.fillCircle(s - 14, 14, 8);
+          break;
+        case 'crown':
+          g.fillRect(18, 10, 44, 6);
+          g.fillTriangle(18, 10, 24, 1, 30, 10);
+          g.fillTriangle(34, 10, 40, 1, 46, 10);
+          g.fillTriangle(50, 10, 56, 1, 62, 10);
+          break;
+        default:
+          assertNever(feature, 'portrait feature');
       }
     });
   }
