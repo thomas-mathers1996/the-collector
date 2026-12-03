@@ -1,7 +1,7 @@
 import type { Action, ActionError, ActionErrorCode, ActionResult } from './actions';
 import { assertNever } from './assertNever';
 import { emit, getDefinition, player, randomInt, shuffleWithBattleRng, startDraft, type Draft } from './draft';
-import { resolveEffects } from './effects';
+import { resolveCardPlayedTriggers, resolveEffects } from './effects';
 import type { BattleEvent } from './events';
 import { seedRng } from './rng';
 import { RULES, type Rules } from './rules';
@@ -174,6 +174,7 @@ function playCard(draft: Draft, instanceId: number): void {
   emit(draft, { type: 'card_played', player: owner, card, cost: definition.cost, energy: p.energy });
 
   resolveEffects(draft, owner, definition.effects);
+  resolveCardPlayedTriggers(draft, owner, card, definition);
 }
 
 /** Every legal action for a player: each playable card in hand, and ending the turn. */

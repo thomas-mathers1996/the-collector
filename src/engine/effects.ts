@@ -1,7 +1,17 @@
 import { assertNever } from './assertNever';
-import { isOver, player, type Draft } from './draft';
-import { applyPoison, dealDamage, drawCards, gainShield, heal } from './operations';
-import { opponentOf, type Amount, type Condition, type EffectOp, type PlayerId, type Side, type StatRef } from './types';
+import { emit, getDefinition, isOver, player, type Draft } from './draft';
+import { applyPoison, dealDamage, drawCards, gainEnergy, gainShield, heal } from './operations';
+import {
+  opponentOf,
+  type Amount,
+  type CardDefinition,
+  type CardInstance,
+  type Condition,
+  type EffectOp,
+  type PlayerId,
+  type Side,
+  type StatRef,
+} from './types';
 
 /**
  * The effect interpreter. Resolves a card's operations in order and stops at
@@ -28,11 +38,42 @@ export function resolveEffects(draft: Draft, owner: PlayerId, effects: readonly 
       case 'draw':
         drawCards(draft, owner, evaluateAmount(draft, owner, effect.amount));
         break;
+      case 'energy':
+        gainEnergy(draft, owner, evaluateAmount(draft, owner, effect.amount));
+        break;
       case 'conditional':
         resolveEffects(draft, owner, checkCondition(draft, owner, effect.if) ? effect.then : (effect.else ?? []));
         break;
       default:
         assertNever(effect, 'effect operation');
+    }
+  }
+}
+
+/**
+ * Runs the `card_played` triggers of the owner's powers after `played` has
+ * resolved, in the order the powers entered play. The power that was just
+ * played does not react to itself.
+ */
+export function resolveCardPlayedTriggers(draft: Draft, owner: PlayerId, played: CardInstance, playedDefinition: CardDefinition): void {
+  const p = player(draft, owner);
+  // Copy the list: trigger effects cannot add powers, but this keeps the loop obviously safe.
+  for (const power of [...p.powers]) {
+    if (power.instanceId === played.instanceId) continue;
+    for (const trigger of getDefinition(draft.state, power.cardId).triggers ?? []) {
+      if (isOver(draft)) return;
+      // One trigger kind so far. The switch makes a new kind a compile error until it is handled here.
+      switch (trigger.when) {
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+        case 'card_played':
+          if (trigger.cardType !== undefined && trigger.cardType !== playedDefinition.type) continue;
+          if (trigger.everyNth !== undefined && (trigger.everyNth <= 0 || p.cardsPlayedThisTurn % trigger.everyNth !== 0)) continue;
+          break;
+        default:
+          assertNever(trigger.when, 'power trigger');
+      }
+      emit(draft, { type: 'power_triggered', player: owner, card: power });
+      resolveEffects(draft, owner, trigger.effects);
     }
   }
 }
@@ -61,10 +102,10 @@ export function readStat(draft: Draft, owner: PlayerId, ref: StatRef): number {
   }
 }
 
-/** Never negative. A cap, if given, limits the value read from the state. */
+/** A whole number, never negative. See `StatAmount` for the order of the steps. */
 export function evaluateAmount(draft: Draft, owner: PlayerId, amount: Amount): number {
-  if (typeof amount === 'number') return Math.max(0, amount);
-  const value = readStat(draft, owner, amount);
+  if (typeof amount === 'number') return Math.max(0, Math.floor(amount));
+  const value = Math.floor((readStat(draft, owner, amount) + (amount.plus ?? 0)) * (amount.times ?? 1));
   return Math.max(0, amount.cap === undefined ? value : Math.min(value, amount.cap));
 }
 

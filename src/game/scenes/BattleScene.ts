@@ -143,7 +143,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         return this.banner(event.player === HUMAN ? 'Your turn' : `${this.names[event.player]}'s turn`);
 
       case 'shield_expired':
-        this.models[event.player].shield = 0;
+        this.models[event.player].shield = event.shield;
         this.renderPanels();
         this.panels[event.player].float(`-${event.amount} shield`, COLORS.shield);
         this.addLog(line, COLORS.mutedText);
@@ -153,6 +153,18 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         this.models[event.player].energy = event.energy;
         this.renderPanels();
         return Promise.resolve();
+
+      case 'energy_gained':
+        this.models[event.player].energy = event.energy;
+        this.renderPanels();
+        this.panels[event.player].float(`+${event.amount} energy`, COLORS.gold);
+        this.addLog(line, COLORS.gold);
+        return this.pause(300);
+
+      // Milestone 2.3 adds a Powers row that lights up here; for now the log says which power fired.
+      case 'power_triggered':
+        this.addLog(line, COLORS.gold);
+        return this.pause(250);
 
       case 'card_drawn': {
         const m = this.models[event.player];

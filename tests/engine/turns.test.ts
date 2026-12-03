@@ -47,7 +47,7 @@ describe('turn flow', () => {
 
     const { state: next, events } = endTurn(state);
     expect(next.players.p1.shield).toBe(0);
-    expect(events).toContainEqual({ type: 'shield_expired', player: 'p1', amount: 1 });
+    expect(events).toContainEqual({ type: 'shield_expired', player: 'p1', amount: 1, shield: 0 });
   });
 
   it('resets the per-turn play count', () => {

@@ -236,3 +236,14 @@ Full `npm run sim -- --games 400` afterwards: no draws in any pairing. Deck win 
 
 **Decision:** The user kept second-player compensation at +1 card and +1 energy, with a 66% first-player win rate in AI-vs-AI simulations, and closed milestone 1.6. Phase 1 is complete.
 **Reason:** It is a clear improvement on 83%, and it was the fix the user chose. Matches are still short with the Phase 1 cards. Phase 2 adds draw, energy and Power cards, which will change the race, so the balance should be measured again then. If first-player wins need to come down, the strongest lever is extra energy: +1 card and +2 energy gave 47%.
+
+## 2026-12-03: Engine extensions for Phase 2 (milestone 2.1)
+
+**Decision:**
+- **Energy operation.** `energy` adds energy for the current turn only. The next turn start refills to the normal amount (GDD §4 "temporary energy"). It emits `energy_gained`.
+- **Calculated amounts.** A stat amount can have `plus`, `times` and `cap`, worked out as (stat + plus) × times, rounded down, then capped, and never below 0. Echo Pulse is `cardsPlayedThisTurn`, plus −1, times 3, cap 18. Cultivate is 50% of the opponent's poison: `times: 0.5`, rounded down.
+- **Power triggers.** Powers carry data, not code. `triggers` (so far `card_played`, optionally limited by `cardType` or `everyNth`) fire after the played card has fully resolved, in the order the powers entered play. A power does not react to the play that put it into play, so Resonance played as the third card does not fire for itself. Cards played earlier in the turn still count towards `everyNth`. Trigger effects are not card plays, so they cannot feed `everyNth` or start a loop. Triggers stop as soon as the battle ends.
+- **Iron Memory is a passive, not a trigger.** `keep_shield` changes the turn-start shield expiry itself: the player keeps `fraction` of their shield, rounded down, and loses the rest. Copies do not stack; the strongest one applies. This settles the Phase 2 open question: it acts *instead of* the clear, not after it. A trigger at turn start would have had to restore shield after it was cleared, which is harder to read.
+- **Events.** `power_triggered { player, card }` comes before a power's effects, so the screen can light up the power that fired. `shield_expired` now also reports the shield left, keeping the rule that every event carries its "after" values.
+
+**Reason:** These cover all 12 remaining GDD cards with data only. The 2.1 tests use stand-in cards (Spore Engine, Resonance and Iron Memory shapes) to check order, filtering, copies, ownership, lethal stops and the no-mutation rule. Milestone 2.2 then adds the real cards with no further engine change.

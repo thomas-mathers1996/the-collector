@@ -8,8 +8,12 @@ import type { BattleResult, CardInstance, PlayerId } from './types';
 export type BattleEvent =
   | { type: 'battle_started'; firstPlayer: PlayerId; names: Record<PlayerId, string> }
   | { type: 'turn_started'; player: PlayerId; turn: number }
-  | { type: 'shield_expired'; player: PlayerId; amount: number }
+  /** `amount` is the shield lost; `shield` is what is left (more than 0 only with a keep_shield power). */
+  | { type: 'shield_expired'; player: PlayerId; amount: number; shield: number }
   | { type: 'energy_refilled'; player: PlayerId; energy: number }
+  | { type: 'energy_gained'; player: PlayerId; amount: number; energy: number }
+  /** A power in play is about to apply its trigger or passive. Its effects' own events follow. */
+  | { type: 'power_triggered'; player: PlayerId; card: CardInstance }
   | CardDrawnEvent
   | { type: 'deck_reshuffled'; player: PlayerId; count: number }
   | { type: 'card_played'; player: PlayerId; card: CardInstance; cost: number; energy: number }

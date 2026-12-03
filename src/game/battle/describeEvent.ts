@@ -19,7 +19,15 @@ export function describeEvent(
     case 'turn_started':
       return `== Turn ${event.turn}: ${event.player === 'p1' ? 'your' : `${names[event.player]}'s`} turn ==`;
     case 'shield_expired':
-      return `${whose(event.player)} ${event.amount} shield fades.`;
+      return event.shield > 0
+        ? `${event.amount} of ${event.player === 'p1' ? 'your' : `${names[event.player]}'s`} shield fades; ${event.shield} is kept.`
+        : `${whose(event.player)} ${event.amount} shield fades.`;
+    case 'energy_gained':
+      return `${who(event.player)} ${verb(event.player, 'gain')} ${event.amount} energy (${event.energy} now).`;
+    case 'power_triggered': {
+      const name = cards[event.card.cardId]?.name ?? event.card.cardId;
+      return `${whose(event.player)} ${name} triggers.`;
+    }
     case 'energy_refilled':
     case 'card_drawn':
     case 'turn_ended':

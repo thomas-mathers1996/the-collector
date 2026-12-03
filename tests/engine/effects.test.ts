@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardDefinition, EffectOp, Stat } from '../../src/engine';
-import { buildState, eventTypes, play, type PlayerSpec } from './helpers';
+import { buildState, endTurn, eventTypes, play, type PlayerSpec } from './helpers';
 
 function probe(effects: EffectOp[], cost = 0): CardDefinition {
   return { id: 'probe', name: 'Probe', cost, type: 'skill', group: 'neutral', rarity: 'common', artKey: 'probe', text: '', effects };
@@ -120,3 +120,67 @@ describe('effect interpreter: conditions', () => {
     expect(eventTypes(events)).toEqual(['card_played', 'damage_dealt', 'battle_ended']);
   });
 });
+
+describe('effect interpreter: calculated amounts (plus, times, rounding, cap)', () => {
+  const echo: EffectOp = { op: 'damage', amount: { stat: 'cardsPlayedThisTurn', of: 'self', plus: -1, times: 3, cap: 18 } };
+
+  it('adds plus, then multiplies by times', () => {
+    // Three cards played before; the probe is the fourth, so three others: 3 x 3 = 9.
+    const { state } = playProbe([echo], { cardsPlayedThisTurn: 3 });
+    expect(state.players.p2.health).toBe(31);
+  });
+
+  it('applies the cap after multiplying', () => {
+    const { state } = playProbe([echo], { cardsPlayedThisTurn: 9 });
+    expect(state.players.p2.health).toBe(22);
+  });
+
+  it('never goes below zero after plus', () => {
+    const { state, events } = playProbe([echo]);
+    expect(state.players.p2.health).toBe(40);
+    expect(events.find((e) => e.type === 'damage_dealt')).toMatchObject({ amount: 0 });
+  });
+
+  it('rounds a fraction down', () => {
+    const half: EffectOp = { op: 'poison', amount: { stat: 'poison', of: 'opponent', times: 0.5 } };
+    expect(playProbe([half], {}, { poison: 7 }).state.players.p2.poison).toBe(10);
+    expect(playProbe([half], {}, { poison: 1 }).state.players.p2.poison).toBe(1);
+  });
+});
+
+describe('effect interpreter: energy', () => {
+  it('gains energy for the current turn and reports the new total', () => {
+    const { state, events } = playProbe([{ op: 'energy', amount: 2 }], { energy: 1 });
+    expect(state.players.p1.energy).toBe(3);
+    expect(events).toContainEqual({ type: 'energy_gained', player: 'p1', amount: 2, energy: 3 });
+  });
+
+  it('lets the player afford cards they could not afford before', () => {
+    const state = buildState({ cards: [probe([{ op: 'energy', amount: 2 }]), probe2()], p1: { hand: ['probe', 'pricey'], energy: 0 } });
+    expect(play(state, 'probe').state.players.p1.energy).toBe(2);
+    const after = play(play(state, 'probe').state, 'pricey').state;
+    expect(after.players.p1.energy).toBe(0);
+  });
+
+  it('does not carry over: the next turn refills to the normal amount', () => {
+    let { state } = playProbe([{ op: 'energy', amount: 5 }]);
+    expect(state.players.p1.energy).toBe(8);
+    state = endTurn(state).state;
+    state = endTurn(state).state;
+    expect(state.activePlayer).toBe('p1');
+    expect(state.players.p1.energy).toBe(3);
+  });
+
+  it('can depend on the play count (Flicker: third or later card this turn)', () => {
+    const flicker: EffectOp[] = [
+      { op: 'damage', amount: 4 },
+      { op: 'conditional', if: { stat: 'cardsPlayedThisTurn', of: 'self', atLeast: 3 }, then: [{ op: 'energy', amount: 1 }] },
+    ];
+    expect(playProbe(flicker, { cardsPlayedThisTurn: 1, energy: 3 }).state.players.p1.energy).toBe(3);
+    expect(playProbe(flicker, { cardsPlayedThisTurn: 2, energy: 3 }).state.players.p1.energy).toBe(4);
+  });
+});
+
+function probe2(): CardDefinition {
+  return { id: 'pricey', name: 'Pricey', cost: 2, type: 'attack', group: 'neutral', rarity: 'common', artKey: 'pricey', text: '', effects: [{ op: 'damage', amount: 1 }] };
+}

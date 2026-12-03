@@ -30,11 +30,25 @@ export interface StatRef {
 }
 
 /**
- * How much an operation does: a fixed number, or a stat read at the moment
- * the operation resolves, optionally capped. "Deal damage equal to your
- * current shield, capped at 15" is `{ stat: 'shield', of: 'self', cap: 15 }`.
+ * A stat read at the moment the operation resolves, then worked out in this
+ * order: add `plus`, multiply by `times`, round down, apply `cap`, and never
+ * go below zero.
+ *
+ * - "Deal damage equal to your current shield, capped at 15":
+ *   `{ stat: 'shield', of: 'self', cap: 15 }`
+ * - "3 damage per other card played this turn, capped at 18":
+ *   `{ stat: 'cardsPlayedThisTurn', of: 'self', plus: -1, times: 3, cap: 18 }`
+ * - "50% of the opponent's poison, rounded down":
+ *   `{ stat: 'poison', of: 'opponent', times: 0.5 }`
  */
-export type Amount = number | (StatRef & { cap?: number });
+export interface StatAmount extends StatRef {
+  plus?: number;
+  times?: number;
+  cap?: number;
+}
+
+/** How much an operation does: a fixed number or a calculated stat. */
+export type Amount = number | StatAmount;
 
 /** True when the stat, read at the moment it is checked, is at least `atLeast`. */
 export interface Condition extends StatRef {
@@ -53,7 +67,34 @@ export type EffectOp =
   | { op: 'heal'; amount: Amount }
   | { op: 'poison'; amount: Amount }
   | { op: 'draw'; amount: Amount }
+  | { op: 'energy'; amount: Amount }
   | { op: 'conditional'; if: Condition; then: EffectOp[]; else?: EffectOp[] };
+
+/**
+ * Something a power in play does when an event happens (GDD §4: powers create
+ * persistent effects for the match). A power never reacts to the play that
+ * put it into play, and trigger effects never count as playing a card.
+ *
+ * - `card_played`: after its owner plays a card and that card's effects have
+ *   resolved. `cardType` limits it to one type ("after each Attack you
+ *   play"); `everyNth` fires only when the owner's play count this turn is a
+ *   multiple of it ("after every third card you play each turn").
+ */
+export type PowerTrigger = {
+  when: 'card_played';
+  cardType?: CardType;
+  everyNth?: number;
+  effects: EffectOp[];
+};
+
+/**
+ * A rule change that holds while a power is in play. Copies of the same
+ * passive do not stack: the strongest one applies.
+ *
+ * - `keep_shield`: when its owner's shield would expire at turn start, keep
+ *   `fraction` of it, rounded down (Iron Memory).
+ */
+export type PowerPassive = { kind: 'keep_shield'; fraction: number };
 
 export interface CardDefinition {
   id: CardId;
@@ -65,7 +106,11 @@ export interface CardDefinition {
   artKey: string;
   /** Rules text shown to the player. */
   text: string;
+  /** Resolved when the card is played. */
   effects: EffectOp[];
+  /** Powers only: what the card does while it is in play. */
+  triggers?: PowerTrigger[];
+  passives?: PowerPassive[];
 }
 
 /** One physical card in a match. Instance ids are unique across both players. */

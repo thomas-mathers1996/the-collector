@@ -2,7 +2,7 @@ import { emit, endBattle, isOver, player, shuffleWithBattleRng, type Draft } fro
 import { opponentOf, type PlayerId } from './types';
 
 /*
- * The basic rule operations. Card effects (and, later, power triggers) are
+ * The basic rule operations. Card effects and power triggers are
  * built from these. Each one records its own events. Values never go below
  * zero, and health never goes above its maximum (GDD §4).
  */
@@ -57,6 +57,14 @@ export function gainShield(draft: Draft, playerId: PlayerId, amount: number): vo
   const gained = Math.max(0, amount);
   p.shield += gained;
   emit(draft, { type: 'shield_gained', player: playerId, amount: gained, shield: p.shield });
+}
+
+/** Adds energy for this turn only; the next turn start refills energy to the normal amount. */
+export function gainEnergy(draft: Draft, playerId: PlayerId, amount: number): void {
+  const p = player(draft, playerId);
+  const gained = Math.max(0, amount);
+  p.energy += gained;
+  emit(draft, { type: 'energy_gained', player: playerId, amount: gained, energy: p.energy });
 }
 
 /** Restores health up to the maximum. The event reports how much was actually restored. */

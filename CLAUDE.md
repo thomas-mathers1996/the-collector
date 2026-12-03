@@ -13,7 +13,8 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 
 ## Current status
 
-- **Phase 1: Combat prototype (complete 2026-12-03).** All milestones, 1.1 to 1.6, are done. The game is playable in the browser (`npm run dev`). The second player gets +1 card and +1 energy on their first turn, and the Fortress dev deck no longer stalls. In simulations the first player wins 66% of decided games, which the user accepted. Next step: Phase 2 (cards and rivals, GDD §9). Plan it with the user and get their approval before building anything.
+- **Phase 1: Combat prototype (complete 2026-12-03).** All milestones, 1.1 to 1.6, are done. The game is playable in the browser (`npm run dev`). The second player gets +1 card and +1 energy on their first turn, and the Fortress dev deck no longer stalls. In simulations the first player wins 66% of decided games, which the user accepted.
+- **Phase 2: Cards and rivals (in progress).** The plan was approved on 2026-12-03. Milestone 2.1 is done. Next step: milestone 2.2 (the 12 cards).
 - Update this section whenever a milestone or phase is finished.
 
 ### Phase 1 scope (approved 2026-12-03)
@@ -35,6 +36,28 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 - [x] 1.4 (done 2026-12-03) AI for Max, AI fairness test, `npm run sim`.
 - [x] 1.5 (done 2026-12-03) Battle scene: hand, play and end turn, status panels, combat log, event-driven animation, paced AI turns, results and rematch. Plus a dev deck menu.
 - [x] 1.6 (done 2026-12-03) Playtest and tune: second-player compensation, the turn-order banner, `npm run sim -- --rules`, and a Fortress dev deck that no longer stalls. Findings are in `docs/DECISIONS.md`.
+
+### Phase 2 scope (approved 2026-12-03)
+
+- The 12 remaining GDD §5 cards: Noxious Guard, Cultivate, Spore Engine (poison); Shield Tap, Iron Memory, Brace (fortress); Spark, Arcane Note, Flicker, Momentum, Echo Pulse, Resonance (spellcasting).
+- Power cards that stay in play and trigger later.
+- Three more rivals (GDD §6): Oliver (shields), Luna (energy and combos) and Violet (champion, hybrid). Each has a fixed 15-card deck, an AI profile, a placeholder portrait and a short introduction.
+- A Spellcasting dev deck; the Poison and Fortress dev decks gain their new cards.
+- The menu lets the player pick any rival and both decks. Every rival is available; unlocks wait for Phase 4.
+- Tests for every effect and combo, and simulations that look for loops and balance problems.
+
+**Not in Phase 2:** collection, deckbuilder, economy, packs, unlocks, the room, saves, sound, and the GDD §10a ideas.
+
+**Defaults agreed with the plan:** Iron Memory keeps half the shield (rounded down) when it would expire, and a second copy does not stack. No hand size limit unless 2.6 shows a need (fallback: 10). The Momentum + Arcane Note loop and long matches are measured in 2.6 before any rule change, and options go to the user. The second-player bonus stays at +1 card and +1 energy and is measured again.
+
+### Phase 2 milestones
+
+- [x] 2.1 (done 2026-12-03) Engine extensions: an energy operation, calculated amounts (multiply, add, round down, cap), Power triggers (after you play a card, optionally only Attacks or every Nth card), the Iron Memory shield rule, trigger events, tests.
+- [ ] 2.2 The 12 cards, a test block for each, combo tests and a fuzz test over random legal decks from all 24 cards.
+- [ ] 2.3 Battle screen: Powers in play, energy above the base amount, trigger animations and log lines, card text fit.
+- [ ] 2.4 AI: weights for energy, Powers and draw; a search budget; fairness and baseline tests still pass.
+- [ ] 2.5 Rivals: Oliver, Luna and Violet decks and profiles, a rival picker, per-rival profiles in the sim.
+- [ ] 2.6 Simulate, playtest and tune: play-cap hits, largest hand, difficulty order, first-player rate, stalls. Record findings in `docs/DECISIONS.md`.
 
 ## Working rules
 
@@ -109,7 +132,8 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 
 - Cards are data in `src/content/cards.ts`. Each has a stable string id (such as `quick_jab`, never renamed once saves exist), a name, cost, type (Attack, Skill or Power), group, rarity, art key and a list of effect operations.
 - Effects are built from reusable typed operations (damage, shield, poison, draw, energy, heal and so on), amounts (a fixed number, or a value read from the state with an optional cap) and conditions. Powers register triggers, such as "after you play an attack" or "at turn start".
-- Operations so far: `damage` and `poison` (hit the opponent), `shield`, `heal` and `draw` (affect the owner), and `conditional` (`if` / `then` / optional `else`). An amount is a number or `{ stat, of: 'self' | 'opponent', cap? }`; a condition is `{ stat, of, atLeast }`. Each is read when its own operation resolves, so the order of operations on a card matters (Reinforce checks its bonus first).
+- Operations: `damage` and `poison` (hit the opponent), `shield`, `heal`, `draw` and `energy` (affect the owner), and `conditional` (`if` / `then` / optional `else`). An amount is a number or `{ stat, of: 'self' | 'opponent', plus?, times?, cap? }`, worked out as (stat + plus) × times, rounded down, then capped, never below 0. A condition is `{ stat, of, atLeast }`. Energy from a card lasts only for the current turn. Each is read when its own operation resolves, so the order of operations on a card matters (Reinforce checks its bonus first).
+- Powers go to the powers zone. A Power card can have `triggers` (so far only `card_played`, optionally limited by `cardType` or `everyNth`) and `passives` (so far only `keep_shield`, Iron Memory). Triggers fire after the played card has resolved, in the order the powers entered play, and never for the play that put the power into play. Their effects do not count as playing a card. Copies of a passive do not stack. Every firing emits `power_triggered` before its effects.
 - `tests/content/cards.test.ts` has one test block per card and fails if a card in `CARDS` has none. Deck legality is `validateDeck` in the engine; `createBattle` does not check it, so callers must.
 - A new card that uses existing operations must not need any engine or UI change. A new operation type needs an engine change and its own tests.
 - Each card in a match gets a unique instance id so the UI can track it.
@@ -182,4 +206,3 @@ Keep each question here until it is resolved, then move it to `docs/DECISIONS.md
 - **Hand size limit.** The GDD sets none. Revisit when draw-heavy cards arrive in Phase 2.
 - **Long matches and stalemates (dev deck fixed 2026-12-03; rule still open).** The GDD sets no turn limit, and the engine has a safety cap meant only for simulations. The Fortress (dev) mirror used to hit it in every game; giving the dev deck Heavy Swing ×2 and Quick Jab fixed that (no draws, about 33 turns in total). A shield-heavy deck with little damage, such as one Oliver or a player might build, could still stall, so Phase 2 may need a rule that ends long matches (for example damage that grows after a set turn). Details in `docs/DECISIONS.md`.
 - **Phase 2 loop risk.** Momentum plus Arcane Note costs no net energy and no net cards. Played cards go to the discard pile at once, so a mid-turn reshuffle can bring them back. Resonance is the only payoff with no cap. Test this before those cards ship.
-- **Phase 2, Iron Memory.** Decide whether a second copy stacks, and whether the shield is kept before or after the start-of-turn shield clear.
