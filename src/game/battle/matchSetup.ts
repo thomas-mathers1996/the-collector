@@ -1,6 +1,7 @@
 import type { Action } from '../../engine';
 import { DECKS, MAX_DECK, STARTER_DECK, type DeckDefinition } from '../../content/decks';
 import { MAX, RIVALS, type RivalDefinition } from '../../content/rivals';
+import { getProfile } from '../profileStore';
 
 /** Everything needed to start (or restart) a duel. The human is always p1. */
 export interface MatchSetup {
@@ -16,6 +17,8 @@ export interface ReplayRecord {
   seed: number;
   aiSeed: number;
   playerDeck: string;
+  /** The player's cards, since "My deck" changes as the player edits it. */
+  playerCards: string[];
   rival: string;
   rivalDeck: string;
   actions: Action[];
@@ -34,13 +37,27 @@ export function findDeck(id: string | null, fallback: DeckDefinition): DeckDefin
   return DECKS.find((d) => d.id === id) ?? fallback;
 }
 
+export const MY_DECK_ID = 'my_deck';
+
+/** The player's saved active deck (from the deckbuilder), as a deck the menu and battle can use. */
+export function myDeck(): DeckDefinition {
+  return { id: MY_DECK_ID, name: 'My deck', description: 'Your saved deck from the deckbuilder.', cards: getProfile().activeDeck };
+}
+
+/** Like `findDeck`, but also knows "My deck". */
+export function findPlayerDeck(id: string | null, fallback: DeckDefinition): DeckDefinition {
+  return id === MY_DECK_ID ? myDeck() : findDeck(id, fallback);
+}
+
 export function defaultSetup(seed = randomSeed()): MatchSetup {
-  return { seed, playerDeck: STARTER_DECK, rival: MAX, rivalDeck: MAX_DECK };
+  return { seed, playerDeck: myDeck(), rival: MAX, rivalDeck: MAX_DECK };
 }
 
 /**
  * Debug aid: `?seed=123&deck=starter&vs=max&rival=max` starts that exact
- * match straight away. Returns null when there is no seed in the URL.
+ * match straight away (`deck=my_deck` uses the saved deck; the default is
+ * the starter deck, so a URL always means the same match). Returns null
+ * when there is no seed in the URL.
  */
 export function setupFromUrl(search: string): MatchSetup | null {
   const params = new URLSearchParams(search);
@@ -51,7 +68,7 @@ export function setupFromUrl(search: string): MatchSetup | null {
   const rival: RivalDefinition = RIVALS.find((r) => r.id === params.get('rival')) ?? MAX;
   return {
     seed: seed >>> 0,
-    playerDeck: findDeck(params.get('deck'), STARTER_DECK),
+    playerDeck: findPlayerDeck(params.get('deck'), STARTER_DECK),
     rival,
     rivalDeck: findDeck(params.get('vs'), rival.deck),
   };

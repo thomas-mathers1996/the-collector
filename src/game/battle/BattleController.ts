@@ -99,6 +99,7 @@ export class BattleController {
       seed: this.setup.seed,
       aiSeed: aiSeedFor(this.setup.seed),
       playerDeck: this.setup.playerDeck.id,
+      playerCards: [...this.setup.playerDeck.cards],
       rival: this.setup.rival.id,
       rivalDeck: this.setup.rivalDeck.id,
       actions: [...this.actions],

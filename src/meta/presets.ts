@@ -1,0 +1,41 @@
+import { nextInt, seedRng, type CardDefinition, type CardId } from '../engine';
+import { CARDS } from '../content/cards';
+import { grantCards, startingProfile, type Profile } from './profile';
+
+/**
+ * Dev collection presets (Phase 3 plan), for testing the binder and
+ * deckbuilder before packs exist (Phase 4). Each gives a fresh profile with
+ * the starter cards and the starter deck active, so the active deck is
+ * always legal afterwards.
+ */
+export type CollectionPreset = 'starter' | 'all' | 'random';
+
+export const PRESET_RANDOM_CARDS = 30;
+
+export function presetProfile(preset: CollectionPreset, seed = 1, catalog: readonly CardDefinition[] = CARDS): Profile {
+  switch (preset) {
+    case 'starter':
+      return startingProfile();
+    case 'all':
+      return grantCards(startingProfile(), catalog.flatMap((c) => [c.id, c.id, c.id]));
+    case 'random':
+      return grantCards(startingProfile(), randomCards(PRESET_RANDOM_CARDS, seed, catalog));
+    default: {
+      const unknown: never = preset;
+      throw new Error(`Unknown preset ${String(unknown)}`);
+    }
+  }
+}
+
+/** `count` cards drawn evenly from the catalogue with the seeded RNG (rarity weights arrive with packs). */
+function randomCards(count: number, seed: number, catalog: readonly CardDefinition[]): CardId[] {
+  let rng = seedRng(seed);
+  const cards: CardId[] = [];
+  for (let i = 0; i < count; i++) {
+    const [index, next] = nextInt(rng, catalog.length);
+    rng = next;
+    const card = catalog[index];
+    if (card !== undefined) cards.push(card.id);
+  }
+  return cards;
+}

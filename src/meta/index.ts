@@ -21,3 +21,7 @@ export {
 export type { AddRefusal, DeckEdit, DeckStats, PlayerDeckProblem } from './deck';
 export { activeDeckProblems, grantCards, saveActiveDeck, startingProfile } from './profile';
 export type { Profile, SaveDeckResult } from './profile';
+export { PRESET_RANDOM_CARDS, presetProfile } from './presets';
+export type { CollectionPreset } from './presets';
+export { loadProfile, SAVE_VERSION, serializeProfile } from './save';
+export type { LoadResult, LoadStatus, SaveFileV1 } from './save';

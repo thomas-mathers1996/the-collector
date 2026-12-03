@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
-import { CARD_BY_ID } from '../../content/cards';
+import { CARD_BY_ID, CARDS } from '../../content/cards';
 import { DECKS, type DeckDefinition } from '../../content/decks';
 import { MAX, RIVALS, type RivalDefinition } from '../../content/rivals';
-import { defaultSetup, findDeck, randomSeed, type MatchSetup } from '../battle/matchSetup';
+import { activeDeckProblems, describePlayerDeckProblem, distinctOwned, PRESET_RANDOM_CARDS, type CollectionPreset } from '../../meta';
+import { findDeck, findPlayerDeck, MY_DECK_ID, myDeck, randomSeed, type MatchSetup } from '../battle/matchSetup';
 import { COLORS, FONT_FAMILY, GAME_WIDTH, PORTRAIT_SIZE } from '../layout';
+import { applyPreset, getProfile, lastLoad } from '../profileStore';
 import { Button } from '../ui/Button';
 import { addText, fitText } from '../ui/text';
 import type { BinderSceneData } from './BinderScene';
@@ -14,6 +16,8 @@ export interface MenuSceneData {
   playerDeckId?: string;
   rivalId?: string;
   rivalDeckId?: string;
+  /** A message to show when the menu opens (after a preset, for example). */
+  notice?: { text: string; color: string };
 }
 
 const DIFFICULTY_LABEL = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', champion: 'Champion' } as const;
@@ -23,43 +27,71 @@ const COLUMN_WIDTH = 290;
 const COLUMN_GAP = 30;
 const PANEL = { x: 700, y: 128, width: 540, height: 462 };
 const DECK_TOP = 252;
-const DECK_STEP = 42;
+const DECK_STEP = 38;
+const DECK_BUTTON_HEIGHT = 34;
+
+const PRESETS: readonly { preset: CollectionPreset; label: string }[] = [
+  { preset: 'starter', label: 'Starter' },
+  { preset: 'all', label: 'All ×3' },
+  { preset: 'random', label: `Random +${PRESET_RANDOM_CARDS}` },
+];
 
 /**
  * Dev menu: pick a rival, your deck and the rival's deck, then start a duel.
- * Every rival is open in Phase 2; unlocks and the room hub come later (GDD §9).
+ * "My deck" is the saved deck from the deckbuilder, and is refused if it is
+ * not ready. The dev collection presets stand in for packs until Phase 4.
+ * Every rival is open; unlocks and the room hub come later (GDD §9).
  */
 export class MenuScene extends Phaser.Scene {
-  private playerDeck: DeckDefinition = defaultSetup().playerDeck;
+  private playerDecks: DeckDefinition[] = [];
+  private playerDeck: DeckDefinition = myDeck();
   private rival: RivalDefinition = MAX;
   private rivalDeck: DeckDefinition = MAX.deck;
+  private pendingPreset: CollectionPreset | null = null;
+  private openingNotice: MenuSceneData['notice'] = undefined;
   private rivalButtons: Button[] = [];
   private playerDeckButtons: Button[] = [];
   private rivalDeckButtons: Button[] = [];
+  private presetButtons: Button[] = [];
   private rivalDeckHeading!: Phaser.GameObjects.Text;
+  private collectionText!: Phaser.GameObjects.Text;
   private portrait!: Phaser.GameObjects.Image;
   private intro!: Phaser.GameObjects.Text;
   private details!: Phaser.GameObjects.Text;
+  private notice!: Phaser.GameObjects.Text;
 
   constructor() {
     super(SCENE_KEYS.menu);
   }
 
   init(data: MenuSceneData): void {
-    this.playerDeck = findDeck(data.playerDeckId ?? null, defaultSetup().playerDeck);
+    this.playerDecks = [myDeck(), ...DECKS];
+    this.playerDeck = this.findOwnDeck(data.playerDeckId ?? MY_DECK_ID);
     this.rival = RIVALS.find((r) => r.id === data.rivalId) ?? MAX;
     this.rivalDeck = findDeck(data.rivalDeckId ?? null, this.rival.deck);
+    this.pendingPreset = null;
+    this.openingNotice = data.notice;
     this.rivalButtons = [];
     this.playerDeckButtons = [];
     this.rivalDeckButtons = [];
+    this.presetButtons = [];
   }
 
   create(): void {
     this.cameras.main.setBackgroundColor(COLORS.background);
     addText(this, GAME_WIDTH / 2, 30, 'The Collector', { fontFamily: FONT_FAMILY, fontSize: '40px', color: COLORS.gold, fontStyle: 'bold' })
       .setOrigin(0.5, 0);
-    addText(this, GAME_WIDTH / 2, 80, 'Phase 2 prototype: pick a rival and both decks, then duel.', { fontFamily: FONT_FAMILY, fontSize: '16px', color: COLORS.mutedText })
+    addText(this, GAME_WIDTH / 2, 80, 'Phase 3 prototype: build your deck, pick a rival, then duel.', { fontFamily: FONT_FAMILY, fontSize: '16px', color: COLORS.mutedText })
       .setOrigin(0.5, 0);
+
+    this.collectionText = addText(this, LEFT, 16, '', { fontFamily: FONT_FAMILY, fontSize: '13px', color: COLORS.mutedText });
+    PRESETS.forEach(({ preset, label }, i) => {
+      this.presetButtons.push(
+        new Button(this, { x: LEFT + i * 112, y: 38, width: 104, height: 28 }, label, () => {
+          this.pickPreset(preset);
+        }, 13),
+      );
+    });
 
     this.heading(LEFT, 128, 'Rival');
     const rivalWidth = (2 * COLUMN_WIDTH + COLUMN_GAP - (RIVALS.length - 1) * 10) / RIVALS.length;
@@ -74,16 +106,17 @@ export class MenuScene extends Phaser.Scene {
     const rightColumn = LEFT + COLUMN_WIDTH + COLUMN_GAP;
     this.heading(LEFT, 222, 'Your deck');
     this.rivalDeckHeading = this.heading(rightColumn, 222, '');
-    DECKS.forEach((deck, i) => {
-      const y = DECK_TOP + i * DECK_STEP;
+    this.playerDecks.forEach((deck, i) => {
       this.playerDeckButtons.push(
-        new Button(this, { x: LEFT, y, width: COLUMN_WIDTH, height: 36 }, deck.name, () => {
+        new Button(this, { x: LEFT, y: DECK_TOP + i * DECK_STEP, width: COLUMN_WIDTH, height: DECK_BUTTON_HEIGHT }, deck.name, () => {
           this.playerDeck = deck;
           this.refresh();
         }, 16),
       );
+    });
+    DECKS.forEach((deck, i) => {
       this.rivalDeckButtons.push(
-        new Button(this, { x: rightColumn, y, width: COLUMN_WIDTH, height: 36 }, deck.name, () => {
+        new Button(this, { x: rightColumn, y: DECK_TOP + i * DECK_STEP, width: COLUMN_WIDTH, height: DECK_BUTTON_HEIGHT }, deck.name, () => {
           this.rivalDeck = deck;
           this.refresh();
         }, 16),
@@ -106,6 +139,7 @@ export class MenuScene extends Phaser.Scene {
       lineSpacing: 4,
       wordWrap: { width: PANEL.width - 40 },
     });
+    this.notice = addText(this, LEFT, 593, '', { fontFamily: FONT_FAMILY, fontSize: '13px', color: COLORS.warning });
 
     new Button(this, { x: LEFT, y: 612, width: 300, height: 60 }, 'Start duel  (Enter)', () => {
       this.startDuel();
@@ -124,48 +158,59 @@ export class MenuScene extends Phaser.Scene {
     });
 
     this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
-      const number = Number.parseInt(event.key, 10);
-      const picked = RIVALS[number - 1];
-      if (picked !== undefined) {
-        this.pickRival(picked);
-        return;
-      }
-      switch (event.key) {
-        case 'Enter':
-        case ' ':
-          this.startDuel();
-          return;
-        case 'b':
-        case 'B':
-          this.openBinder();
-          return;
-        case 'd':
-        case 'D':
-          this.openDeckbuilder();
-          return;
-        case 'ArrowUp':
-          this.playerDeck = cycle(this.playerDeck, -1);
-          break;
-        case 'ArrowDown':
-          this.playerDeck = cycle(this.playerDeck, 1);
-          break;
-        case 'ArrowLeft':
-          this.rivalDeck = cycle(this.rivalDeck, -1);
-          break;
-        case 'ArrowRight':
-          this.rivalDeck = cycle(this.rivalDeck, 1);
-          break;
-        default:
-          return;
-      }
-      this.refresh();
+      this.onKey(event.key);
     });
 
+    const load = lastLoad();
+    if (load.status === 'repaired') this.setNotice('Your save had cards this version does not know; they were removed.', COLORS.warning);
+    if (load.status === 'unreadable') this.setNotice('Your save could not be read, so you start fresh. A copy of it was kept.', COLORS.damage);
+    if (this.openingNotice !== undefined) this.setNotice(this.openingNotice.text, this.openingNotice.color);
+    this.refresh();
+  }
+
+  private onKey(key: string): void {
+    const picked = RIVALS[Number.parseInt(key, 10) - 1];
+    if (picked !== undefined) {
+      this.pickRival(picked);
+      return;
+    }
+    switch (key) {
+      case 'Enter':
+      case ' ':
+        this.startDuel();
+        return;
+      case 'b':
+      case 'B':
+        this.openBinder();
+        return;
+      case 'd':
+      case 'D':
+        this.openDeckbuilder();
+        return;
+      case 'ArrowUp':
+        this.playerDeck = cycle(this.playerDecks, this.playerDeck, -1);
+        break;
+      case 'ArrowDown':
+        this.playerDeck = cycle(this.playerDecks, this.playerDeck, 1);
+        break;
+      case 'ArrowLeft':
+        this.rivalDeck = cycle(DECKS, this.rivalDeck, -1);
+        break;
+      case 'ArrowRight':
+        this.rivalDeck = cycle(DECKS, this.rivalDeck, 1);
+        break;
+      default:
+        return;
+    }
     this.refresh();
   }
 
   private heading(x: number, y: number, text: string): Phaser.GameObjects.Text {
     return addText(this, x, y, text, { fontFamily: FONT_FAMILY, fontSize: '18px', color: COLORS.gold, fontStyle: 'bold' });
+  }
+
+  private findOwnDeck(id: string): DeckDefinition {
+    return this.playerDecks.find((d) => d.id === id) ?? findPlayerDeck(id, myDeck());
   }
 
   /** Picking a rival also gives them their own deck; the deck column can still override it. */
@@ -175,18 +220,52 @@ export class MenuScene extends Phaser.Scene {
     this.refresh();
   }
 
+  /** A preset replaces the whole collection, so it takes a second click to confirm. */
+  private pickPreset(preset: CollectionPreset): void {
+    const label = PRESETS.find((p) => p.preset === preset)?.label ?? preset;
+    if (this.pendingPreset !== preset) {
+      this.pendingPreset = preset;
+      this.setNotice(`Click "${label}" again to replace your collection and deck with it.`, COLORS.warning);
+      return;
+    }
+    const seed = randomSeed();
+    applyPreset(preset, seed);
+    this.pendingPreset = null;
+    // My deck now holds the new starter deck, so rebuild the scene around it.
+    const notice = { text: `Collection set to "${label}"${preset === 'random' ? ` (seed ${seed})` : ''}. My deck is the starter deck again.`, color: COLORS.heal };
+    const data: MenuSceneData = { ...this.choices(), playerDeckId: MY_DECK_ID, notice };
+    this.scene.restart(data);
+  }
+
+  private setNotice(text: string, color: string): void {
+    this.notice.setText(text).setColor(color);
+  }
+
+  private myDeckProblems(): string[] {
+    return activeDeckProblems(getProfile()).map((p) => describePlayerDeckProblem(p, CARDS));
+  }
+
   private refresh(): void {
+    const { collection } = getProfile();
+    this.collectionText.setText(`Dev collection: you own ${distinctOwned(collection, CARDS)} of ${CARDS.length} cards`);
+    PRESETS.forEach(({ preset }, i) => this.presetButtons[i]?.setSelected(preset === this.pendingPreset));
     RIVALS.forEach((rival, i) => this.rivalButtons[i]?.setSelected(rival === this.rival));
-    DECKS.forEach((deck, i) => {
-      this.playerDeckButtons[i]?.setSelected(deck === this.playerDeck);
-      this.rivalDeckButtons[i]?.setSelected(deck === this.rivalDeck);
+    const myProblems = this.myDeckProblems();
+    this.playerDecks.forEach((deck, i) => {
+      const button = this.playerDeckButtons[i];
+      button?.setSelected(deck.id === this.playerDeck.id);
+      if (deck.id === MY_DECK_ID) button?.setText(myProblems.length === 0 ? 'My deck' : 'My deck (not ready)');
     });
+    DECKS.forEach((deck, i) => this.rivalDeckButtons[i]?.setSelected(deck === this.rivalDeck));
     this.rivalDeckHeading.setText(`${this.rival.name}'s deck`);
     this.portrait.setTexture(TEXTURE_KEYS.portrait(this.rival.id));
     this.intro.setText(`${this.rival.name}  (${DIFFICULTY_LABEL[this.rival.difficulty]})\n${this.rival.intro}`);
+
+    const yours = describeDeck('You', this.playerDeck);
+    if (this.playerDeck.id === MY_DECK_ID && myProblems.length > 0) yours.splice(1, 0, ...myProblems.map((p) => `  Not ready: ${p}`));
     this.details.setFontSize(14);
-    this.details.setText([...describeDeck('You', this.playerDeck), '', ...describeDeck(this.rival.name, this.rivalDeck)].join('\n'));
-    // Two eight-card lists can run long, so the text shrinks to stay inside the panel.
+    this.details.setText([...yours, '', ...describeDeck(this.rival.name, this.rivalDeck)].join('\n'));
+    // Two long card lists can run past the panel, so the text shrinks to stay inside it.
     fitText(this.details, PANEL.width - 40, PANEL.y + PANEL.height - 12 - this.details.y, 10);
   }
 
@@ -205,15 +284,23 @@ export class MenuScene extends Phaser.Scene {
     this.scene.start(SCENE_KEYS.deckbuilder, data);
   }
 
+  /** GDD §5: an incomplete or illegal deck is refused before the duel starts. */
   private startDuel(): void {
+    if (this.playerDeck.id === MY_DECK_ID) {
+      const problems = this.myDeckProblems();
+      if (problems.length > 0) {
+        this.setNotice(`My deck is not ready: ${problems.join(' ')} Press D to fix it.`, COLORS.damage);
+        return;
+      }
+    }
     const setup: MatchSetup = { seed: randomSeed(), playerDeck: this.playerDeck, rival: this.rival, rivalDeck: this.rivalDeck };
     this.scene.start(SCENE_KEYS.battle, setup);
   }
 }
 
-function cycle(current: DeckDefinition, step: number): DeckDefinition {
-  const index = DECKS.indexOf(current);
-  return DECKS[(index + step + DECKS.length) % DECKS.length] ?? current;
+function cycle(decks: readonly DeckDefinition[], current: DeckDefinition, step: number): DeckDefinition {
+  const index = decks.findIndex((d) => d.id === current.id);
+  return decks[(index + step + decks.length) % decks.length] ?? current;
 }
 
 function describeDeck(owner: string, deck: DeckDefinition): string[] {
