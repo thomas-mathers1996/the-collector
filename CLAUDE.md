@@ -12,7 +12,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 
 ## Current status
 
-- **Phase 1: Combat prototype.** The plan was approved on 2026-12-03. Milestone 1.1 is done. Next step: milestone 1.2.
+- **Phase 1: Combat prototype.** The plan was approved on 2026-12-03. Milestones 1.1 and 1.2 are done. Next step: milestone 1.3.
 - Update this section whenever a milestone or phase is finished.
 
 ### Phase 1 scope (approved 2026-12-03)
@@ -29,7 +29,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 ### Phase 1 milestones
 
 - [x] 1.1 Scaffold (done 2026-12-03): check that Node.js 22 LTS is installed (`node -v`); rename `THE_COLLECTOR_MVP.md.crdownload` to `THE_COLLECTOR_MVP.md` if that hasn't been done; initialise a git repository with a `.gitignore`; with the user, create a private GitHub repository named `the-collector` and push the first commit to it; set up Vite + TypeScript + Phaser 4 + Vitest + ESLint boundary rules; add an empty battle scene and `docs/DECISIONS.md`.
-- [ ] 1.2 Engine core: state, RNG, setup, turn flow, draw and reshuffle, energy, damage and shield, healing, poison, lethal checks, legal actions, events, player views.
+- [x] 1.2 Engine core (done 2026-12-03): state, RNG, setup, turn flow, draw and reshuffle, energy, damage and shield, healing, poison, lethal checks, legal actions, events, player views. Effects so far are fixed-amount operations with implied targets; 1.3 adds computed amounts and conditions.
 - [ ] 1.3 Effect interpreter, the 12 cards, decks, deck validation, per-card tests, invariant fuzz test.
 - [ ] 1.4 AI for Max, AI fairness test, `npm run sim`.
 - [ ] 1.5 Battle scene: hand, play and end turn, status panels, combat log, event-driven animation, paced AI turns, results and rematch.
@@ -94,7 +94,11 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 - `createBattle(config)` returns `{ state, events }`.
 - `applyAction(state, action)` returns either `{ ok: true, state, events }` or `{ ok: false, error }`. It never mutates its input. An illegal action returns an error and changes nothing.
 - `getLegalActions(state, playerId)` returns an `Action[]`.
-- `getView(state, viewerId)` returns a redacted `PlayerView`: the opponent's hand and both draw-pile orders are hidden. **The UI and the AI read views, never the raw state.**
+- `getView(state, viewerId)` returns a redacted `PlayerView`: the opponent's hand, both draw-pile orders, the RNG and the seed are hidden. **The UI and the AI read views, never the raw state.**
+- `getEventsView(events, viewerId)` redacts events the same way (the opponent's draws don't say which card). The UI and the AI read these, never raw events.
+- The state embeds the definitions of every card in the match, so `applyAction` needs nothing else and a state is a complete replay starting point.
+- Each action copies the state once (`startDraft` in `src/engine/draft.ts`) and the engine's internal operations change only that copy. Card instances, definitions and rules are shared and never changed. Tests deep-freeze inputs to prove nothing else is touched.
+- Code outside `src/engine` imports the engine through `src/engine/index.ts`.
 - Actions, events and effect operations are discriminated unions. Every `switch` over them must be exhaustive and end with `assertNever`.
 - The combat log and all animations come from engine events. The UI never works out game results itself.
 - All tuning constants (starting health, deck size, energy, cards drawn, per-turn play limit, copy limits) live in one `RULES` object.
@@ -158,6 +162,7 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 - 2026-12-03: The engine returns a new state for every action, which keeps AI lookahead, replays and tests simple.
 - 2026-12-03: The UI and the AI read redacted `PlayerView`s, so neither can leak hidden cards.
 - 2026-12-03: TypeScript is pinned to 6.0.x, since `typescript-eslint` supports only up to 6.0 and its type-aware rules help enforce the engine contract.
+- 2026-12-03: Engine rule interpretations for GDD §4 (shield expiry, end-of-turn order, cards leave the hand before resolving, overkill not counted, turn-cap draw) are listed in `docs/DECISIONS.md`.
 - 2026-12-03: Architecture boundaries use ESLint's built-in `no-restricted-imports` rather than a plugin, and a second tsconfig keeps DOM and Node types out of the pure layers.
 
 ## Open design questions

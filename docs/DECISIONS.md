@@ -56,3 +56,35 @@ Meaningful design and architecture decisions, newest last. Each entry has a date
 
 **Decision:** The project is a git repository on `main`, backed up to a private GitHub repository named `the-collector`. Line endings are normalised to LF by `.gitattributes`. Approved by the user.
 **Reason:** Small verified commits give a safe history, and the remote is an off-machine backup.
+
+## 2026-12-03: Engine core rule interpretations (milestone 1.2)
+
+Where GDD §4 leaves room for interpretation, the engine does the following. Each is covered by a test in `tests/engine/`.
+
+- **Second player's opening hand.** Only the active player draws at turn start, so the second player has no hand until their first turn. Turn order advantage is an open question, to be measured in simulations.
+- **Energy** is set to 3 at the start of each own turn. Leftover energy is lost, not added.
+- **Shield** gained on your turn lasts through the opponent's turn and expires at the start of your next turn (event `shield_expired`).
+- **Played cards** leave the hand and go to the discard pile (or the powers zone) before their effects resolve. A draw effect can therefore reshuffle and draw back the card being played. This is already listed as a Phase 2 loop risk.
+- **End of turn order:** discard the unplayed hand, then poison ticks on the active player, then the turn passes.
+- **Poison** ignores shield. The `poison_ticked` event reports the health actually lost.
+- **Health** never drops below zero. `damage_dealt.healthLost` counts only health actually lost, so overkill isn't counted.
+- **Lethal** is checked after every damage step. The rest of the card's effects are skipped, and every later action is rejected with `battle_over`.
+- **Results** are `victory`, or `draw` with reason `turn_limit` (safety cap, `RULES.maxTurns` = 100 total turns) or `mutual_defeat` (not reachable yet; it's for future self-damage cards).
+- **Instance ids** are numbered in deck-list order before shuffling, p1 first. That leaks nothing, because views hide the opponent's hand and draw pile entirely.
+
+## 2026-12-03: Engine state and views
+
+**Decision:**
+- The battle state embeds the definitions of the cards in play.
+- Each action works on one copy of the state (`startDraft`), and that copy is the only thing the engine's internal operations change.
+- Views hide the RNG and the seed as well as hidden cards, and events get their own redacted form (`getEventsView`).
+
+**Reason:**
+- Embedding the definitions keeps `applyAction(state, action)` self-contained and makes a state a full replay starting point.
+- Copying once per action is simpler and faster than returning new objects from every small operation, and tests deep-freeze inputs to prove the original is never touched.
+- The RNG would let a reader predict shuffles, and raw draw events would reveal the opponent's hand.
+
+## 2026-12-03: Effect operations start simple
+
+**Decision:** In milestone 1.2, an effect operation is one of `damage`, `shield`, `heal`, `poison` or `draw`, with a fixed amount. Damage and poison target the opponent; the others affect the owner. Milestone 1.3 adds amounts read from the state, caps and conditions.
+**Reason:** These are enough to test every core rule. The 12-card slice needs computed amounts (Ramplate, Catalytic Burst) and a condition (Reinforce), which belong with the effect interpreter.
