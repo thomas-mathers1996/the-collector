@@ -184,3 +184,30 @@ Where GDD §4 leaves room for interpretation, the engine does the following. Eac
 
 **Decision:** All text goes through `addText`, which renders at double resolution with linear filtering. Sprites keep nearest-neighbour filtering (`pixelArt: true`).
 **Reason:** In a window smaller than 1280×720, nearest-neighbour downscaling dropped one-pixel strokes from text (dashes in the combat log disappeared). The GDD asks for readable text, and the placeholder pixel art should stay crisp.
+
+## 2026-12-03: Second-player compensation (milestone 1.6)
+
+**Decision:** The second player draws 1 extra card and gains 1 extra energy on their first turn (turn 2) only (GDD §4). It is on by default: `RULES.secondPlayerExtraCards = 1` and `RULES.secondPlayerExtraEnergy = 1`. Starting health stays at 40. Before the match, the battle screen shows a banner with the turn order and the bonus, which it reads from the match rules.
+**Reason:** The user chose this fix after playtesting showed going first was too strong. It brings the first player's win rate from 83% to 66%. The GDD's backup, 60 starting health, helped much less and nearly broke Fortress, so it was not applied.
+
+`npm run sim -- --games 400 --rules ...` (new option), Max's AI on both sides, 4,000 games per row, seed 1 unless noted:
+
+| Rules | First player wins | Total turns | Deck win rates (vs other decks) |
+| --- | --- | --- | --- |
+| Baseline (40 health, no bonus) | 82.9% | 16.8 | Max 63, Starter 60, Poison 53, Fortress 24 |
+| **+1 card, +1 energy (applied)** | **65.9%** (66.1% with seed 2) | 16.7 | Max 65, Starter 56, Poison 47, Fortress 31 |
+| 60 health | 76.1% | 19.4 | Poison 69, Max 65, Starter 62, Fortress 4 |
+| 60 health, +1 card, +1 energy | 63.8% | 19.3 | Poison 70, Max 64, Starter 60, Fortress 6 |
+| +2 cards, +1 energy | 60.7% | 16.7 | Max 66, Starter 57, Poison 43, Fortress 34 |
+| +1 card, +2 energy | 46.9% | 16.5 | Max 71, Starter 55, Poison 40, Fortress 35 |
+| +2 cards, +2 energy | 41.9% | 16.3 | Max 68, Starter 54, Fortress 42, Poison 37 |
+
+Total turns include the Fortress mirror, which still reaches the 100-turn cap in every game.
+
+**Findings:**
+- Energy matters more than cards. One extra energy is worth a whole card or more in this slice.
+- 60 health barely slows the race: matches only get about 2.5 turns longer in total. It also makes Fortress hopeless (4–6% against other decks), because its few damage cards can't get through 60 health.
+- The aggro mirrors still favour the first player most (Max mirror 81%, Starter mirror 75%).
+- These numbers are AI against AI. Human playtesting in 1.6 should confirm them.
+
+**Not decided:** whether 66% is close enough. The next step on the evidence is +1 card and +2 energy (47%), not 60 health. That changes the GDD's stated backup, so it is the user's call.

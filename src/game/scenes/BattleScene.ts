@@ -125,9 +125,13 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
   async present(event: ViewEvent): Promise<void> {
     const line = describeEvent(event, this.names, CARD_DEFINITIONS);
     switch (event.type) {
-      case 'battle_started':
-        this.addLog(line);
-        return this.pause(300);
+      case 'battle_started': {
+        // GDD §4: show the turn order, and the second player's bonus, before the match starts.
+        const bonus = this.secondPlayerBonus(event.firstPlayer === HUMAN ? 'p2' : HUMAN);
+        this.addLog(line, COLORS.gold);
+        if (bonus !== null) this.addLog(bonus, COLORS.mutedText);
+        return this.banner(event.firstPlayer === HUMAN ? 'You go first' : `${this.names[event.firstPlayer]} goes first`, bonus, 1400);
+      }
 
       case 'turn_started':
         this.turn = event.turn;
@@ -341,16 +345,39 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
     this.panels.p2.render(this.models.p2);
   }
 
-  private async banner(text: string): Promise<void> {
+  /** The second player's first-turn bonus as a sentence, or null when the rules give none. */
+  private secondPlayerBonus(second: PlayerId): string | null {
+    const rules = this.controller.view()?.rules;
+    if (rules === undefined) return null;
+    const parts = [
+      rules.secondPlayerExtraCards > 0 ? `+${rules.secondPlayerExtraCards} card${rules.secondPlayerExtraCards === 1 ? '' : 's'}` : null,
+      rules.secondPlayerExtraEnergy > 0 ? `+${rules.secondPlayerExtraEnergy} energy` : null,
+    ].filter((p) => p !== null);
+    if (parts.length === 0) return null;
+    return second === HUMAN
+      ? `You get ${parts.join(' and ')} on your first turn.`
+      : `${this.names[second]} gets ${parts.join(' and ')} on their first turn.`;
+  }
+
+  private async banner(text: string, subtitle: string | null = null, holdMs = 350): Promise<void> {
     const { x, y } = BATTLE_LAYOUT.playZone;
     const label = addText(this, x, y, text, { fontFamily: FONT_FAMILY, fontSize: '34px', color: COLORS.gold, fontStyle: 'bold', stroke: '#1b1726', strokeThickness: 6 })
       .setOrigin(0.5, 0.5)
-      .setAlpha(0)
       .setDepth(250);
-    await tweenAsync(this, { targets: label, alpha: 1, duration: 180 * this.speed });
-    await this.pause(350);
-    await tweenAsync(this, { targets: label, alpha: 0, duration: 180 * this.speed });
-    label.destroy();
+    const parts: Phaser.GameObjects.Text[] = [label];
+    if (subtitle !== null) {
+      label.setY(y - 18);
+      parts.push(
+        addText(this, x, y + 22, subtitle, { fontFamily: FONT_FAMILY, fontSize: '18px', color: COLORS.text, fontStyle: 'bold', stroke: '#1b1726', strokeThickness: 5 })
+          .setOrigin(0.5, 0.5)
+          .setDepth(250),
+      );
+    }
+    for (const part of parts) part.setAlpha(0);
+    await tweenAsync(this, { targets: parts, alpha: 1, duration: 180 * this.speed });
+    await this.pause(holdMs);
+    await tweenAsync(this, { targets: parts, alpha: 0, duration: 180 * this.speed });
+    for (const part of parts) part.destroy();
   }
 
   private makeCard(instance: CardInstance, x: number, y: number): CardView {

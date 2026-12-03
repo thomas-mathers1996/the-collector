@@ -12,7 +12,7 @@ import { playMatch, profileAgent } from '../src/ai';
 import { CARDS } from '../src/content/cards';
 import { DECKS, type DeckDefinition } from '../src/content/decks';
 import { MAX_AI, type AiProfile } from '../src/content/rivals';
-import { opponentOf, validateDeck, type BattleState, type PlayerId } from '../src/engine';
+import { RULES, opponentOf, validateDeck, type BattleState, type PlayerId, type Rules } from '../src/engine';
 
 const { values } = parseArgs({
   options: {
@@ -20,12 +20,14 @@ const { values } = parseArgs({
     seed: { type: 'string', default: '1' },
     decks: { type: 'string' },
     noise: { type: 'string', default: 'on' },
+    rules: { type: 'string' },
     help: { type: 'boolean', default: false },
   },
 });
 
 if (values.help) {
-  console.log('Usage: npm run sim -- [--games N] [--seed S] [--decks id,id,...] [--noise on|off]');
+  console.log('Usage: npm run sim -- [--games N] [--seed S] [--decks id,id,...] [--noise on|off] [--rules key=value,...]');
+  console.log(`Rule keys: ${Object.keys(RULES).join(', ')}`);
   console.log(`Deck ids: ${DECKS.map((d) => d.id).join(', ')}`);
   process.exit(0);
 }
@@ -49,9 +51,26 @@ function pickDecks(list: string | undefined): DeckDefinition[] {
   });
 }
 
+function parseRules(list: string | undefined): Partial<Rules> {
+  const rules: Partial<Record<keyof Rules, number>> = {};
+  if (list === undefined) return rules;
+  for (const pair of list.split(',')) {
+    const [key, raw] = pair.split('=').map((s) => s.trim());
+    const value = Number(raw);
+    if (key === undefined || !(key in RULES) || !Number.isInteger(value) || value < 0) {
+      console.error(`Bad rule "${pair}". Use key=value with a whole number. Rule keys: ${Object.keys(RULES).join(', ')}`);
+      process.exit(1);
+    }
+    rules[key as keyof Rules] = value;
+  }
+  return rules;
+}
+
+const ruleOverrides = parseRules(values.rules);
+const rules: Rules = { ...RULES, ...ruleOverrides };
 const decks = pickDecks(values.decks);
 for (const deck of decks) {
-  const problems = validateDeck(deck.cards, CARDS);
+  const problems = validateDeck(deck.cards, CARDS, rules);
   if (problems.length > 0) throw new Error(`${deck.name} is not a legal deck: ${JSON.stringify(problems)}`);
 }
 const profile: AiProfile = values.noise === 'off' ? { ...MAX_AI, randomness: 0 } : MAX_AI;
@@ -86,7 +105,7 @@ for (let i = 0; i < decks.length; i++) {
     for (let g = 0; g < games; g++) {
       const seed = baseSeed * 1_000_003 + (i * 31 + j) * 100_000 + g;
       const { state } = playMatch(
-        { seed, cards: CARDS, players: { p1: { name: left.name, deck: left.cards }, p2: { name: right.name, deck: right.cards } } },
+        { seed, cards: CARDS, rules: ruleOverrides, players: { p1: { name: left.name, deck: left.cards }, p2: { name: right.name, deck: right.cards } } },
         { p1: agent, p2: agent },
         seed ^ 0x2545f491,
       );
@@ -128,6 +147,7 @@ const totalTurns = rows.reduce((n, r) => n + r.tally.turns, 0);
 
 console.log('The Collector: AI vs AI simulation');
 console.log(`AI: ${profile.id} (noise ${profile.randomness}), ${games} games per pairing, seed ${baseSeed}\n`);
+if (Object.keys(ruleOverrides).length > 0) console.log(`Rule overrides: ${Object.entries(ruleOverrides).map(([k, v]) => `${k}=${String(v)}`).join(', ')}\n`);
 const width = Math.max(...rows.map((r) => r.label.length), 7);
 console.log(`${'Matchup'.padEnd(width)}   Left wins   First player wins   Avg turns   Draws`);
 for (const { label, tally } of rows) {

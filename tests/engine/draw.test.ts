@@ -11,6 +11,7 @@ describe('drawing', () => {
 
   it('reshuffles the discard pile into the draw pile when it runs out mid-draw', () => {
     const state = buildState({
+      turn: 2,
       active: 'p2',
       p1: { drawPile: ['zap', 'zap'], discardPile: ['strike', 'guard', 'mend', 'toxin'] },
     });

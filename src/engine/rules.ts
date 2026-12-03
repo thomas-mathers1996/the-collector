@@ -8,6 +8,13 @@ export interface Rules {
   /** Energy is set (not added) to this at the start of each own turn. */
   energyPerTurn: number;
   cardsDrawnPerTurn: number;
+  /**
+   * GDD §4 second-player compensation: on the second player's first turn
+   * only (turn 2), they draw this many extra cards and get this much extra
+   * energy.
+   */
+  secondPlayerExtraCards: number;
+  secondPlayerExtraEnergy: number;
   /** GDD §5 safety guard against infinite loops. Normal play should never reach it. */
   maxCardsPlayedPerTurn: number;
   maxCopiesPerCard: number;
@@ -24,6 +31,8 @@ export const RULES: Readonly<Rules> = {
   deckSize: 15,
   energyPerTurn: 3,
   cardsDrawnPerTurn: 5,
+  secondPlayerExtraCards: 1,
+  secondPlayerExtraEnergy: 1,
   maxCardsPlayedPerTurn: 30,
   maxCopiesPerCard: 3,
   maxCopiesPerPower: 2,
