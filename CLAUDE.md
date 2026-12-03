@@ -200,7 +200,7 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 - 2026-12-03: Architecture boundaries use ESLint's built-in `no-restricted-imports` rather than a plugin, and a second tsconfig keeps DOM and Node types out of the pure layers.
 - 2026-12-03: The coin-and-pack loop stays the default. Field rules, character bonuses and an optional ante mode are recorded in GDD §10a as later ideas, not current scope. Rival hands stay hidden (approved by the user).
 - 2026-12-03: The second player draws 1 extra card and gains 1 extra energy on their first turn (GDD §4, chosen by the user). Starting health stays at 40, because 60 helped little in simulations and broke Fortress. The battle screen shows the turn order and the bonus before each match. The resulting 66% first-player win rate in simulations is accepted for now (user, closing 1.6).
-- 2026-12-03: Arcane Note draws 1 card (GDD: 2) and Momentum gives 1 energy (GDD: 2), because the Spellcasting dev deck won 90% and killed by turn 2 (user's choice after playtesting). This also rules out the Momentum + Arcane Note loop. The GDD table still shows the old values.
+- 2026-12-03: Arcane Note draws 1 card (was 2) and Momentum gives 1 energy (was 2), because the Spellcasting dev deck won 90% and killed by turn 2 (user's choice after playtesting). This also rules out the Momentum + Arcane Note loop. The GDD table has been updated to match.
 
 ## Open design questions
 

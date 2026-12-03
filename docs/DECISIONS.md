@@ -359,4 +359,4 @@ This choice keeps Echo Pulse as the archetype's big finisher. It also removes th
 
 **Still open for 2.6:** the Fortress dev deck, now the strongest at 72%, and Poison, the weakest at 36%.
 
-**GDD:** The GDD §5 table still lists the original values for these two cards. It is the user's document, so it was not changed.
+**GDD:** At the user's request, the GDD §5 table now shows the new values.

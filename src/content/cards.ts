@@ -249,7 +249,6 @@ export const CARDS: readonly CardDefinition[] = [
     rarity: 'common',
     artKey: 'arcane_note',
     text: 'Draw 1 card. Deal 1 damage.',
-    // Tuned from the GDD's "draw 2" (2026-12-03): see docs/DECISIONS.md.
     effects: [
       { op: 'draw', amount: 1 },
       { op: 'damage', amount: 1 },
@@ -279,7 +278,7 @@ export const CARDS: readonly CardDefinition[] = [
     rarity: 'uncommon',
     artKey: 'momentum',
     text: 'Gain 1 energy.',
-    // Tuned from the GDD's "gain 2" (2026-12-03): it now fuels play counts (Flicker, Echo Pulse, Resonance), not energy.
+    // No net energy: it adds to the play count for Flicker, Echo Pulse and Resonance (tuned 2026-12-03, see docs/DECISIONS.md).
     effects: [{ op: 'energy', amount: 1 }],
   },
   {

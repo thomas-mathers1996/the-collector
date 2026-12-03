@@ -100,9 +100,9 @@ The following card concepts are a proposed first-pass content list for implement
 | Iron Memory | Fortress | 2 | Power | Retain half of your shield at your turn start, rounded down | R |
 | Brace | Fortress | 0 | Skill | Gain 2 shield | U |
 | Spark | Spellcasting | 0 | Attack | Deal 2 damage | C |
-| Arcane Note | Spellcasting | 1 | Skill | Draw 2 cards and deal 1 damage | C |
+| Arcane Note | Spellcasting | 1 | Skill | Draw 1 card and deal 1 damage | C |
 | Flicker | Spellcasting | 1 | Attack | Deal 4 damage; gain 1 energy if this is your third or later card this turn | C |
-| Momentum | Spellcasting | 1 | Skill | Gain 2 energy | U |
+| Momentum | Spellcasting | 1 | Skill | Gain 1 energy | U |
 | Echo Pulse | Spellcasting | 2 | Attack | Deal 3 damage per other card played this turn, capped at 18 | U |
 | Resonance | Spellcasting | 2 | Power | After every third card you play each turn, deal 3 damage | R |
 
