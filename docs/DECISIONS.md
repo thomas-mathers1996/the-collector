@@ -310,3 +310,25 @@ Games against Spellcasting last 3.6–4.3 turns in total.
 - "+1" energy shows on the second player's first turn.
 - Flicker and Echo Pulse text fit on their cards.
 - No drift warnings or console errors.
+
+## 2026-12-03: AI for Powers and a search budget (milestone 2.4)
+
+**Decision:**
+- **Powers have value.** The profile weight `power` (with optional per-card `powerValues`) gives each of the AI's own Powers in play a value. It is scaled by `matchLeft`, the lower of the two players' health fractions, because a Power pays off over later turns and is worth less when either player is close to defeat. A second copy of a passive-only Power (Iron Memory) is worth nothing, because copies do not stack. The opponent's Powers are left out: the AI cannot remove them, so they would not change any choice.
+- **No separate weights for energy or cards drawn.** This differs from the plan. Energy and cards left at the end of a turn are lost, so scoring them would mislead the AI. The search already values them correctly, because after Momentum or Arcane Note it searches the plays they make possible, with its own draws sampled from a shuffled copy of its draw pile. Tests show it plays Momentum when the energy buys more damage and skips it when it doesn't.
+- **Search budget.** `maxNodes` caps the positions searched per sample for one decision. The budget is split evenly between the first actions, so their order does not bias the choice, and a line that runs out is scored as if the turn ended there. Max's budget is 20,000. In 22,000 measured decisions, the median was 30 positions per decision and the 99.9th percentile 14,700. The largest was 20,700, about 10,000 per sample, all in Spellcasting turns. The budget never binds today; it is a guard for deeper rival profiles. A test checks that Max's budget gives the same decision as an unlimited search on a big combo hand.
+- **Max's Power weight is 5.** He is the aggressive beginner (GDD §6), so he sets up a Power only when he has energy to spare.
+
+**Finding: valuing Powers more does not help the AI win, yet.** With both sides on the same profile, 120 games per pairing:
+
+| Power weight | Poison (dev) | Fortress (dev) | Spellcasting (dev) | Power in play at the end (per game, per Power deck) |
+| --- | --- | --- | --- | --- |
+| 0 | 30% | 58% | 91% | 0.12 |
+| 5 | 27% | 58% | 92% | 0.21 |
+| 10 | 23% | 60% | 92% | 0.32 |
+| 15 | 21% | 59% | 93% | 0.42 |
+| 25 | 20% | 53% | 94% | 0.64 |
+
+Matches last about 3 turns per player, so 2 energy on a slow Power rarely pays back; Spore Engine especially. This is a card-balance question for 2.6, together with Spellcasting's strength.
+
+**Performance:** A simulated game takes 3.5 ms, the same as before 2.4. The first version was 40% slower because it worked out the match-length factor for every position searched, even with no Powers in play. It now does that work only when a Power is in play. Full `npm run sim -- --games 400`: Spellcasting 91%, Fortress 58%, Max 40%, Starter 32%, Poison 30% against the other decks. The first player won 63%. There were no draws, and no turn reached the play limit.

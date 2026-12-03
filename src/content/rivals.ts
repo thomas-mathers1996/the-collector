@@ -1,3 +1,4 @@
+import type { CardId } from '../engine';
 import { MAX_DECK, type DeckDefinition } from './decks';
 
 /**
@@ -19,6 +20,13 @@ export interface AiWeights {
   opponentPoison: number;
   /** Per point of damage our own poison will still deal to us. */
   ownPoison: number;
+  /**
+   * Per Power of ours in play, at the start of a match. Powers pay off over
+   * later turns, so this shrinks as the match nears its end (see `evaluate`).
+   */
+  power: number;
+  /** Per-card overrides of `power`, for rivals who favour a particular Power. */
+  powerValues?: Readonly<Record<CardId, number>>;
 }
 
 /** A rival's personality is data, not code (CLAUDE.md, "AI"). */
@@ -31,6 +39,8 @@ export interface AiProfile {
   samples: number;
   /** Random noise, up to this many points, added to each option's score. 0 plays its best every time. */
   randomness: number;
+  /** Most positions searched per sample for one decision (a safety limit for long combo turns). */
+  maxNodes: number;
 }
 
 export type Difficulty = 'beginner' | 'intermediate' | 'advanced' | 'champion';
@@ -56,10 +66,12 @@ export const MAX_AI: AiProfile = {
     shieldCap: 10,
     opponentPoison: 0.7,
     ownPoison: 0.7,
+    power: 5,
   },
   searchDepth: 6,
   samples: 2,
   randomness: 1.5,
+  maxNodes: 20_000,
 };
 
 export const MAX: RivalDefinition = {

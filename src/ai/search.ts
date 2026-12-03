@@ -23,6 +23,8 @@ export interface AiDecision {
   rng: RngState;
   /** Every option considered, best first, for debugging and tests. */
   options: ScoredAction[];
+  /** Positions searched (actions applied) for this decision, across all samples. */
+  nodes: number;
 }
 
 /**
@@ -31,6 +33,10 @@ export interface AiDecision {
  * of the turn, scores where each line ends up, and averages. It returns only
  * the first action of the best line; the caller asks again after applying it.
  * It ends the turn unless some play scores strictly better than ending.
+ *
+ * Each sample has a budget of `profile.maxNodes` positions, split evenly
+ * between the first actions so the order they are listed in does not matter.
+ * A line that runs out of budget is scored as if the turn ended there.
  */
 export function chooseAction(view: PlayerView, profile: AiProfile, rng: RngState): AiDecision {
   if (view.result !== null || view.activePlayer !== view.viewer) {
@@ -40,13 +46,17 @@ export function chooseAction(view: PlayerView, profile: AiProfile, rng: RngState
   let random = rng;
   const totals = new Map<Action, number>();
   let candidates: Action[] = [];
+  let nodes = 0;
 
   for (let sample = 0; sample < Math.max(1, profile.samples); sample++) {
     const [state, next] = determinise(view, random);
     random = next;
     if (sample === 0) candidates = firstActions(state, me);
+    const share = Math.max(1, Math.floor(profile.maxNodes / Math.max(1, candidates.length)));
     for (const action of candidates) {
-      totals.set(action, (totals.get(action) ?? 0) + valueAfter(state, action, me, profile, profile.searchDepth - 1));
+      const budget: Budget = { left: share };
+      totals.set(action, (totals.get(action) ?? 0) + valueAfter(state, action, me, profile, profile.searchDepth - 1, budget));
+      nodes += share - budget.left;
     }
   }
 
@@ -62,7 +72,7 @@ export function chooseAction(view: PlayerView, profile: AiProfile, rng: RngState
   options.sort((a, b) => b.score - a.score);
   const best = options[0];
   if (best === undefined) throw new Error('No legal actions to choose from.');
-  return { action: best.action, rng: random, options };
+  return { action: best.action, rng: random, options, nodes };
 }
 
 /** Ending the turn, then one play per distinct card in hand (copies of a card play the same). */
@@ -84,15 +94,21 @@ function distinctPlays(state: BattleState, me: PlayerId): Action[] {
   return plays;
 }
 
-function apply(state: BattleState, action: Action): BattleState {
+/** Positions a line may still search. Every applied action uses one. */
+interface Budget {
+  left: number;
+}
+
+function apply(state: BattleState, action: Action, budget: Budget): BattleState {
+  budget.left -= 1;
   const result = applyAction(state, action);
   if (!result.ok) throw new Error(`AI search tried an illegal action: ${result.error.message}`);
   return result.state;
 }
 
-function valueAfter(state: BattleState, action: Action, me: PlayerId, profile: AiProfile, depth: number): number {
-  const next = apply(state, action);
-  return action.type === 'end_turn' ? score(next, me, profile, 1) : bestLine(next, me, profile, depth, 1);
+function valueAfter(state: BattleState, action: Action, me: PlayerId, profile: AiProfile, depth: number, budget: Budget): number {
+  const next = apply(state, action, budget);
+  return action.type === 'end_turn' ? score(next, me, profile, 1) : bestLine(next, me, profile, depth, 1, budget);
 }
 
 /**
@@ -108,12 +124,13 @@ function score(state: BattleState, me: PlayerId, profile: AiProfile, actionsTake
 }
 
 /** The best score reachable from here by the end of this turn. */
-function bestLine(state: BattleState, me: PlayerId, profile: AiProfile, depth: number, actionsTaken: number): number {
+function bestLine(state: BattleState, me: PlayerId, profile: AiProfile, depth: number, actionsTaken: number, budget: Budget): number {
   if (state.result !== null || state.activePlayer !== me) return score(state, me, profile, actionsTaken);
-  let best = score(apply(state, { type: 'end_turn', player: me }), me, profile, actionsTaken + 1);
+  let best = score(apply(state, { type: 'end_turn', player: me }, budget), me, profile, actionsTaken + 1);
   if (depth <= 0) return best;
   for (const action of distinctPlays(state, me)) {
-    best = Math.max(best, bestLine(apply(state, action), me, profile, depth - 1, actionsTaken + 1));
+    if (budget.left <= 0) break;
+    best = Math.max(best, bestLine(apply(state, action, budget), me, profile, depth - 1, actionsTaken + 1, budget));
   }
   return best;
 }

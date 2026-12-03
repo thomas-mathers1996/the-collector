@@ -14,7 +14,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 ## Current status
 
 - **Phase 1: Combat prototype (complete 2026-12-03).** All milestones, 1.1 to 1.6, are done. The game is playable in the browser (`npm run dev`). The second player gets +1 card and +1 energy on their first turn, and the Fortress dev deck no longer stalls. In simulations the first player wins 66% of decided games, which the user accepted.
-- **Phase 2: Cards and rivals (in progress).** The plan was approved on 2026-12-03. Milestones 2.1 to 2.3 are done: all 24 GDD cards are playable, with a Spellcasting dev deck, and the battle screen shows Powers in play. Next step: milestone 2.4 (AI). The AI does not value Powers or energy yet, so Max never plays a Power.
+- **Phase 2: Cards and rivals (in progress).** The plan was approved on 2026-12-03. Milestones 2.1 to 2.4 are done: all 24 GDD cards are playable, the battle screen shows Powers in play, and the AI values Powers and has a search budget. Next step: milestone 2.5 (rivals: Oliver, Luna and Violet).
 - Update this section whenever a milestone or phase is finished.
 
 ### Phase 1 scope (approved 2026-12-03)
@@ -55,7 +55,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 - [x] 2.1 (done 2026-12-03) Engine extensions: an energy operation, calculated amounts (multiply, add, round down, cap), Power triggers (after you play a card, optionally only Attacks or every Nth card), the Iron Memory shield rule, trigger events, tests.
 - [x] 2.2 (done 2026-12-03) The 12 cards, a test block for each, combo tests and a fuzz test over random legal decks from all 24 cards.
 - [x] 2.3 (done 2026-12-03) Battle screen: Powers in play, energy above the base amount, trigger animations and log lines, card text fit.
-- [ ] 2.4 AI: weights for energy, Powers and draw; a search budget; fairness and baseline tests still pass.
+- [x] 2.4 (done 2026-12-03) AI: weights for energy, Powers and draw; a search budget; fairness and baseline tests still pass.
 - [ ] 2.5 Rivals: Oliver, Luna and Violet decks and profiles, a rival picker, per-rival profiles in the sim.
 - [ ] 2.6 Simulate, playtest and tune: play-cap hits, largest hand, difficulty order, first-player rate, stalls. Record findings in `docs/DECISIONS.md`.
 
@@ -144,7 +144,7 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 - To look ahead, it builds a *determinised* copy of its `PlayerView`: its own draw pile is shuffled with the AI's own RNG. It never advances the game RNG.
 - It searches the possible play orders for the rest of its turn, carries out only the best first action, then plans again. It ends its turn when no play scores better than ending.
 - A rival's personality is a data profile (scoring weights, search depth, randomness), not separate code.
-- Profiles (`AiProfile`, `AiWeights`) and rivals live in `src/content/rivals.ts`; the search is `chooseAction` in `src/ai/search.ts`. It scores the position just after its own turn would end: health on both sides, shield up to a cap, remaining poison damage, and a survival penalty at low health. A win scores `WIN_SCORE` minus the actions it takes, so the AI takes the quickest win. Ties go to ending the turn.
+- Profiles (`AiProfile`, `AiWeights`) and rivals live in `src/content/rivals.ts`; the search is `chooseAction` in `src/ai/search.ts`. It scores the position just after its own turn would end: health on both sides, shield up to a cap, remaining poison damage, and a survival penalty at low health. Its own Powers in play are worth `power` each (or a per-card value), scaled by how much of the match is left (the lower of the two health fractions); a second copy of a passive-only Power is worth nothing. Energy and cards drawn have no weight of their own: the search sees what they let it play, and anything unused is lost at turn end. Each sample may search at most `maxNodes` positions, split evenly between the first actions. A win scores `WIN_SCORE` minus the actions it takes, so the AI takes the quickest win. Ties go to ending the turn.
 - `playMatch(config, agents, aiSeed)` in `src/ai/match.ts` runs a headless match and returns the action list for replays. `randomAgent` is a baseline that Max must clearly beat (tested).
 
 ### Presentation (Phaser)
