@@ -60,14 +60,14 @@ export const POISON_DECK: DeckDefinition = {
 export const FORTRESS_DECK: DeckDefinition = {
   id: 'dev_fortress',
   name: 'Fortress (dev)',
-  description: 'Build shield, then swing it with Ramplate.',
+  description: 'Build shield, then swing it with Ramplate and heavy hits.',
   cards: [
     ...copies(3, 'stonewall'),
     ...copies(3, 'reinforce'),
     ...copies(3, 'ramplate'),
     ...copies(3, 'guard_up'),
-    ...copies(2, 'counterpoint'),
-    ...copies(1, 'field_remedy'),
+    ...copies(2, 'heavy_swing'),
+    ...copies(1, 'quick_jab'),
   ],
 };
 

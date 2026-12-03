@@ -116,7 +116,7 @@ Where GDD §4 leaves room for interpretation, the engine does the following. Eac
 | Starter (GDD §5) | Quick Jab ×3, Guard Up ×3, Venom Needle ×3, Heavy Swing ×2, Deep Breath ×2, Counterpoint ×2 |
 | Max | Quick Jab ×3, Heavy Swing ×3, Counterpoint ×3, Venom Needle ×3, Guard Up ×2, Field Remedy ×1 |
 | Poison (dev) | Venom Needle ×3, Bitter Brew ×3, Catalytic Burst ×3, Guard Up ×2, Deep Breath ×2, Quick Jab ×2 |
-| Fortress (dev) | Stonewall ×3, Reinforce ×3, Ramplate ×3, Guard Up ×3, Counterpoint ×2, Field Remedy ×1 |
+| Fortress (dev) | Stonewall ×3, Reinforce ×3, Ramplate ×3, Guard Up ×3, Counterpoint ×2, Field Remedy ×1 (changed in 1.6, see below) |
 
 **Reason:** Max follows GDD §6 (cheap, direct attacks). The dev decks each push one Phase 1 combination so playtests and simulations can compare strategies.
 **Watch in 1.4/1.6:** Stonewall + Reinforce + Ramplate gives 13 damage *and* 13 shield for 3 energy, against 11 damage for 2 energy from Heavy Swing. Fortress may be too strong.
@@ -211,3 +211,23 @@ Total turns include the Fortress mirror, which still reaches the 100-turn cap in
 - These numbers are AI against AI. Human playtesting in 1.6 should confirm them.
 
 **Not decided:** whether 66% is close enough. The next step on the evidence is +1 card and +2 energy (47%), not 60 health. That changes the GDD's stated backup, so it is the user's call.
+
+## 2026-12-03: Fortress dev deck gets real damage (milestone 1.6)
+
+**Decision:** The Fortress (dev) deck swaps Counterpoint ×2 and Field Remedy for Heavy Swing ×2 and Quick Jab. Its list is now Stonewall ×3, Reinforce ×3, Ramplate ×3, Guard Up ×3, Heavy Swing ×2, Quick Jab ×1. No card or rule changed.
+**Reason:** Every Fortress mirror reached the 100-turn safety cap. Shield is cheaper than damage (Stonewall gives 7 shield for 1 energy, most damage is about 5 per energy), and Ramplate's damage equals the attacker's own shield, which roughly matches the shield the defender built on their turn. With only three weak damage cards, neither side could break through.
+
+Experiments (300 mirror games and 900 games against the other decks per row, card and deck data only):
+
+| Change | Mirror draws | Mirror length (total turns) | Fortress vs other decks |
+| --- | --- | --- | --- |
+| None | 100% | 100 (cap) | 32% |
+| **Counterpoint ×2 + Field Remedy → Heavy Swing ×2 + Quick Jab (applied)** | **0%** | **33** | **49%** |
+| Guard Up ×3 → Quick Jab ×3 | 1% | 40 | 43% |
+| Stonewall gives 5 shield, not 7 | 100% | 100 | 14% |
+| Ramplate costs 0 | 0% | 14 | 96% |
+| Ramplate has no cap | 100% | 100 | 34% |
+
+Full `npm run sim -- --games 400` afterwards: no draws in any pairing. Deck win rates against the other decks: Max 59%, Fortress 53%, Starter 49%, Poison 40%. The first player wins 66% of decided games. The Fortress mirror is still long, at about 33 turns in total.
+
+**Still open:** this fixes the dev deck, not the underlying risk. A human or Oliver (the shield rival, GDD §6) with enough shield and little damage could still stall. Phase 2 may need a rule that ends long matches, for example damage that grows after a set turn. Poison lost its easy Fortress matchup and is now the weakest dev deck.

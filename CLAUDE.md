@@ -13,7 +13,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 
 ## Current status
 
-- **Phase 1: Combat prototype.** The plan was approved on 2026-12-03. Milestones 1.1 to 1.5 are done: the game is playable in the browser (`npm run dev`). Milestone 1.6 (playtest and tune) is in progress. Second-player compensation is on and cuts first-player wins from 83% to 66% in simulations. Whether to go further, and the Fortress-mirror stalemate, are open (see "Open design questions").
+- **Phase 1: Combat prototype.** The plan was approved on 2026-12-03. Milestones 1.1 to 1.5 are done: the game is playable in the browser (`npm run dev`). Milestone 1.6 (playtest and tune) is in progress. Second-player compensation is on and cuts first-player wins from 83% to 66% in simulations. The Fortress dev deck now has real damage cards, which ended the mirror stalemate. Whether to push first-player balance further, and whether Phase 2 needs a rule against long matches, are open (see "Open design questions").
 - Update this section whenever a milestone or phase is finished.
 
 ### Phase 1 scope (approved 2026-12-03)
@@ -181,6 +181,6 @@ Keep each question here until it is resolved, then move it to `docs/DECISIONS.md
 
 - **First-player advantage (partly fixed 2026-12-03; needs a decision).** Second-player compensation (+1 card, +1 energy on their first turn) is on and brings the first player's simulated win rate from 83% to 66%. The GDD's backup, 60 starting health, helped far less (76% alone, 64% with the bonus) and drops Fortress to about 5% against other decks. On the evidence, the next step would be +1 card and +2 energy (47%), which differs from the GDD backup, so it is the user's call. Human playtesting should confirm the AI numbers. Full table in `docs/DECISIONS.md`.
 - **Hand size limit.** The GDD sets none. Revisit when draw-heavy cards arrive in Phase 2.
-- **Stalemates (reached 2026-12-03, needs a decision).** The GDD sets no turn limit, and the engine has a safety cap meant only for simulations. The Fortress (dev) mirror reaches it in 100% of simulated games: each side's shield absorbs the other's Ramplate every turn.
+- **Long matches and stalemates (dev deck fixed 2026-12-03; rule still open).** The GDD sets no turn limit, and the engine has a safety cap meant only for simulations. The Fortress (dev) mirror used to hit it in every game; giving the dev deck Heavy Swing ×2 and Quick Jab fixed that (no draws, about 33 turns in total). A shield-heavy deck with little damage, such as one Oliver or a player might build, could still stall, so Phase 2 may need a rule that ends long matches (for example damage that grows after a set turn). Details in `docs/DECISIONS.md`.
 - **Phase 2 loop risk.** Momentum plus Arcane Note costs no net energy and no net cards. Played cards go to the discard pile at once, so a mid-turn reshuffle can bring them back. Resonance is the only payoff with no cap. Test this before those cards ship.
 - **Phase 2, Iron Memory.** Decide whether a second copy stacks, and whether the shield is kept before or after the start-of-turn shield clear.
