@@ -436,3 +436,8 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 **Stalemates:** no rival matchup stalls, so Phase 2 needs no rule. A deck with almost no damage can stall against another such deck, and drags out a loss against the rivals. That becomes possible once players build their own decks (Phase 3), so the rule stays open until then.
 
 **New idea (user, open):** a minimum deck size instead of an exact one, so a bigger deck is less consistent. The engine currently requires exactly `RULES.deckSize` (15) cards in `validateDeck`. This mostly matters with the Phase 3 deckbuilder.
+
+## 2026-12-04: Phase 2 complete
+
+**Decision:** The user closed milestone 2.6 and Phase 2. All 24 GDD §5 cards are in the game, Powers work, and the four rivals (Max, Oliver, Luna, Violet) each have a deck, an AI profile, an introduction and a placeholder portrait. The cards keep their GDD values; the shield-versus-poison imbalance waits for new mechanics, and stalemates and a minimum deck size wait for the Phase 3 deckbuilder (see the 2.6 entry above).
+**Reason:** Phase 2's goal (GDD §9: the 24 cards, their interactions, four AI profiles, tests and simulations that look for loops and balance problems) is met. The simulations found no loops and no stalls among the real decks, and the balance problems are recorded with the options that were measured.

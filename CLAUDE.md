@@ -14,7 +14,8 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 ## Current status
 
 - **Phase 1: Combat prototype (complete 2026-12-03).** All milestones, 1.1 to 1.6, are done. The game is playable in the browser (`npm run dev`). The second player gets +1 card and +1 energy on their first turn, and the Fortress dev deck no longer stalls. In simulations the first player wins 66% of decided games, which the user accepted.
-- **Phase 2: Cards and rivals (in progress).** The plan was approved on 2026-12-03. Milestones 2.1 to 2.5 are done: all 24 GDD cards are playable, the battle screen shows Powers in play, the AI values Powers and has a search budget, and all four rivals (Max, Oliver, Luna, Violet) can be picked from the menu. Milestone 2.6 measurements are done and recorded (no card changes, by the user's choice). Phase 2 closes after the user's playtest.
+- **Phase 2: Cards and rivals (complete 2026-12-04).** All milestones, 2.1 to 2.6, are done: all 24 GDD cards are playable, the battle screen shows Powers in play, the AI values Powers and has a search budget, and all four rivals (Max, Oliver, Luna, Violet) can be picked from the menu. The sim reports health checks; the findings and the balance problems left for new mechanics are in `docs/DECISIONS.md`. No cards were nerfed (user's choice).
+- **Phase 3: Collection and deckbuilder (not started).** GDD §9: owned card quantities, the starter deck, a catalogue and deck validation. Next step: draft the Phase 3 plan for the user's approval. Settle the stalemate rule and the minimum deck size idea (see "Open design questions") as part of it.
 - Update this section whenever a milestone or phase is finished.
 
 ### Phase 1 scope (approved 2026-12-03)
@@ -57,7 +58,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 - [x] 2.3 (done 2026-12-03) Battle screen: Powers in play, energy above the base amount, trigger animations and log lines, card text fit.
 - [x] 2.4 (done 2026-12-03) AI: weights for energy, Powers and draw; a search budget; fairness and baseline tests still pass.
 - [x] 2.5 (done 2026-12-04) Rivals: Oliver, Luna and Violet decks and profiles, a rival picker with introductions and placeholder portraits, and a rival ladder in the sim (`--rivals`).
-- [ ] 2.6 Simulate, playtest and tune: play-cap hits, largest hand, difficulty order, first-player rate, stalls. Record findings in `docs/DECISIONS.md`. Simulation done 2026-12-04 (sim health checks added, findings recorded, no card changes); waiting on the user's playtest.
+- [x] 2.6 (done 2026-12-04) Simulate and tune: sim health checks (play-limit hits, largest hand, match length, first-player rate, stalls), stress decks, findings in `docs/DECISIONS.md`. No card changes (user's choice).
 
 ## Working rules
 
