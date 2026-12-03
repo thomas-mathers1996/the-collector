@@ -14,3 +14,6 @@ coverage/
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+
+# Visual references: third-party images for inspiration only, never game assets
+references/

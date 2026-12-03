@@ -7,12 +7,13 @@ Core instructions for working on this project. Read this at the start of every s
 The Collector is a cosy single-player 2D pixel-art game. The whole world is one bedroom. From their computer the player duels fictional rivals in a 1v1 deckbuilding card game, earns coins, opens booster packs and improves a 15-card deck. The MVP is complete when the player can beat the champion and keep playing.
 
 - **Primary design document:** `THE_COLLECTOR_MVP.md` (the GDD). It is the design baseline.
+- **Style guide:** `STYLE_GUIDE.md` (with `STYLE_GUIDE_palette.png`) sets the visual direction, palette, pixel scale, character design and UI references. Read it before any art or UI work. The reference images it cites are in `references/`. They are inspiration only, are git-ignored, and must never be used as game assets.
 - Anything the GDD marks as *suggested* or *proposed* (numbers, card effects, rewards, deck limits, unlocks) is a working default to tune, not a fixed requirement.
 - **The question to answer first:** is a duel against another card player enjoyable on its own, and does it make the player want to discover new combinations?
 
 ## Current status
 
-- **Phase 1: Combat prototype.** The plan was approved on 2026-12-03. Milestones 1.1 to 1.5 are done: the game is playable in the browser (`npm run dev`). Next step: milestone 1.6 (playtest and tune). The 1.4 simulations found a large first-player advantage and a Fortress-mirror stalemate (see "Open design questions"); tuning is planned for 1.6 unless the user decides otherwise.
+- **Phase 1: Combat prototype.** The plan was approved on 2026-12-03. Milestones 1.1 to 1.5 are done: the game is playable in the browser (`npm run dev`). Milestone 1.6 (playtest and tune) is in progress. Second-player compensation is on and cuts first-player wins from 83% to 66% in simulations. Whether to go further, and the Fortress-mirror stalemate, are open (see "Open design questions").
 - Update this section whenever a milestone or phase is finished.
 
 ### Phase 1 scope (approved 2026-12-03)
@@ -101,7 +102,7 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 - Code outside `src/engine` imports the engine through `src/engine/index.ts`.
 - Actions, events and effect operations are discriminated unions. Every `switch` over them must be exhaustive and end with `assertNever`.
 - The combat log and all animations come from engine events. The UI never works out game results itself.
-- All tuning constants (starting health, deck size, energy, cards drawn, per-turn play limit, copy limits) live in one `RULES` object.
+- All tuning constants (starting health, deck size, energy, cards drawn, the second player's first-turn bonus, per-turn play limit, copy limits) live in one `RULES` object.
 - All randomness uses the seeded RNG stored in the state, so a match can be replayed from its seed, decks and action list.
 
 ### Card effects
@@ -142,7 +143,7 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 | `npm run lint` | Run ESLint, including the architecture boundary rules |
 | `npm run build` | Make a production build in `dist/` |
 | `npm run preview` | Serve the production build |
-| `npm run sim` | Run headless AI-vs-AI matches and print summary statistics. Options: `-- --games N --seed S --decks id,id --noise on|off` |
+| `npm run sim` | Run headless AI-vs-AI matches and print summary statistics. Options: `-- --games N --seed S --decks id,id --noise on|off --rules key=value,...` (for example `--rules startingHealth=60`) |
 
 ## Testing guidelines
 
@@ -169,13 +170,16 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 - 2026-12-03: The UI and the AI read redacted `PlayerView`s, so neither can leak hidden cards.
 - 2026-12-03: TypeScript is pinned to 6.0.x, since `typescript-eslint` supports only up to 6.0 and its type-aware rules help enforce the engine contract.
 - 2026-12-03: Engine rule interpretations for GDD §4 (shield expiry, end-of-turn order, cards leave the hand before resolving, overkill not counted, turn-cap draw) are listed in `docs/DECISIONS.md`.
+- 2026-12-03: Visual references are organised in `references/` and summarised in `STYLE_GUIDE.md`. The folder is git-ignored because the images are third-party work (approved by the user).
 - 2026-12-03: Architecture boundaries use ESLint's built-in `no-restricted-imports` rather than a plugin, and a second tsconfig keeps DOM and Node types out of the pure layers.
+- 2026-12-03: The coin-and-pack loop stays the default. Field rules, character bonuses and an optional ante mode are recorded in GDD §10a as later ideas, not current scope. Rival hands stay hidden (approved by the user).
+- 2026-12-03: The second player draws 1 extra card and gains 1 extra energy on their first turn (GDD §4, chosen by the user). Starting health stays at 40, because 60 helped little in simulations and broke Fortress. The battle screen shows the turn order and the bonus before each match.
 
 ## Open design questions
 
 Keep each question here until it is resolved, then move it to `docs/DECISIONS.md`.
 
-- **First-player advantage (measured 2026-12-03, needs a decision).** With Max's AI on both sides, the first player wins about 83% of decided games (4,000-game runs, two seeds, with and without AI noise), and over 90% in the fast aggro pairings. Matches last about 3 turns per player outside Fortress pairings. Options are in `docs/DECISIONS.md`.
+- **First-player advantage (partly fixed 2026-12-03; needs a decision).** Second-player compensation (+1 card, +1 energy on their first turn) is on and brings the first player's simulated win rate from 83% to 66%. The GDD's backup, 60 starting health, helped far less (76% alone, 64% with the bonus) and drops Fortress to about 5% against other decks. On the evidence, the next step would be +1 card and +2 energy (47%), which differs from the GDD backup, so it is the user's call. Human playtesting should confirm the AI numbers. Full table in `docs/DECISIONS.md`.
 - **Hand size limit.** The GDD sets none. Revisit when draw-heavy cards arrive in Phase 2.
 - **Stalemates (reached 2026-12-03, needs a decision).** The GDD sets no turn limit, and the engine has a safety cap meant only for simulations. The Fortress (dev) mirror reaches it in 100% of simulated games: each side's shield absorbs the other's Ramplate every turn.
 - **Phase 2 loop risk.** Momentum plus Arcane Note costs no net energy and no net cards. Played cards go to the discard pile at once, so a mid-turn reshuffle can bring them back. Resonance is the only payoff with no cap. Test this before those cards ship.

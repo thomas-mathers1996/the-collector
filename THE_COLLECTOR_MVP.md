@@ -59,7 +59,8 @@ These are initial tuning parameters, not immutable design constraints.
 
 ### Proposed first-pass rules
 
-* Alternate turns. Randomly select the starting player. No real-time timer.
+* Alternate turns. Randomly select the starting player. No real-time timer. The player may go first or second; show the turn order before the match starts.
+* Second-player compensation (proposed, to test in Phase 1): on their first turn only, the second player draws one extra card and gains 1 extra energy. If simulations still show a large first-player advantage, the backup is raising starting health (for example to 60).
 * At the start of a turn, clear that player's remaining temporary shield, refill energy, resolve start-of-turn effects and draw five cards.
 * Play any number of affordable cards from the current hand, resolving each effect immediately. Reject illegal actions without changing state.
 * Attacks normally reduce opposing shield before health. Skills can generate shield or manipulate cards and resources. Powers create persistent effects for the current match.
@@ -188,6 +189,15 @@ Each phase should be playable or testable independently. Keep scope fixed until 
 Online multiplayer, network accounts, live opponents, additional rooms, movement during duels, creature boards, dynamic markets, trading, grading, card variants, expansions, tournaments, online rankings, character relationships, complex daily schedules, room redecorating, other collectible categories and monetisation.
 
 These may be considered later but should not shape the first implementation.
+
+## 10a. Proposed ideas for after the core loop
+
+Ideas from design discussions. They are not part of the current scope and need the user's approval before any build work. Add them only once the core duel and collecting loop are fun.
+
+* **Field rules for rivals (Phase 2 or later).** Each rival, or a match setting, has a rule that affects both sides, such as "no healing" or "poison cards cost 1 less". The rival's deck is built to exploit it, so the player adapts their deck. This rewards collecting widely.
+* **Character bonuses for rivals (Phase 2 or later).** Difficulty can come from boosts on the rival rather than their cards: more starting health, an extra card in the opening hand, or a once-per-match ability. Cards themselves keep the same rules for both sides.
+* **Optional ante mode (after the MVP).** Before a match the player may put up one of their cards against a card of similar value from the rival's deck. Win and take the rival's card; lose and give up yours. It is always optional; the coin-and-pack loop stays the default. Safety nets to consider: starter cards can't be anted, both antes are shown before the match with a chance to back out, and a lost card joins the rival's deck so it can be won back. Rival decks must stay valid when cards are taken.
+* **Rival hands stay hidden.** Telegraphing a rival's next plays was considered and rejected for now; GDD §4 stands, and only card effects may reveal private cards.
 
 ## 11. MVP acceptance criteria
 
