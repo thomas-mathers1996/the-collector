@@ -5,6 +5,7 @@ export const SCENE_KEYS = {
   menu: 'menu',
   battle: 'battle',
   binder: 'binder',
+  deckbuilder: 'deckbuilder',
 } as const;
 
 /**

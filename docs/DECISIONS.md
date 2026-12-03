@@ -476,3 +476,14 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 - The binder is reached from the menu (B) until the room arrives. Esc returns to the menu with its rival and deck choices kept.
 - The profile lives in `src/game/profileStore.ts`, in memory only until 3.5. In development, `profile.grantAll()` in the browser console gives three of every card, until the dev presets arrive in 3.5.
 **Reason:** GDD §3 (bookshelf or binder: browse the complete collection and inspect cards) and §5 (unowned cards visible but not usable).
+
+## 2026-12-04: Deckbuilder scene (milestone 3.4)
+
+**Decision:**
+- **Lists, not card grids.** The collection is one compact row per card (all 24 fit without scrolling): group stripe, cost, name, rarity letter and "in deck / owned". The deck is one row per distinct card, sorted by cost then name, with type and copies. Hovering any row shows the card at 2× in the middle, so the lists stay compact and the full card is still one glance away.
+- **Click to add, click to remove.** A refused add says why in the status line ("You don't own this card yet", "Every copy you own is already in the deck", the copy limit, a full deck), using the messages from `src/meta`.
+- **A working copy, saved on request.** Edits change a copy of the active deck; S saves it to the profile, R reverts to the last save. Esc with unsaved changes asks once ("press Esc again to leave without saving, or S to save") instead of silently discarding work.
+- **Unfinished decks can be saved** (decided in 3.1). The header says "ready" or "not ready", and the problems under the deck list say what stops a duel, so a half-built deck is never mistaken for a legal one.
+- **Energy curve** as one bar per cost (0, 1 and 2 today), with attack, skill and power counts and the average cost (GDD §5).
+- The menu's bottom row is now Start duel, Deck (D) and Binder (B). The menu's own player-deck choice does not use the active deck yet; that is milestone 3.5 ("My deck").
+**Reason:** GDD §5 "Deckbuilder": owned and deck quantities, cost, effects, rarity, deck size, energy curve, add and remove owned cards, inspect them, save one active deck, and reject illegal decks before a battle.
