@@ -14,7 +14,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 ## Current status
 
 - **Phase 1: Combat prototype (complete 2026-12-03).** All milestones, 1.1 to 1.6, are done. The game is playable in the browser (`npm run dev`). The second player gets +1 card and +1 energy on their first turn, and the Fortress dev deck no longer stalls. In simulations the first player wins 66% of decided games, which the user accepted.
-- **Phase 2: Cards and rivals (in progress).** The plan was approved on 2026-12-03. Milestones 2.1 and 2.2 are done: all 24 GDD cards are playable, with a Spellcasting dev deck. Next step: milestone 2.3 (battle screen). Known for 2.3: Flicker's rules text and the "Attack · spellcasting" type line do not fit on the card.
+- **Phase 2: Cards and rivals (in progress).** The plan was approved on 2026-12-03. Milestones 2.1 to 2.3 are done: all 24 GDD cards are playable, with a Spellcasting dev deck, and the battle screen shows Powers in play. Next step: milestone 2.4 (AI). The AI does not value Powers or energy yet, so Max never plays a Power.
 - Update this section whenever a milestone or phase is finished.
 
 ### Phase 1 scope (approved 2026-12-03)
@@ -54,7 +54,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 
 - [x] 2.1 (done 2026-12-03) Engine extensions: an energy operation, calculated amounts (multiply, add, round down, cap), Power triggers (after you play a card, optionally only Attacks or every Nth card), the Iron Memory shield rule, trigger events, tests.
 - [x] 2.2 (done 2026-12-03) The 12 cards, a test block for each, combo tests and a fuzz test over random legal decks from all 24 cards.
-- [ ] 2.3 Battle screen: Powers in play, energy above the base amount, trigger animations and log lines, card text fit.
+- [x] 2.3 (done 2026-12-03) Battle screen: Powers in play, energy above the base amount, trigger animations and log lines, card text fit.
 - [ ] 2.4 AI: weights for energy, Powers and draw; a search budget; fairness and baseline tests still pass.
 - [ ] 2.5 Rivals: Oliver, Luna and Violet decks and profiles, a rival picker, per-rival profiles in the sim.
 - [ ] 2.6 Simulate, playtest and tune: play-cap hits, largest hand, difficulty order, first-player rate, stalls. Record findings in `docs/DECISIONS.md`.
@@ -155,6 +155,8 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 - Debug aids: the match seed is shown on screen; `?seed=123&deck=starter&vs=max` in the URL starts that exact match (deck ids are in `src/content/decks.ts`); C copies the replay (seed, AI seed, deck ids and every action) to the clipboard; F toggles fast animations; Esc returns to the deck menu. In development, `window.battle` exposes the controller and scene.
 - Scenes: `BootScene` (placeholder textures) → `MenuScene` (pick both decks; Phase 1 only) → `BattleScene`. `BattleScene` implements `BattlePresenter`: it keeps a small display model per player, updated event by event, and when events stop `settle()` checks it against the view and warns in the console if they ever differ.
 - Create text with `addText` (`src/game/ui/text.ts`), never `scene.add.text`: it renders at double resolution with smooth filtering, because nearest-neighbour scaling drops thin strokes from text when the window is smaller than 1280×720.
+- Text that must fit a fixed space (card types and rules text, Power chip names) goes through `fitText`, which shrinks the font one pixel at a time down to a minimum.
+- Powers in play are shown by `PowersRow`: one row of chips per player, in the gap between that player's panel and the play zone. A played Power flies to its chip slot instead of the discard pile. A chip pulses on `power_triggered`, and hovering it shows the card's rules text. Energy above the normal amount shows as "+N" after the pips.
 
 ## Commands
 

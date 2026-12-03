@@ -67,10 +67,12 @@ export class PlayerPanel {
     if (m.poison > 0) parts.push(`Poison ${m.poison}`);
     this.statusText.setText(parts.join('    '));
     this.statusText.setColor(m.shield > 0 ? COLORS.shield : COLORS.text);
-    const pips = '●'.repeat(Math.min(m.energy, 10)) + '○'.repeat(Math.max(0, m.maxEnergy - m.energy));
+    // One pip per point of normal energy; anything above it (Momentum, the second-player bonus) shows as "+N".
+    const extra = Math.max(0, m.energy - m.maxEnergy);
+    const pips = '●'.repeat(Math.min(m.energy, m.maxEnergy)) + '○'.repeat(Math.max(0, m.maxEnergy - m.energy)) + (extra > 0 ? ` +${extra}` : '');
     this.energyText.setText(`Energy ${m.energy}\n${pips}`);
-    const powers = m.powersCount > 0 ? `\nPowers ${m.powersCount}` : '';
-    this.pilesText.setText(`Hand ${m.handCount}\nDraw ${m.drawCount}   Discard ${m.discardCount}${powers}`);
+    // Powers in play have their own row (PowersRow), so only the piles are listed here.
+    this.pilesText.setText(`Hand ${m.handCount}\nDraw ${m.drawCount}   Discard ${m.discardCount}`);
   }
 
   setActive(active: boolean): void {

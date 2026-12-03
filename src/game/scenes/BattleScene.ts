@@ -20,6 +20,7 @@ import { addText } from '../ui/text';
 import { CardView } from '../ui/CardView';
 import { CombatLog } from '../ui/CombatLog';
 import { PlayerPanel, type SideModel } from '../ui/PlayerPanel';
+import { PowersRow } from '../ui/PowersRow';
 import { tweenAsync, waitAsync } from '../ui/tween';
 import type { MenuSceneData } from './MenuScene';
 import { PLAYER_PORTRAIT, SCENE_KEYS, TEXTURE_KEYS } from './keys';
@@ -38,11 +39,13 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
   private names!: Record<PlayerId, string>;
   private models!: Record<PlayerId, SideModel>;
   private panels!: Record<PlayerId, PlayerPanel>;
+  private powerRows!: Record<PlayerId, PowersRow>;
   private log!: CombatLog;
   private endTurnButton!: Button;
   private statusText!: Phaser.GameObjects.Text;
   private hand: CardView[] = [];
-  private shownCard: { view: CardView; owner: PlayerId } | null = null;
+  /** The card in the play zone, and where it goes when the zone clears (discard pile, or the Powers row). */
+  private shownCard: { view: CardView; to: { x: number; y: number } } | null = null;
   private lastClicked: CardView | null = null;
   private canAct = false;
   private resultShown = false;
@@ -85,6 +88,11 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
     this.panels = {
       p2: new PlayerPanel(this, BATTLE_LAYOUT.rivalPanel, setup.rival.name, TEXTURE_KEYS.portrait(setup.rival.id), COLORS.rival),
       p1: new PlayerPanel(this, BATTLE_LAYOUT.playerPanel, 'You', TEXTURE_KEYS.portrait(PLAYER_PORTRAIT), COLORS.player),
+    };
+    const lookup = (cardId: string) => CARD_DEFINITIONS[cardId];
+    this.powerRows = {
+      p2: new PowersRow(this, BATTLE_LAYOUT.rivalPowers, 'down', lookup),
+      p1: new PowersRow(this, BATTLE_LAYOUT.playerPowers, 'up', lookup),
     };
     this.renderPanels();
 
@@ -161,10 +169,10 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         this.addLog(line, COLORS.gold);
         return this.pause(300);
 
-      // Milestone 2.3 adds a Powers row that lights up here; for now the log says which power fired.
       case 'power_triggered':
+        this.powerRows[event.player].pulse(event.card.instanceId, 400 * this.speed);
         this.addLog(line, COLORS.gold);
-        return this.pause(250);
+        return this.pause(400);
 
       case 'card_drawn': {
         const m = this.models[event.player];
@@ -189,11 +197,18 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         const definition = CARD_DEFINITIONS[event.card.cardId];
         m.energy = event.energy;
         m.handCount = Math.max(0, m.handCount - 1);
-        if (definition?.type === 'power') m.powersCount += 1;
+        const isPower = definition?.type === 'power';
+        if (isPower) m.powersCount += 1;
         else m.discardCount += 1;
         this.renderPanels();
         this.addLog(line);
-        return this.showPlayed(event.player, event.card);
+        if (!isPower) return this.showPlayed(event.player, event.card, this.panels[event.player].pilePoint);
+        // A Power stays in play: show it, then give it a chip in its owner's row, where the card flies later.
+        const row = this.powerRows[event.player];
+        const slot = row.nextSlot;
+        return this.showPlayed(event.player, event.card, slot).then(() => {
+          row.add(event.card, true);
+        });
       }
 
       case 'damage_dealt': {
@@ -268,6 +283,8 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
 
   settle(view: PlayerView, playable: ReadonlySet<number>, canAct: boolean): void {
     this.syncModels(view);
+    this.powerRows.p1.sync(view.self.powers);
+    this.powerRows.p2.sync(view.opponent.powers);
     this.syncHand(view.self.hand);
     this.canAct = canAct;
     for (const card of this.hand) card.setPlayable(!canAct || playable.has(card.instance.instanceId));
@@ -431,7 +448,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
     });
   }
 
-  private async showPlayed(owner: PlayerId, instance: CardInstance): Promise<void> {
+  private async showPlayed(owner: PlayerId, instance: CardInstance, to: { x: number; y: number }): Promise<void> {
     this.clearPlayZone();
     let card: CardView;
     const index = this.hand.findIndex((c) => c.instance.instanceId === instance.instanceId);
@@ -446,7 +463,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
       card = this.makeCard(instance, from.x, from.y).setScale(0.4);
     }
     card.setDepth(100);
-    this.shownCard = { view: card, owner };
+    this.shownCard = { view: card, to };
     const { x, y } = BATTLE_LAYOUT.playZone;
     await tweenAsync(this, { targets: card, x: x - CARD_WIDTH / 2, y: y - CARD_HEIGHT / 2, scale: 1, alpha: 1, duration: 260 * this.speed, ease: 'Cubic.easeOut' });
     await this.pause(250);
@@ -455,9 +472,8 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
   /** Sends the card in the play zone off to its owner's discard pile. */
   private clearPlayZone(): void {
     if (this.shownCard === null) return;
-    const { view, owner } = this.shownCard;
+    const { view, to } = this.shownCard;
     this.shownCard = null;
-    const to = this.panels[owner].pilePoint;
     this.tweens.add({ targets: view, x: to.x, y: to.y, scale: 0.2, alpha: 0, duration: 220 * this.speed, onComplete: () => { view.destroy(); } });
   }
 

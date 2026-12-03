@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import type { CardDefinition, CardInstance } from '../../engine';
 import { CARD_HEIGHT, CARD_WIDTH, COLORS, FONT_FAMILY } from '../layout';
-import { addText } from './text';
+import { addText, fitText } from './text';
 import { TEXTURE_KEYS } from '../scenes/keys';
 
 const TYPE_LABEL = { attack: 'Attack', skill: 'Skill', power: 'Power' } as const;
+const GROUP_LABEL = { neutral: 'Neutral', poison: 'Poison', fortress: 'Fortress', spellcasting: 'Spellcasting' } as const;
 
 /**
  * One card on screen: frame, cost, name, art (looked up by art key), type and
@@ -35,11 +36,12 @@ export class CardView extends Phaser.GameObjects.Container {
       fontStyle: 'bold',
       fixedWidth: CARD_WIDTH - 38,
     });
-    const type = addText(scene, 10, 102, `${TYPE_LABEL[definition.type]} · ${definition.group}`, {
+    const type = addText(scene, 10, 102, `${TYPE_LABEL[definition.type]} · ${GROUP_LABEL[definition.group]}`, {
       fontFamily: FONT_FAMILY,
       fontSize: '11px',
       color: COLORS.cardText,
     });
+    fitText(type, CARD_WIDTH - 20, 16, 9);
     const text = addText(scene, 10, 120, definition.text, {
       fontFamily: FONT_FAMILY,
       fontSize: '12px',
@@ -47,6 +49,8 @@ export class CardView extends Phaser.GameObjects.Container {
       wordWrap: { width: CARD_WIDTH - 20 },
       lineSpacing: 2,
     });
+    // Long rules text (Flicker, Echo Pulse) gets a smaller font so it stays on the card.
+    fitText(text, CARD_WIDTH - 20, CARD_HEIGHT - 120 - 6, 9);
 
     this.add([this.frame, art, cost, costText, name, type, text]);
     this.setSize(CARD_WIDTH, CARD_HEIGHT);

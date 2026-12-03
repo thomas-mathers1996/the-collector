@@ -295,3 +295,18 @@ Games against Spellcasting last 3.6–4.3 turns in total.
 
   Its strength comes from cheap card draw and net-positive energy feeding damage that scales with every card played.
 - **Not changed yet.** These are GDD card values, and the AI work in 2.4 may move the numbers. Tuning is planned for 2.6, with the user.
+
+## 2026-12-03: Battle screen for Powers and new cards (milestone 2.3)
+
+**Decision:**
+- **Powers row.** Each player has a row of Power chips in the gap between their panel and the play zone: the rival's row below the rival's panel, the player's above theirs. Six chips fit, two copies of each of the three Powers. A chip uses its card's group colour. A played Power flies to its slot instead of the discard pile. A chip pulses gold when its Power triggers, and hovering it shows the card's name and rules text. The rival's tooltip opens downwards and the player's upwards, so neither covers the hand. The "Powers N" line left the pile counts.
+- **Energy above normal** shows as "+N" after the normal pips, for example "●●● +1" on the second player's first turn or after Momentum.
+- **Card text fit.** `fitText` shrinks a text object's font one pixel at a time, down to 9px, until it fits. Cards use it for the type line and the rules text, Power chips for their names. Group names on cards are capitalised ("Attack · Spellcasting").
+- **Display model.** The rows are rebuilt from the view in `settle()`, like the hand. The per-player drift check still covers the Power count.
+
+**Reason:** The GDD (§3) asks the duel screen to show active effects. Chips keep Powers visible without taking space from the hand or the log, and the tooltip lets the player read an opponent's Power. Checked in the browser:
+- A played Resonance became a chip and fired on the third card for 5 + 3 damage, with its log line.
+- Both tooltips open in the right direction.
+- "+1" energy shows on the second player's first turn.
+- Flicker and Echo Pulse text fit on their cards.
+- No drift warnings or console errors.

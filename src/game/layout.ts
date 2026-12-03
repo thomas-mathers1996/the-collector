@@ -42,10 +42,16 @@ export const CARD_WIDTH = 140;
 export const CARD_HEIGHT = 196;
 export const PORTRAIT_SIZE = 80;
 
+/** A Power in play, shown as a chip in its owner's Powers row. Six fit (two copies of each of the three Powers). */
+export const POWER_CHIP = { width: 118, height: 24, gap: 6 } as const;
+
 /** Screen regions of the battle layout. */
 export const BATTLE_LAYOUT = {
   rivalPanel: { x: 24, y: 12, width: 896, height: 100 },
   playerPanel: { x: 24, y: 336, width: 896, height: 100 },
+  // Powers rows sit in the gap between each panel and the play zone.
+  rivalPowers: { x: 128, y: 118 },
+  playerPowers: { x: 128, y: 306 },
   playZone: { x: 472, y: 224 },
   hand: { left: 24, right: 920, top: 466, hoverLift: 22 },
   log: { x: 936, y: 12, width: 320, height: 540 },

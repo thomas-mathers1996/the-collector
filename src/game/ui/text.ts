@@ -19,3 +19,17 @@ export function addText(
   label.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
   return label;
 }
+
+/**
+ * Shrinks a text object's font, one pixel at a time, until it fits inside
+ * `maxWidth` × `maxHeight` or reaches `minSize`. Word-wrapped text keeps its
+ * wrap width, so only the height matters for it.
+ */
+export function fitText(label: Phaser.GameObjects.Text, maxWidth: number, maxHeight: number, minSize: number): Phaser.GameObjects.Text {
+  let size = Number.parseInt(String(label.style.fontSize), 10);
+  while ((label.width > maxWidth || label.height > maxHeight) && size > minSize) {
+    size -= 1;
+    label.setFontSize(size);
+  }
+  return label;
+}
