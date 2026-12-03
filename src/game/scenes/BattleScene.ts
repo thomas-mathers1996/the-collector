@@ -29,7 +29,7 @@ export class BattleScene extends Phaser.Scene {
 
     this.drawPanel(976, 24, 280, 672);
     this.label(992, 40, 'Combat log');
-    this.label(992, 72, 'Waiting for the engine (milestone 1.2).', COLORS.mutedText);
+    this.label(992, 72, 'Waiting for the engine (milestone 1.2).', COLORS.mutedText).setWordWrapWidth(248);
 
     this.drawHand();
 
@@ -57,7 +57,7 @@ export class BattleScene extends Phaser.Scene {
     for (let i = 0; i < cardCount; i++) {
       this.add.image(startX + i * (cardWidth + gap), 296, TEXTURE_KEYS.cardFront).setOrigin(0, 0);
     }
-    this.label(24, 168, 'Your hand');
+    this.label(startX, 264, 'Your hand');
   }
 
   private drawPanel(x: number, y: number, width: number, height: number): void {
