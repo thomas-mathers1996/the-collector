@@ -149,7 +149,7 @@ const CARD_TESTS: Record<CardId, () => void> = {
 
   arcane_note: () => {
     const after = playCard('arcane_note', { drawPile: ['spark', 'flicker', 'momentum'] });
-    expect(cardIds(after.players.p1.hand)).toEqual(['spark', 'flicker']);
+    expect(cardIds(after.players.p1.hand)).toEqual(['spark']);
     expect(after.players.p2.health).toBe(39);
   },
 
@@ -162,8 +162,11 @@ const CARD_TESTS: Record<CardId, () => void> = {
   },
 
   momentum: () => {
-    expect(playCard('momentum').players.p1.energy).toBe(4);
-    expect(playCard('momentum', { energy: 1 }).players.p1.energy).toBe(2);
+    // It pays for itself: no net energy, but one more card played this turn.
+    const after = playCard('momentum');
+    expect(after.players.p1.energy).toBe(3);
+    expect(after.players.p1.cardsPlayedThisTurn).toBe(1);
+    expect(playCard('momentum', { energy: 1 }).players.p1.energy).toBe(1);
   },
 
   echo_pulse: () => {
@@ -248,10 +251,10 @@ describe('cards', () => {
 
   it('combo (GDD §5): Spark, Momentum and Arcane Note power up Echo Pulse', () => {
     const state = playAll(['spark', 'momentum', 'arcane_note', 'echo_pulse'], { drawPile: ['brace', 'brace'] });
-    // Energy: 3, -0, -1 +2, -1, -2 = 1. Damage: 2 + 1 + 3 x 3 others = 12.
-    expect(state.players.p1.energy).toBe(1);
+    // Energy: 3, -0, -1 +1, -1, -2 = 0. Damage: 2 + 1 + 3 x 3 others = 12.
+    expect(state.players.p1.energy).toBe(0);
     expect(state.players.p2.health).toBe(28);
-    expect(cardIds(state.players.p1.hand)).toEqual(['brace', 'brace']);
+    expect(cardIds(state.players.p1.hand)).toEqual(['brace']);
   });
 
   it('combo: Flicker refunds energy late in a turn, and Resonance adds damage every third card', () => {

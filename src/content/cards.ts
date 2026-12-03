@@ -248,9 +248,10 @@ export const CARDS: readonly CardDefinition[] = [
     group: 'spellcasting',
     rarity: 'common',
     artKey: 'arcane_note',
-    text: 'Draw 2 cards. Deal 1 damage.',
+    text: 'Draw 1 card. Deal 1 damage.',
+    // Tuned from the GDD's "draw 2" (2026-12-03): see docs/DECISIONS.md.
     effects: [
-      { op: 'draw', amount: 2 },
+      { op: 'draw', amount: 1 },
       { op: 'damage', amount: 1 },
     ],
   },
@@ -277,8 +278,9 @@ export const CARDS: readonly CardDefinition[] = [
     group: 'spellcasting',
     rarity: 'uncommon',
     artKey: 'momentum',
-    text: 'Gain 2 energy.',
-    effects: [{ op: 'energy', amount: 2 }],
+    text: 'Gain 1 energy.',
+    // Tuned from the GDD's "gain 2" (2026-12-03): it now fuels play counts (Flicker, Echo Pulse, Resonance), not energy.
+    effects: [{ op: 'energy', amount: 1 }],
   },
   {
     id: 'echo_pulse',

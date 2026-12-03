@@ -200,6 +200,7 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 - 2026-12-03: Architecture boundaries use ESLint's built-in `no-restricted-imports` rather than a plugin, and a second tsconfig keeps DOM and Node types out of the pure layers.
 - 2026-12-03: The coin-and-pack loop stays the default. Field rules, character bonuses and an optional ante mode are recorded in GDD §10a as later ideas, not current scope. Rival hands stay hidden (approved by the user).
 - 2026-12-03: The second player draws 1 extra card and gains 1 extra energy on their first turn (GDD §4, chosen by the user). Starting health stays at 40, because 60 helped little in simulations and broke Fortress. The battle screen shows the turn order and the bonus before each match. The resulting 66% first-player win rate in simulations is accepted for now (user, closing 1.6).
+- 2026-12-03: Arcane Note draws 1 card (GDD: 2) and Momentum gives 1 energy (GDD: 2), because the Spellcasting dev deck won 90% and killed by turn 2 (user's choice after playtesting). This also rules out the Momentum + Arcane Note loop. The GDD table still shows the old values.
 
 ## Open design questions
 
@@ -207,5 +208,4 @@ Keep each question here until it is resolved, then move it to `docs/DECISIONS.md
 
 - **Hand size limit.** The GDD sets none. Revisit when draw-heavy cards arrive in Phase 2.
 - **Long matches and stalemates (dev deck fixed 2026-12-03; rule still open).** The GDD sets no turn limit, and the engine has a safety cap meant only for simulations. The Fortress (dev) mirror used to hit it in every game; giving the dev deck Heavy Swing ×2 and Quick Jab fixed that (no draws, about 33 turns in total). A shield-heavy deck with little damage, such as one Oliver or a player might build, could still stall, so Phase 2 may need a rule that ends long matches (for example damage that grows after a set turn). Details in `docs/DECISIONS.md`.
-- **Phase 2 loop risk (measured 2026-12-03, no loop so far).** Momentum plus Arcane Note costs no net energy and no net cards, and a mid-turn reshuffle can bring played cards back. With the Spellcasting dev deck and Max's AI, the 30-card play limit was never reached (at most 12 plays in a turn). Measure again after the AI work in 2.4 and in 2.6.
-- **Spellcasting is far too strong (found 2026-12-03, tune in 2.6 with the user).** With the GDD numbers, the Spellcasting dev deck wins 90% against the other decks and deals about 21 damage per turn. No single card tweak fixes it; the biggest levers are Arcane Note's draw and Momentum's net energy. Details in `docs/DECISIONS.md`.
+- **Dev deck balance (for 2.6).** After the Spellcasting fix, the Fortress dev deck is the strongest (72% against the other decks) and Poison the weakest (36%). Powers rarely pay back their 2 energy in 3-turn matches, so a higher AI Power weight does not raise win rates. Details in `docs/DECISIONS.md`.

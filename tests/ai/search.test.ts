@@ -151,11 +151,11 @@ describe('chooseAction: Powers and energy (Phase 2)', () => {
     expect(cardOf(late.state, late.action)).toBe('spark');
   });
 
-  it('uses Momentum when the extra energy pays for more damage', () => {
-    // With 2 energy, Heavy Swing alone deals 11. With Momentum, Heavy Swing and Quick Jab both fit: 16.
-    const { state, played } = playTurn({ hand: ['heavy_swing', 'quick_jab', 'momentum'], energy: 2 });
+  it('plays Momentum when one more card this turn makes Echo Pulse hit harder', () => {
+    // Spark then Echo Pulse: 2 + 3 = 5. Spark, Momentum, then Echo Pulse (two others): 2 + 6 = 8, for the same energy.
+    const { state, played } = playTurn({ hand: ['echo_pulse', 'momentum', 'spark'], energy: 3 });
     expect(played).toContain('momentum');
-    expect(state.players.p2.health).toBe(24);
+    expect(state.players.p2.health).toBe(32);
   });
 
   it('does not play Momentum when there is nothing to spend the energy on', () => {

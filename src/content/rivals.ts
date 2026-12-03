@@ -71,7 +71,7 @@ export const MAX_AI: AiProfile = {
   searchDepth: 6,
   samples: 2,
   randomness: 1.5,
-  maxNodes: 20_000,
+  maxNodes: 50_000,
 };
 
 export const MAX: RivalDefinition = {

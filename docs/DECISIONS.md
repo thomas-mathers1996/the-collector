@@ -332,3 +332,31 @@ Games against Spellcasting last 3.6–4.3 turns in total.
 Matches last about 3 turns per player, so 2 energy on a slow Power rarely pays back; Spore Engine especially. This is a card-balance question for 2.6, together with Spellcasting's strength.
 
 **Performance:** A simulated game takes 3.5 ms, the same as before 2.4. The first version was 40% slower because it worked out the match-length factor for every position searched, even with no Powers in play. It now does that work only when a Power is in play. Full `npm run sim -- --games 400`: Spellcasting 91%, Fortress 58%, Max 40%, Starter 32%, Poison 30% against the other decks. The first player won 63%. There were no draws, and no turn reached the play limit.
+
+## 2026-12-03: Spellcasting tuned: Arcane Note draws 1, Momentum gives 1 energy
+
+**Decision (chosen by the user after playtesting):** Arcane Note is now "Draw 1 card. Deal 1 damage." (GDD: draw 2). Momentum is now "Gain 1 energy." (GDD: gain 2). Momentum now pays for itself: it adds one to the play count for Flicker, Echo Pulse and Resonance, but gives no net energy. Max's search budget went from 20,000 to 50,000 positions per sample.
+**Reason:** The user was dying by turn 2 against the Spellcasting dev deck. The sim agreed: Spellcasting won 90% of games, 37% of its wins came by total turn 3, and the Starter deck won only 5% against it. Draw and net energy were its fuel. Results of each option, 150 games against each other deck:
+
+| Change | Spellcasting wins | Its wins by total turn 3 |
+| --- | --- | --- |
+| None | 90% | 37% |
+| **Arcane Note draws 1 + Momentum gives 1 (applied)** | **53%** | **4%** |
+| Arcane Note draws 1 + Echo Pulse 2 per card, at most 12 | 48% | 3% |
+| Momentum gives 1 + Echo Pulse 2 per card, at most 12 | 48% | 2% |
+| All three | 28% | 0% |
+| Momentum costs 0 and gives 1 + Echo Pulse 2 per card, at most 12 | 81% | 17% |
+
+This choice keeps Echo Pulse as the archetype's big finisher. It also removes the Momentum + Arcane Note loop risk by design, because neither card now gains net cards or net energy.
+
+**After the change** (`npm run sim -- --games 400`):
+- Win rates against the other decks: Fortress 72%, Spellcasting 54%, Max 49%, Starter 39%, Poison 36%.
+- Starter against Spellcasting: from 5% to 39%. Total match length from 3.7 to 5.0 turns.
+- Spellcasting deals 17 damage per turn on average (was 21), with a maximum of 38 (was 46). Its largest hand is 6.
+- No turn reached the play limit. No draws. The first player won 63%.
+
+**Budget:** With the new cards, a large test hand (8 cards, 4 energy) needed about 29,000 positions per sample. At 20,000, its first-action split cut Spark's line short, so the decision differed from an unlimited search. At 50,000 the decision matches, and it costs about 25 ms. In 23,700 decisions from real simulated games, the largest needed 9,000, so the budget still does not bind in normal play.
+
+**Still open for 2.6:** the Fortress dev deck, now the strongest at 72%, and Poison, the weakest at 36%.
+
+**GDD:** The GDD §5 table still lists the original values for these two cards. It is the user's document, so it was not changed.
