@@ -55,6 +55,8 @@ export interface StateSpec {
   turn?: number;
   seed?: number;
   rules?: Partial<Rules>;
+  /** Card definitions to use. Defaults to the engine test fixtures. */
+  cards?: readonly CardDefinition[];
   p1?: PlayerSpec;
   p2?: PlayerSpec;
 }
@@ -89,7 +91,7 @@ export function buildState(spec: StateSpec = {}): BattleState {
     seed,
     rng: seed,
     rules,
-    cards: CARD_MAP,
+    cards: spec.cards === undefined ? CARD_MAP : Object.fromEntries(spec.cards.map((c) => [c.id, c])),
     turn: spec.turn ?? 1,
     activePlayer: spec.active ?? 'p1',
     players: { p1: makePlayer('p1', spec.p1), p2: makePlayer('p2', spec.p2) },

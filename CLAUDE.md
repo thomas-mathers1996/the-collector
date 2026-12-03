@@ -12,7 +12,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 
 ## Current status
 
-- **Phase 1: Combat prototype.** The plan was approved on 2026-12-03. Milestones 1.1 and 1.2 are done. Next step: milestone 1.3.
+- **Phase 1: Combat prototype.** The plan was approved on 2026-12-03. Milestones 1.1 to 1.3 are done. Next step: milestone 1.4.
 - Update this section whenever a milestone or phase is finished.
 
 ### Phase 1 scope (approved 2026-12-03)
@@ -30,7 +30,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 
 - [x] 1.1 Scaffold (done 2026-12-03): check that Node.js 22 LTS is installed (`node -v`); rename `THE_COLLECTOR_MVP.md.crdownload` to `THE_COLLECTOR_MVP.md` if that hasn't been done; initialise a git repository with a `.gitignore`; with the user, create a private GitHub repository named `the-collector` and push the first commit to it; set up Vite + TypeScript + Phaser 4 + Vitest + ESLint boundary rules; add an empty battle scene and `docs/DECISIONS.md`.
 - [x] 1.2 Engine core (done 2026-12-03): state, RNG, setup, turn flow, draw and reshuffle, energy, damage and shield, healing, poison, lethal checks, legal actions, events, player views. Effects so far are fixed-amount operations with implied targets; 1.3 adds computed amounts and conditions.
-- [ ] 1.3 Effect interpreter, the 12 cards, decks, deck validation, per-card tests, invariant fuzz test.
+- [x] 1.3 (done 2026-12-03) Effect interpreter, the 12 cards, decks, deck validation, per-card tests, invariant fuzz test.
 - [ ] 1.4 AI for Max, AI fairness test, `npm run sim`.
 - [ ] 1.5 Battle scene: hand, play and end turn, status panels, combat log, event-driven animation, paced AI turns, results and rematch.
 - [ ] 1.6 Playtest and tune; record findings in `docs/DECISIONS.md`.
@@ -108,6 +108,8 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 
 - Cards are data in `src/content/cards.ts`. Each has a stable string id (such as `quick_jab`, never renamed once saves exist), a name, cost, type (Attack, Skill or Power), group, rarity, art key and a list of effect operations.
 - Effects are built from reusable typed operations (damage, shield, poison, draw, energy, heal and so on), amounts (a fixed number, or a value read from the state with an optional cap) and conditions. Powers register triggers, such as "after you play an attack" or "at turn start".
+- Operations so far: `damage` and `poison` (hit the opponent), `shield`, `heal` and `draw` (affect the owner), and `conditional` (`if` / `then` / optional `else`). An amount is a number or `{ stat, of: 'self' | 'opponent', cap? }`; a condition is `{ stat, of, atLeast }`. Each is read when its own operation resolves, so the order of operations on a card matters (Reinforce checks its bonus first).
+- `tests/content/cards.test.ts` has one test block per card and fails if a card in `CARDS` has none. Deck legality is `validateDeck` in the engine; `createBattle` does not check it, so callers must.
 - A new card that uses existing operations must not need any engine or UI change. A new operation type needs an engine change and its own tests.
 - Each card in a match gets a unique instance id so the UI can track it.
 

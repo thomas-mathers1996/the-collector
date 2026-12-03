@@ -15,19 +15,45 @@ export type CardType = 'attack' | 'skill' | 'power';
 export type CardGroup = 'neutral' | 'poison' | 'fortress' | 'spellcasting';
 export type Rarity = 'common' | 'uncommon' | 'rare';
 
+/** Whose value to read, from the point of view of the card's owner. */
+export type Side = 'self' | 'opponent';
+
 /**
- * Effect operations, resolved in order when a card is played.
- *
- * Milestone 1.2 has fixed amounts only. Milestone 1.3 adds amounts read from
- * the state, caps and conditions. Damage and poison hit the opponent; the
- * rest affect the card's owner.
+ * Values an amount or condition can read from the state. While a card
+ * resolves, `cardsPlayedThisTurn` already counts that card.
+ */
+export type Stat = 'health' | 'shield' | 'energy' | 'poison' | 'handCount' | 'cardsPlayedThisTurn';
+
+export interface StatRef {
+  stat: Stat;
+  of: Side;
+}
+
+/**
+ * How much an operation does: a fixed number, or a stat read at the moment
+ * the operation resolves, optionally capped. "Deal damage equal to your
+ * current shield, capped at 15" is `{ stat: 'shield', of: 'self', cap: 15 }`.
+ */
+export type Amount = number | (StatRef & { cap?: number });
+
+/** True when the stat, read at the moment it is checked, is at least `atLeast`. */
+export interface Condition extends StatRef {
+  atLeast: number;
+}
+
+/**
+ * Effect operations, resolved in order when a card is played. Each amount and
+ * condition is read when its own operation resolves, so earlier operations on
+ * the same card can change it. Damage and poison hit the opponent; the rest
+ * affect the card's owner.
  */
 export type EffectOp =
-  | { op: 'damage'; amount: number }
-  | { op: 'shield'; amount: number }
-  | { op: 'heal'; amount: number }
-  | { op: 'poison'; amount: number }
-  | { op: 'draw'; amount: number };
+  | { op: 'damage'; amount: Amount }
+  | { op: 'shield'; amount: Amount }
+  | { op: 'heal'; amount: Amount }
+  | { op: 'poison'; amount: Amount }
+  | { op: 'draw'; amount: Amount }
+  | { op: 'conditional'; if: Condition; then: EffectOp[]; else?: EffectOp[] };
 
 export interface CardDefinition {
   id: CardId;

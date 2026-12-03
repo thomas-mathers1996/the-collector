@@ -88,3 +88,40 @@ Where GDD §4 leaves room for interpretation, the engine does the following. Eac
 
 **Decision:** In milestone 1.2, an effect operation is one of `damage`, `shield`, `heal`, `poison` or `draw`, with a fixed amount. Damage and poison target the opponent; the others affect the owner. Milestone 1.3 adds amounts read from the state, caps and conditions.
 **Reason:** These are enough to test every core rule. The 12-card slice needs computed amounts (Ramplate, Catalytic Burst) and a condition (Reinforce), which belong with the effect interpreter.
+
+## 2026-12-03: Effect amounts and conditions (milestone 1.3)
+
+**Decision:**
+- An amount is a fixed number or a stat read from the state (`health`, `shield`, `energy`, `poison`, `handCount` or `cardsPlayedThisTurn`, of `self` or `opponent`) with an optional cap.
+- A condition is a stat that must be at least a given value.
+- `conditional` runs `then` or `else`.
+- Each amount and condition is read when its own operation resolves.
+- `cardsPlayedThisTurn` already counts the card being resolved.
+
+**Reason:** This covers the 12-card slice with no special cases and is close to what Phase 2 needs (Flicker's "third or later card"). Cultivate's "+50% poison" and Echo Pulse's "3 per other card" will need a multiplier, which can be added to amounts when those cards arrive.
+
+## 2026-12-03: Card readings in the Phase 1 slice
+
+- **Reinforce** checks for existing shield *before* gaining its own 3, so it gives 3, or 6 if you already had shield. Two in a row give 3 + 6 = 9.
+- **Catalytic Burst** reads the opponent's poison without removing it. It is attack damage, so shield absorbs it.
+- **Ramplate** reads your shield without spending it.
+- **Venom Needle's** poison applies even when shield absorbs all of its damage.
+
+## 2026-12-03: Phase 1 decks
+
+**Decision:** Four 15-card decks in `src/content/decks.ts`:
+
+| Deck | Cards |
+| --- | --- |
+| Starter (GDD §5) | Quick Jab ×3, Guard Up ×3, Venom Needle ×3, Heavy Swing ×2, Deep Breath ×2, Counterpoint ×2 |
+| Max | Quick Jab ×3, Heavy Swing ×3, Counterpoint ×3, Venom Needle ×3, Guard Up ×2, Field Remedy ×1 |
+| Poison (dev) | Venom Needle ×3, Bitter Brew ×3, Catalytic Burst ×3, Guard Up ×2, Deep Breath ×2, Quick Jab ×2 |
+| Fortress (dev) | Stonewall ×3, Reinforce ×3, Ramplate ×3, Guard Up ×3, Counterpoint ×2, Field Remedy ×1 |
+
+**Reason:** Max follows GDD §6 (cheap, direct attacks). The dev decks each push one Phase 1 combination so playtests and simulations can compare strategies.
+**Watch in 1.4/1.6:** Stonewall + Reinforce + Ramplate gives 13 damage *and* 13 shield for 3 energy, against 11 damage for 2 energy from Heavy Swing. Fortress may be too strong.
+
+## 2026-12-03: Deck validation lives in the engine
+
+**Decision:** `validateDeck(deck, catalog, rules)` returns every problem (wrong size, unknown card, too many copies: 3 per card, 2 per power). `createBattle` does not call it, so small test decks stay possible. The code that starts a real match must validate first.
+**Reason:** The deck rules are game rules and use `RULES`. The deckbuilder (Phase 3) and the match setup will share the same check.
