@@ -3,7 +3,7 @@ import { CARD_BY_ID, CARDS } from '../../content/cards';
 import { DECKS, type DeckDefinition } from '../../content/decks';
 import { MAX, RIVALS, type RivalDefinition } from '../../content/rivals';
 import { activeDeckProblems, describePlayerDeckProblem, distinctOwned, PRESET_RANDOM_CARDS, type CollectionPreset } from '../../meta';
-import { findDeck, findPlayerDeck, MY_DECK_ID, myDeck, randomSeed, type MatchSetup } from '../battle/matchSetup';
+import { findDeck, findPlayerDeck, MY_DECK_ID, myDeck, newMatch, randomSeed, type MatchSetup } from '../battle/matchSetup';
 import { COLORS, FONT_FAMILY, GAME_WIDTH, PORTRAIT_SIZE } from '../layout';
 import { applyPreset, getProfile, lastLoad } from '../profileStore';
 import { Button } from '../ui/Button';
@@ -294,7 +294,7 @@ export class MenuScene extends Phaser.Scene {
         return;
       }
     }
-    const setup: MatchSetup = { seed: randomSeed(), playerDeck: this.playerDeck, rival: this.rival, rivalDeck: this.rivalDeck };
+    const setup: MatchSetup = newMatch({ playerDeck: this.playerDeck, rival: this.rival, rivalDeck: this.rivalDeck });
     this.scene.start(SCENE_KEYS.battle, setup);
   }
 }

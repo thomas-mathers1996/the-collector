@@ -640,3 +640,12 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 - **Boosters:** slots in a fixed order (three commons, one uncommon, then the rare-or-uncommon slot), each card of a rarity equally likely. The rare roll comes first from the profile's RNG, then the five draws, so the same save always opens the same cards.
 - **"New" cards:** the first copy in a booster of a card the player did not own before.
 **Tests:** every reward and refusal, double claims, the ladder from Max to Violet, buying with too few coins, opening with no booster, pack contents over 200 seeds, odds over 20,000 boosters (rare slot about 20%, each common within 5% of its share), and a 50-seed fuzz test that checks coins, boosters and copies always add up and survive a save.
+
+## 2026-12-04: Milestone 4.3: battle rewards
+
+**Decision:** Every duel is either real or practice (`MatchSetup.mode`). A real match is My deck against the rival's own deck, on a fresh random seed, against an unlocked rival; the battle scene opens it with `beginMatch` when it starts and pays it with `settleMatch` once when the duel ends. Everything else is practice and says why on the results panel: not My deck, the rival not using their own deck, a chosen seed (a `?seed=` URL or the same-seed rematch), or a locked rival.
+- **Rematch (R)** uses a fresh seed and works the mode out again, so rematching a real match is real; **same seed (S)** is always practice.
+- **Leaving early** (Esc or a reload) abandons the open match: no coins and no loss.
+- **Results panel:** the coins earned and why (win or loss, first-win bonus), the new total, an unlocked rival, a "Champion!" title and line the first time Violet is beaten, and a hint when a booster is affordable. A solid panel now sits behind the results so the lines stay readable over the board.
+**Checked in the browser:** from a new profile, losses paid 10 each and were recorded once; a win paid 75 (50 + 25 first-win bonus) and unlocked Oliver; a reload during a real match recorded nothing; a `?seed=` match with My deck paid nothing and said "the seed was chosen".
+**Reason:** Phase 4 plan defaults ("only real matches pay", "leaving mid-match earns nothing and records no loss"). Practice on a chosen seed pays nothing, so a known winning seed cannot be farmed.

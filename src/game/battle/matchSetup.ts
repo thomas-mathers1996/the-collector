@@ -1,7 +1,24 @@
 import type { Action } from '../../engine';
 import { DECKS, MAX_DECK, STARTER_DECK, type DeckDefinition } from '../../content/decks';
 import { MAX, RIVALS, type RivalDefinition } from '../../content/rivals';
+import { isRivalUnlocked, type Profile } from '../../meta';
 import { getProfile } from '../profileStore';
+
+/** Why a duel pays nothing (Phase 4 plan: only real matches pay). */
+export type PracticeReason = 'player_deck' | 'rival_deck' | 'seed' | 'locked';
+
+/**
+ * A real match pays coins, counts in the rival's record and can unlock the
+ * next rival. Everything else is practice.
+ */
+export type MatchMode = { kind: 'real' } | { kind: 'practice'; reason: PracticeReason };
+
+export const PRACTICE_REASON_TEXT: Record<PracticeReason, string> = {
+  player_deck: 'you are not using My deck',
+  rival_deck: 'the rival is not using their own deck',
+  seed: 'the seed was chosen',
+  locked: 'this rival is still locked',
+};
 
 /** Everything needed to start (or restart) a duel. The human is always p1. */
 export interface MatchSetup {
@@ -9,6 +26,30 @@ export interface MatchSetup {
   playerDeck: DeckDefinition;
   rival: RivalDefinition;
   rivalDeck: DeckDefinition;
+  mode: MatchMode;
+}
+
+/**
+ * Only My deck against the rival's own deck, on a fresh random seed, against
+ * an unlocked rival, is a real match. A chosen seed (the same-seed rematch or
+ * a `?seed=` URL) is practice, so a known winning seed cannot be farmed.
+ */
+export function matchMode(
+  setup: Pick<MatchSetup, 'playerDeck' | 'rival' | 'rivalDeck'>,
+  freshSeed: boolean,
+  profile: Profile = getProfile(),
+): MatchMode {
+  const practice = (reason: PracticeReason): MatchMode => ({ kind: 'practice', reason });
+  if (setup.playerDeck.id !== MY_DECK_ID) return practice('player_deck');
+  if (setup.rivalDeck.id !== setup.rival.deck.id) return practice('rival_deck');
+  if (!freshSeed) return practice('seed');
+  if (!isRivalUnlocked(profile, setup.rival.id)) return practice('locked');
+  return { kind: 'real' };
+}
+
+/** A new duel on a fresh random seed. */
+export function newMatch(base: Pick<MatchSetup, 'playerDeck' | 'rival' | 'rivalDeck'>): MatchSetup {
+  return { ...base, seed: randomSeed(), mode: matchMode(base, true) };
 }
 
 /** Copied to the clipboard with C. With the same code, it replays the match exactly. */
@@ -49,15 +90,15 @@ export function findPlayerDeck(id: string | null, fallback: DeckDefinition): Dec
   return id === MY_DECK_ID ? myDeck() : findDeck(id, fallback);
 }
 
-export function defaultSetup(seed = randomSeed()): MatchSetup {
-  return { seed, playerDeck: myDeck(), rival: MAX, rivalDeck: MAX_DECK };
+export function defaultSetup(): MatchSetup {
+  return newMatch({ playerDeck: myDeck(), rival: MAX, rivalDeck: MAX_DECK });
 }
 
 /**
  * Debug aid: `?seed=123&deck=starter&vs=max&rival=max` starts that exact
  * match straight away (`deck=my_deck` uses the saved deck; the default is
- * the starter deck, so a URL always means the same match). Returns null
- * when there is no seed in the URL.
+ * the starter deck, so a URL always means the same match). It is always
+ * practice. Returns null when there is no seed in the URL.
  */
 export function setupFromUrl(search: string): MatchSetup | null {
   const params = new URLSearchParams(search);
@@ -71,5 +112,6 @@ export function setupFromUrl(search: string): MatchSetup | null {
     playerDeck: findPlayerDeck(params.get('deck'), STARTER_DECK),
     rival,
     rivalDeck: findDeck(params.get('vs'), rival.deck),
+    mode: { kind: 'practice', reason: 'seed' },
   };
 }

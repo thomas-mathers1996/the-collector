@@ -11,9 +11,12 @@ import {
   type ViewEvent,
 } from '../../engine';
 import { CARDS } from '../../content/cards';
+import { RIVALS } from '../../content/rivals';
 import { BattleController, HUMAN, type BattlePresenter } from '../battle/BattleController';
 import { describeEvent } from '../battle/describeEvent';
-import { randomSeed, type MatchSetup } from '../battle/matchSetup';
+import { matchMode, PRACTICE_REASON_TEXT, randomSeed, type MatchSetup } from '../battle/matchSetup';
+import { beginMatch, ECONOMY, settleMatch, type MatchOutcome, type MatchReward } from '../../meta';
+import { getProfile, setProfile } from '../profileStore';
 import { BATTLE_LAYOUT, CARD_HEIGHT, CARD_WIDTH, COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH } from '../layout';
 import { Button } from '../ui/Button';
 import { addText } from '../ui/text';
@@ -35,6 +38,8 @@ const FAST_SPEED = 0.3;
  */
 export class BattleScene extends Phaser.Scene implements BattlePresenter {
   private setup!: MatchSetup;
+  /** The open real match (Phase 4), or null for practice. Settled once when the duel ends. */
+  private matchId: number | null = null;
   private controller!: BattleController;
   private names!: Record<PlayerId, string>;
   private models!: Record<PlayerId, SideModel>;
@@ -66,12 +71,21 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
     this.canAct = false;
     this.resultShown = false;
     this.turn = 0;
+    this.matchId = null;
   }
 
   create(): void {
     this.cameras.main.setBackgroundColor(COLORS.background);
     const { setup } = this;
     this.names = { p1: 'You', p2: setup.rival.name };
+    if (setup.mode.kind === 'real') {
+      // Leaving before the end (Esc or a reload) abandons the match: it earns nothing and records no loss.
+      const begun = beginMatch(getProfile(), setup.rival.id);
+      if (begun.ok) {
+        setProfile(begun.profile);
+        this.matchId = begun.matchId;
+      }
+    }
     const startModel = (deckSize: number): SideModel => ({
       health: RULES.startingHealth,
       maxHealth: RULES.startingHealth,
@@ -106,7 +120,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
     addText(this, 
       info.x,
       info.y + 24,
-      `Seed ${setup.seed}\nYou: ${setup.playerDeck.name}  vs  ${setup.rival.name}: ${setup.rivalDeck.name}\nC copy replay · F fast · Esc menu`,
+      `${this.modeLine()} · Seed ${setup.seed}\nYou: ${setup.playerDeck.name}  vs  ${setup.rival.name}: ${setup.rivalDeck.name}\nC copy replay · F fast · Esc menu`,
       { fontFamily: FONT_FAMILY, fontSize: '12px', color: COLORS.mutedText, lineSpacing: 3 },
     );
     addText(this, BATTLE_LAYOUT.hand.left, GAME_HEIGHT - 6, 'Click a card (or press 1-9) to play it. Space ends your turn.', {
@@ -310,8 +324,8 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
   private onKey(event: KeyboardEvent): void {
     const key = event.key.toLowerCase();
     if (this.resultShown) {
-      if (key === 'r' || key === 'enter' || key === ' ') this.rematch(randomSeed());
-      else if (key === 's') this.rematch(this.setup.seed);
+      if (key === 'r' || key === 'enter' || key === ' ') this.rematch(randomSeed(), true);
+      else if (key === 's') this.rematch(this.setup.seed, false);
       else if (key === 'm' || key === 'escape') this.toMenu();
       return;
     }
@@ -350,8 +364,49 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
     );
   }
 
-  private rematch(seed: number): void {
-    this.scene.restart({ ...this.setup, seed });
+  /** A fresh seed can be a real match again; the same seed is always practice. */
+  private rematch(seed: number, freshSeed: boolean): void {
+    const next: MatchSetup = { ...this.setup, seed, mode: matchMode(this.setup, freshSeed) };
+    this.scene.restart(next);
+  }
+
+  private modeLine(): string {
+    const { mode } = this.setup;
+    if (mode.kind === 'practice') return 'Practice: no rewards';
+    return this.matchId === null ? 'Practice: no rewards' : 'Real match: coins and unlocks';
+  }
+
+  /** Pays a finished real match once (GDD §7) and returns what it paid, or null for practice. */
+  private payReward(result: BattleResult): MatchReward | null {
+    if (this.matchId === null) return null;
+    const outcome: MatchOutcome = result.kind === 'draw' ? 'draw' : result.winner === HUMAN ? 'win' : 'loss';
+    const settled = settleMatch(getProfile(), this.matchId, outcome);
+    this.matchId = null;
+    if (!settled.ok) return null;
+    setProfile(settled.profile);
+    return settled.reward;
+  }
+
+  /** The reward lines for the results screen. */
+  private rewardLines(reward: MatchReward | null): { text: string; color: string }[] {
+    const { mode } = this.setup;
+    if (reward === null) {
+      const why = mode.kind === 'practice' ? PRACTICE_REASON_TEXT[mode.reason] : 'the match could not be recorded';
+      return [{ text: `Practice match: no coins or unlocks (${why}).`, color: COLORS.mutedText }];
+    }
+    const lines: { text: string; color: string }[] = [];
+    const parts = [`${reward.baseCoins} for the ${reward.outcome === 'win' ? 'win' : reward.outcome === 'loss' ? 'loss' : 'draw'}`];
+    if (reward.firstWinBonus > 0) parts.push(`${reward.firstWinBonus} first-win bonus`);
+    lines.push({ text: `+${reward.coins} coins (${parts.join(', ')}). You have ${getProfile().coins}.`, color: COLORS.gold });
+    if (reward.championDefeated) {
+      lines.push({ text: `You beat ${this.setup.rival.name}, the champion! Keep collecting and playing.`, color: COLORS.heal });
+    }
+    if (reward.unlocked !== null) {
+      const name = RIVALS.find((r) => r.id === reward.unlocked)?.name ?? reward.unlocked;
+      lines.push({ text: `${name} is now unlocked.`, color: COLORS.heal });
+    }
+    if (getProfile().coins >= ECONOMY.packPrice) lines.push({ text: `Enough coins for a booster (${ECONOMY.packPrice}).`, color: COLORS.mutedText });
+    return lines;
   }
 
   private toMenu(): void {
@@ -533,7 +588,8 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
   private showResult(result: BattleResult): void {
     this.resultShown = true;
     this.lock();
-    const title = result.kind === 'draw' ? 'Draw' : result.winner === HUMAN ? 'Victory!' : 'Defeat';
+    const reward = this.payReward(result);
+    const title = reward?.championDefeated === true ? 'Champion!' : result.kind === 'draw' ? 'Draw' : result.winner === HUMAN ? 'Victory!' : 'Defeat';
     const detail =
       result.kind === 'draw'
         ? 'Nobody won this one.'
@@ -542,6 +598,8 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
           : `${this.setup.rival.name} wins this round.`;
     const depth = 300;
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.overlay, 0.75).setOrigin(0, 0).setDepth(depth).setInteractive();
+    // A solid panel keeps the result and reward lines readable over the board.
+    this.add.rectangle(GAME_WIDTH / 2, 345, 840, 400, COLORS.background, 0.97).setStrokeStyle(2, COLORS.panel).setDepth(depth);
     addText(this, GAME_WIDTH / 2, 200, title, { fontFamily: FONT_FAMILY, fontSize: '56px', color: COLORS.gold, fontStyle: 'bold' })
       .setOrigin(0.5, 0.5)
       .setDepth(depth + 1);
@@ -554,13 +612,21 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
       })
       .setOrigin(0.5, 0)
       .setDepth(depth + 1);
-    const y = 360;
+    this.rewardLines(reward).forEach((line, i) => {
+      addText(this, GAME_WIDTH / 2, 328 + i * 26, line.text, { fontFamily: FONT_FAMILY, fontSize: '17px', color: line.color, align: 'center' })
+        .setOrigin(0.5, 0)
+        .setDepth(depth + 1);
+    });
+    const y = 450;
     new Button(this, { x: GAME_WIDTH / 2 - 330, y, width: 200, height: 56 }, 'Rematch (R)', () => {
-      this.rematch(randomSeed());
+      this.rematch(randomSeed(), true);
     }).setDepth(depth + 2);
     new Button(this, { x: GAME_WIDTH / 2 - 100, y, width: 200, height: 56 }, 'Same seed (S)', () => {
-      this.rematch(this.setup.seed);
+      this.rematch(this.setup.seed, false);
     }).setDepth(depth + 2);
+    addText(this, GAME_WIDTH / 2, y + 64, 'A same-seed rematch is practice: no rewards.', { fontFamily: FONT_FAMILY, fontSize: '12px', color: COLORS.mutedText })
+      .setOrigin(0.5, 0)
+      .setDepth(depth + 1);
     new Button(this, { x: GAME_WIDTH / 2 + 130, y, width: 200, height: 56 }, 'Decks (M)', () => {
       this.toMenu();
     }).setDepth(depth + 2);
