@@ -36,7 +36,8 @@ export const GROUP_COLORS: Record<CardGroup, { face: number; art: number; accent
   spellcasting: { face: 0xdcc8e8, art: 0x9a7ab8, accent: 0x5e4680 },
 };
 
-export const FONT_FAMILY = 'monospace';
+/** The pixel font (see src/game/fonts). `addText` sets the family and a crisp size itself. */
+export const FONT_FAMILY = 'PixelOperator, monospace';
 
 export const CARD_WIDTH = 140;
 export const CARD_HEIGHT = 196;

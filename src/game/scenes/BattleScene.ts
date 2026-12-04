@@ -630,16 +630,16 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         .setDepth(depth + 1);
     });
     const y = 450;
-    new Button(this, { x: GAME_WIDTH / 2 - 330, y, width: 200, height: 56 }, 'Rematch (R)', () => {
+    new Button(this, { x: GAME_WIDTH / 2 - 395, y, width: 250, height: 56 }, 'Rematch (R)', () => {
       this.rematch(randomSeed(), true);
     }).setDepth(depth + 2);
-    new Button(this, { x: GAME_WIDTH / 2 - 100, y, width: 200, height: 56 }, 'Same seed (S)', () => {
+    new Button(this, { x: GAME_WIDTH / 2 - 125, y, width: 250, height: 56 }, 'Same seed (S)', () => {
       this.rematch(this.setup.seed, false);
     }).setDepth(depth + 2);
     addText(this, GAME_WIDTH / 2, y + 64, 'A same-seed rematch is practice: no rewards.', { fontFamily: FONT_FAMILY, fontSize: '12px', color: COLORS.mutedText })
       .setOrigin(0.5, 0)
       .setDepth(depth + 1);
-    new Button(this, { x: GAME_WIDTH / 2 + 130, y, width: 200, height: 56 }, this.setup.fromRoom === true ? 'Back to room (M)' : 'Decks (M)', () => {
+    new Button(this, { x: GAME_WIDTH / 2 + 145, y, width: 250, height: 56 }, this.setup.fromRoom === true ? 'Back to room (M)' : 'Decks (M)', () => {
       this.leave();
     }).setDepth(depth + 2);
   }

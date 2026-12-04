@@ -53,7 +53,8 @@ export class DeskScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(COLORS.background);
     this.drawSurface();
     addText(this, BOOSTER_TILE.x, 36, 'Your desk', { fontFamily: FONT_FAMILY, fontSize: '28px', color: COLORS.gold, fontStyle: 'bold' }).setStroke('#412b1c', 4);
-    this.header = addText(this, DECK_TILE.x + DECK_TILE.width, 44, '', { fontFamily: FONT_FAMILY, fontSize: '16px', color: COLORS.text, fontStyle: 'bold' })
+    // Text straight on the wood uses the chunky face with an outline; the thin body face would blur under it.
+    this.header = addText(this, DECK_TILE.x + DECK_TILE.width, 40, '', { fontFamily: FONT_FAMILY, fontSize: '18px', color: COLORS.text, fontStyle: 'bold' })
       .setOrigin(1, 0)
       .setStroke('#412b1c', 4);
 
@@ -100,11 +101,14 @@ export class DeskScene extends Phaser.Scene {
         this.finishReveal(cards);
       },
     });
-    addText(this, BOOSTER_TILE.x, SURFACE.y + SURFACE.height - 34, 'O: open a booster   Space: turn over the next card   A: reveal all   D: edit my deck   Esc: back to the room', {
+    // The key help sits on a dark strip, since small text needs a plain background (STYLE_GUIDE.md §6.6).
+    const helpY = SURFACE.y + SURFACE.height - 38;
+    this.add.rectangle(BOOSTER_TILE.x, helpY, DECK_TILE.x + DECK_TILE.width - BOOSTER_TILE.x, 26, COLORS.panel, 0.9).setOrigin(0, 0).setStrokeStyle(2, ROOM_PALETTE.ink);
+    addText(this, BOOSTER_TILE.x + 12, helpY + 13, 'O: open a booster   Space: turn over the next card   A: reveal all   D: edit my deck   Esc: back to the room', {
       fontFamily: FONT_FAMILY,
       fontSize: '13px',
       color: COLORS.text,
-    }).setStroke('#412b1c', 3);
+    }).setOrigin(0, 0.5);
 
     this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
       this.onKey(event);
@@ -196,7 +200,7 @@ export class DeskScene extends Phaser.Scene {
     }
     this.pileText.setText(packs === 0 ? 'No boosters waiting' : packs === 1 ? '1 booster to open' : `${packs} boosters to open`);
     const revealing = this.reveal.revealing;
-    this.openButton.setText(revealing ? 'Turn over (Space)' : 'Open a booster (O)').setEnabled(revealing || packs > 0);
+    this.openButton.setText(revealing ? 'Turn over (Space)' : 'Open booster (O)').setEnabled(revealing || packs > 0);
     this.revealAllButton.setEnabled(revealing);
 
     const problems = activeDeckProblems(profile).map((p) => describePlayerDeckProblem(p, CARDS));

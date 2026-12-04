@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
 import { COLORS, FONT_FAMILY } from '../layout';
-import { addText } from './text';
+import { addText, fitText, setTextSize } from './text';
+
+const BUTTON_MIN_TEXT = 12;
 
 /** A plain clickable button. The position is its top-left corner. */
 export class Button {
@@ -9,6 +11,8 @@ export class Button {
   private enabled = true;
   private selected = false;
   private hovered = false;
+  private readonly fontSize: number;
+  private readonly area: { width: number; height: number };
 
   constructor(
     scene: Phaser.Scene,
@@ -20,6 +24,9 @@ export class Button {
     this.box = scene.add.rectangle(area.x, area.y, area.width, area.height, COLORS.button).setOrigin(0, 0).setStrokeStyle(2, COLORS.panelEdge);
     this.label = addText(scene, area.x + area.width / 2, area.y + area.height / 2, text, { fontFamily: FONT_FAMILY, fontSize: `${fontSize}px`, color: COLORS.text, fontStyle: 'bold', align: 'center' })
       .setOrigin(0.5, 0.5);
+    this.fontSize = fontSize;
+    this.area = area;
+    this.fit();
     this.box.setInteractive({ useHandCursor: true });
     this.box.on('pointerover', () => {
       this.hovered = true;
@@ -48,6 +55,7 @@ export class Button {
 
   setText(text: string): this {
     this.label.setText(text);
+    this.fit();
     return this;
   }
 
@@ -55,6 +63,12 @@ export class Button {
     this.box.setDepth(depth);
     this.label.setDepth(depth + 1);
     return this;
+  }
+
+  /** A long label steps down to a smaller face rather than spill out of the button; never below body text. */
+  private fit(): void {
+    setTextSize(this.label, this.fontSize);
+    fitText(this.label, this.area.width - 12, this.area.height - 4, BUTTON_MIN_TEXT);
   }
 
   private refresh(): void {

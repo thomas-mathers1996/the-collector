@@ -29,6 +29,7 @@ export const TEXTURE_KEYS = {
   shadow: 'shadow',
   desktopIcon: (app: string) => `desktop-icon-${app}`,
   booster: 'booster',
+  statusIcon: (kind: string) => `status-icon-${kind}`,
 } as const;
 
 export const PLAYER_PORTRAIT = 'player';

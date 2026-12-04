@@ -12,22 +12,29 @@ import { DeskScene } from './game/scenes/DeskScene';
 import { CabinetScene } from './game/scenes/CabinetScene';
 import { TitleScene } from './game/scenes/TitleScene';
 import './game/profileStore';
+import { smoothWhenShrunk } from './game/canvasSmoothing';
+import { loadFonts } from './game/fonts/loadFonts';
 
-const game = new Phaser.Game({
-  type: Phaser.AUTO,
-  parent: 'game',
-  width: GAME_WIDTH,
-  height: GAME_HEIGHT,
-  backgroundColor: COLORS.background,
-  pixelArt: true,
-  scale: {
-    mode: Phaser.Scale.FIT,
-    autoCenter: Phaser.Scale.CENTER_BOTH,
-  },
-  scene: [BootScene, TitleScene, MenuScene, BattleScene, BinderScene, DeckbuilderScene, ShopScene, RoomScene, ComputerScene, DeskScene, CabinetScene],
-});
-
-// Handy when poking at scenes from the browser console during development.
-if (import.meta.env.DEV) {
-  (window as unknown as { game: Phaser.Game }).game = game;
+function startGame(): Phaser.Game {
+  return new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: 'game',
+    width: GAME_WIDTH,
+    height: GAME_HEIGHT,
+    backgroundColor: COLORS.background,
+    pixelArt: true,
+    scale: {
+      mode: Phaser.Scale.FIT,
+      autoCenter: Phaser.Scale.CENTER_BOTH,
+    },
+    scene: [BootScene, TitleScene, MenuScene, BattleScene, BinderScene, DeckbuilderScene, ShopScene, RoomScene, ComputerScene, DeskScene, CabinetScene],
+  });
 }
+
+// Phaser measures text when it is created, so the pixel fonts load first.
+void loadFonts().then(() => {
+  const game = startGame();
+  smoothWhenShrunk(game);
+  // Handy when poking at scenes from the browser console during development.
+  if (import.meta.env.DEV) (window as unknown as { game: Phaser.Game }).game = game;
+});

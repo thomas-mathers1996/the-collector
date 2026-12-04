@@ -6,7 +6,7 @@ import { COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH, GROUP_COLORS } from '../l
 import { getProfile, lastLoad, saveBlocked, setProfile } from '../profileStore';
 import { ROOM_PALETTE } from '../room/roomArt';
 import { firstVisit, rememberSpot, savedSpot } from '../room/roomState';
-import { addText } from '../ui/text';
+import { addText, setTextSize } from '../ui/text';
 import type { BinderSceneData } from './BinderScene';
 import type { ComputerSceneData } from './ComputerScene';
 import type { MenuSceneData } from './MenuScene';
@@ -158,13 +158,13 @@ export class RoomScene extends Phaser.Scene {
 
   private addStatusLine(): void {
     this.statusLine = addText(this, ROOM_ORIGIN.x - 12, 24, this.statusText(), { fontFamily: FONT_FAMILY, fontSize: '18px', color: COLORS.text, fontStyle: 'bold' });
-    addText(this, GAME_WIDTH - ROOM_ORIGIN.x + 12, 24, 'Move: WASD or arrows   Use: E or Space\nDev menu: ` (backtick)', {
+    // The controls sit in the margin right of the room, clear of the status line.
+    addText(this, GAME_WIDTH - ROOM_ORIGIN.x + 24, ROOM_ORIGIN.y, 'Move\nWASD or arrows\n\nUse\nE or Space\n\nDev menu\n` (backtick)', {
       fontFamily: FONT_FAMILY,
       fontSize: '13px',
       color: COLORS.mutedText,
-      align: 'right',
       lineSpacing: 4,
-    }).setOrigin(1, 0);
+    });
   }
 
   private onKeyDown(event: KeyboardEvent): void {
@@ -335,7 +335,8 @@ export class RoomScene extends Phaser.Scene {
     const target = this.leaving ? null : facingTarget(this.feet, this.facing);
     const prompt = target === null ? null : this.promptFor(target);
     const text = this.message !== '' ? this.message : prompt === null ? '' : `E   ${prompt}`;
-    this.promptText.setText(text).setColor(this.message !== '' ? this.messageColor : COLORS.text).setFontSize(this.message !== '' ? 16 : 20);
+    this.promptText.setText(text).setColor(this.message !== '' ? this.messageColor : COLORS.text);
+    setTextSize(this.promptText, this.message !== '' ? 16 : 20);
     this.promptBox.setVisible(text !== '').setSize(Math.max(520, this.promptText.width + 48), 40);
   }
 }

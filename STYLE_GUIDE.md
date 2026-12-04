@@ -190,7 +190,9 @@ Based on the Slay the Spire layout, with Joustus portrait corners and the cream 
 - Use pixel fonts with an open licence (for example SIL OFL). Choose one readable **proportional pixel font with lowercase** for body and effect text, and optionally a chunkier display font for headings and big numbers.
 - Render pixel fonts only at whole-number multiples of their design size.
 - Test card effect text at its real in-hand size before committing to a font.
-- Until a pixel font is chosen, the placeholder text uses `addText` (see CLAUDE.md), which renders at double resolution with smooth filtering because nearest-neighbour scaling drops thin strokes when the window is small. Re-check this when the pixel font arrives.
+- **Chosen (2026-12-04): Pixel Operator** by Jayvee Enaguas (CC0), regular and bold. Pixel Operator at 16 px (capitals 9 px) is the body and card text; Pixel Operator 8 at 8 px is the smallest text and at ×2 and up (16, 24, 32, 40, 48 px) the chunky headings, buttons and big numbers. `addText` snaps every size to one of these (see CLAUDE.md).
+- Small text on a busy background (wood, art) sits on a dark plate; an outline is only for the chunky face.
+- When the window is smaller than 1280×720 the canvas is smoothed instead of shrunk by nearest neighbour, which would drop one-pixel strokes.
 
 ## 7. Do and don't
 
@@ -204,5 +206,4 @@ Based on the Slay the Spire layout, with Joustus portrait corners and the cream 
 - A pixel-art **card frame** at real size.
 - The deckbuilder screen (GDD §5: quantities, energy curve).
 - Title and menu screens.
-- Pixel font candidates.
 - A walking-character sprite sheet to confirm proportions.

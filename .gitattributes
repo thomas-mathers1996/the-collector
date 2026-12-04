@@ -4,3 +4,6 @@
 *.ogg binary
 *.mp3 binary
 *.wav binary
+*.ttf binary
+*.woff binary
+*.woff2 binary

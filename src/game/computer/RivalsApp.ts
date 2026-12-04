@@ -78,7 +78,7 @@ export class RivalsApp implements ComputerApp {
     });
     this.deckStatus = addText(scene, left, area.y + 316, '', { fontFamily: FONT_FAMILY, fontSize: '15px', color: COLORS.text, lineSpacing: 4, wordWrap: { width } });
     this.message = addText(scene, left, area.y + area.height - 112, '', { fontFamily: FONT_FAMILY, fontSize: '14px', color: COLORS.warning, wordWrap: { width } });
-    this.startButton = new Button(scene, { x: area.x + area.width - PAD - 280, y: area.y + area.height - PAD - 60, width: 280, height: 60 }, 'Start duel  (Enter)', () => {
+    this.startButton = new Button(scene, { x: area.x + area.width - PAD - 280, y: area.y + area.height - PAD - 60, width: 280, height: 60 }, 'Start duel (Enter)', () => {
       this.start();
     }, 22);
     addText(scene, left, area.y + area.height - PAD - 40, 'Up/Down: pick a rival\nEnter: start the duel', {

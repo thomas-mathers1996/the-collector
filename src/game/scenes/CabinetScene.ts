@@ -53,8 +53,8 @@ export class CabinetScene extends Phaser.Scene {
 
   create(): void {
     this.cameras.main.setBackgroundColor(COLORS.background);
-    addText(this, CABINET.x, 22, 'Display cabinet', { fontFamily: FONT_FAMILY, fontSize: '30px', color: COLORS.gold, fontStyle: 'bold' });
-    this.count = addText(this, CABINET.x + 300, 34, '', { fontFamily: FONT_FAMILY, fontSize: '16px', color: COLORS.text });
+    const title = addText(this, CABINET.x, 22, 'Display cabinet', { fontFamily: FONT_FAMILY, fontSize: '30px', color: COLORS.gold, fontStyle: 'bold' });
+    this.count = addText(this, title.x + title.width + 20, 34, '', { fontFamily: FONT_FAMILY, fontSize: '16px', color: COLORS.text });
     new Button(this, { x: GAME_WIDTH - 48 - 120, y: 18, width: 120, height: 34 }, 'Back (Esc)', () => {
       this.leave();
     }, 15);

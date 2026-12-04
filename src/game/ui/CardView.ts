@@ -2,8 +2,11 @@ import Phaser from 'phaser';
 import type { CardDefinition, CardInstance } from '../../engine';
 import { CARD_HEIGHT, CARD_WIDTH, COLORS, FONT_FAMILY } from '../layout';
 import { addText, fitText } from './text';
-import { GROUP_LABEL, TYPE_LABEL } from './labels';
+import { CARD_GROUP_LABEL, TYPE_LABEL } from './labels';
 import { TEXTURE_KEYS } from '../scenes/keys';
+
+/** Room for the name between the cost badge and the card's right edge. */
+const NAME_WIDTH = CARD_WIDTH - 36;
 
 /**
  * One card on screen: frame, cost, name, art (looked up by art key), type and
@@ -26,26 +29,20 @@ export class CardView extends Phaser.GameObjects.Container {
     const cost = scene.add.circle(16, 16, 13, COLORS.cardEdge);
     const costText = addText(scene, 16, 16, String(definition.cost), { fontFamily: FONT_FAMILY, fontSize: '16px', color: COLORS.gold, fontStyle: 'bold' })
       .setOrigin(0.5, 0.5);
-    // Long names get a smaller font so they stay on one line above the art.
-    const name = addText(scene, 32, definition.name.length > 12 ? 10 : 9, definition.name, {
-      fontFamily: FONT_FAMILY,
-      fontSize: definition.name.length > 12 ? '11px' : '13px',
-      color: COLORS.cardText,
-      fontStyle: 'bold',
-      fixedWidth: CARD_WIDTH - 38,
-    });
-    const type = addText(scene, 10, 102, `${TYPE_LABEL[definition.type]} · ${GROUP_LABEL[definition.group]}`, {
+    const name = addText(scene, 32, 16, definition.name, { fontFamily: FONT_FAMILY, fontSize: '13px', color: COLORS.cardText, fontStyle: 'bold' }).setOrigin(0, 0.5);
+    // A long name (Catalytic Burst) drops the bold rather than the size, so it stays on one line above the art.
+    if (name.width > NAME_WIDTH) name.setFontStyle('');
+    const type = addText(scene, 10, 102, `${TYPE_LABEL[definition.type]} · ${CARD_GROUP_LABEL[definition.group]}`, {
       fontFamily: FONT_FAMILY,
       fontSize: '11px',
       color: COLORS.cardText,
     });
-    fitText(type, CARD_WIDTH - 20, 16, 9);
     const text = addText(scene, 10, 120, definition.text, {
       fontFamily: FONT_FAMILY,
       fontSize: '12px',
       color: COLORS.cardText,
       wordWrap: { width: CARD_WIDTH - 20 },
-      lineSpacing: 2,
+      lineSpacing: 0,
     });
     // Long rules text (Flicker, Echo Pulse) gets a smaller font so it stays on the card.
     fitText(text, CARD_WIDTH - 20, CARD_HEIGHT - 120 - 6, 9);

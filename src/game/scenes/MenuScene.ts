@@ -22,7 +22,7 @@ import { COLORS, FONT_FAMILY, GAME_WIDTH, PORTRAIT_SIZE } from '../layout';
 import { applyPreset, getProfile, lastLoad, setProfile } from '../profileStore';
 import { Button } from '../ui/Button';
 import { DIFFICULTY_LABEL } from '../ui/labels';
-import { addText, fitText } from '../ui/text';
+import { addText, fitText, setTextSize } from '../ui/text';
 import type { BinderSceneData } from './BinderScene';
 import type { DeckbuilderSceneData } from './DeckbuilderScene';
 import type { ShopSceneData } from './ShopScene';
@@ -344,7 +344,7 @@ export class MenuScene extends Phaser.Scene {
 
     const yours = describeDeck('You', this.playerDeck);
     if (this.playerDeck.id === MY_DECK_ID && myProblems.length > 0) yours.splice(1, 0, ...myProblems.map((p) => `  Not ready: ${p}`));
-    this.details.setFontSize(14);
+    setTextSize(this.details, 14);
     this.details.setText([...yours, '', ...describeDeck(this.rival.name, this.rivalDeck)].join('\n'));
     // Two long card lists can run past the panel, so the text shrinks to stay inside it.
     fitText(this.details, PANEL.width - 40, PANEL.y + PANEL.height - 12 - this.details.y, 10);

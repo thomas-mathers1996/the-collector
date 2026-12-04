@@ -63,7 +63,7 @@ export class ShopApp implements ComputerApp {
     this.buyButton = new Button(scene, { x: rightLeft, y: tileTop + 60, width: 320, height: 56 }, '', () => {
       this.buy();
     }, 18).setDepth(depth);
-    this.revealAllButton = new Button(scene, { x: rightLeft + 336, y: tileTop + 60, width: 200, height: 56 }, 'Reveal all (A)', () => {
+    this.revealAllButton = new Button(scene, { x: rightLeft + 336, y: tileTop + 60, width: 224, height: 56 }, 'Reveal all (A)', () => {
       this.reveal.revealAll();
     }, 18).setDepth(depth);
 

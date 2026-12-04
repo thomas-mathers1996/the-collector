@@ -6,6 +6,7 @@ import { CARD_HEIGHT, CARD_WIDTH, COLORS, DEFAULT_RIVAL_LOOK, GROUP_COLORS, PORT
 import { setupFromUrl } from '../battle/matchSetup';
 import { makeComputerTextures } from '../computer/computerArt';
 import { makeRoomTextures } from '../room/roomArt';
+import { makeStatusIconTextures } from '../ui/statusIcons';
 import { PLAYER_PORTRAIT, SCENE_KEYS, TEXTURE_KEYS } from './keys';
 
 export const CARD_ART_WIDTH = 120;
@@ -33,6 +34,7 @@ export class BootScene extends Phaser.Scene {
       this.makePortrait(rival.id, look.face, look.feature, look.detail);
     }
 
+    makeStatusIconTextures(this);
     makeRoomTextures(this);
     makeComputerTextures(this);
 

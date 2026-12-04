@@ -75,9 +75,10 @@ export class DeckbuilderScene extends Phaser.Scene {
 
   create(): void {
     this.cameras.main.setBackgroundColor(COLORS.background);
-    addText(this, COLLECTION.x, 18, 'Deckbuilder', { fontFamily: FONT_FAMILY, fontSize: '30px', color: COLORS.gold, fontStyle: 'bold' });
-    this.sizeText = addText(this, COLLECTION.x + 230, 22, '', { fontFamily: FONT_FAMILY, fontSize: '20px', color: COLORS.text, fontStyle: 'bold' });
-    this.statusText = addText(this, COLLECTION.x + 230, 50, '', { fontFamily: FONT_FAMILY, fontSize: '14px', color: COLORS.mutedText });
+    const title = addText(this, COLLECTION.x, 18, 'Deckbuilder', { fontFamily: FONT_FAMILY, fontSize: '30px', color: COLORS.gold, fontStyle: 'bold' });
+    const besideTitle = title.x + title.width + 24;
+    this.sizeText = addText(this, besideTitle, 22, '', { fontFamily: FONT_FAMILY, fontSize: '20px', color: COLORS.text, fontStyle: 'bold' });
+    this.statusText = addText(this, besideTitle, 50, '', { fontFamily: FONT_FAMILY, fontSize: '14px', color: COLORS.mutedText });
 
     const buttons: [string, () => void][] = [
       ['Save (S)', () => { this.save(); }],
