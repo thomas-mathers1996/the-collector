@@ -81,30 +81,30 @@ The following card concepts are a proposed first-pass content list for implement
 
 | Card | Group | Cost | Type | Effect | Rarity |
 | --- | --- | ---: | --- | --- | --- |
-| Quick Jab | Neutral | 1 | Attack | Deal 5 damage | C |
-| Heavy Swing | Neutral | 2 | Attack | Deal 11 damage | C |
-| Guard Up | Neutral | 1 | Skill | Gain 6 shield | C |
+| Quick Jab | Neutral | 1 | Attack | Deal 4 damage | C |
+| Heavy Swing | Neutral | 2 | Attack | Deal 8 damage | C |
+| Guard Up | Neutral | 1 | Skill | Gain 4 shield | C |
 | Deep Breath | Neutral | 1 | Skill | Draw 2 cards | C |
-| Field Remedy | Neutral | 1 | Skill | Restore 4 health | U |
-| Counterpoint | Neutral | 1 | Attack | Deal 3 damage; gain 3 shield | U |
-| Venom Needle | Poison | 1 | Attack | Deal 2 damage and apply 3 poison | C |
-| Bitter Brew | Poison | 1 | Skill | Apply 4 poison | C |
-| Noxious Guard | Poison | 1 | Skill | Gain 4 shield and apply 2 poison | C |
+| Field Remedy | Neutral | 1 | Skill | Restore 3 health | U |
+| Counterpoint | Neutral | 1 | Attack | Deal 2 damage; gain 2 shield | U |
+| Venom Needle | Poison | 1 | Attack | Deal 1 damage and apply 2 poison | C |
+| Bitter Brew | Poison | 1 | Skill | Apply 3 poison | C |
+| Noxious Guard | Poison | 1 | Skill | Gain 3 shield and apply 1 poison | C |
 | Cultivate | Poison | 1 | Skill | Increase opposing poison by 50%, rounded down | U |
 | Catalytic Burst | Poison | 2 | Attack | Deal damage equal to opposing poison | U |
 | Spore Engine | Poison | 2 | Power | Apply 1 poison after each Attack you play | R |
-| Stonewall | Fortress | 1 | Skill | Gain 7 shield | C |
-| Shield Tap | Fortress | 1 | Attack | Deal 4 damage and gain 2 shield | C |
-| Reinforce | Fortress | 1 | Skill | Gain 3 shield, plus 3 if you already have shield | C |
-| Ramplate | Fortress | 1 | Attack | Deal damage equal to your current shield, capped at 15 | U |
+| Stonewall | Fortress | 1 | Skill | Gain 5 shield | C |
+| Shield Tap | Fortress | 1 | Attack | Deal 3 damage and gain 1 shield | C |
+| Reinforce | Fortress | 1 | Skill | Gain 2 shield, plus 2 if you already have shield | C |
+| Ramplate | Fortress | 1 | Attack | Deal damage equal to your current shield, capped at 11 | U |
 | Iron Memory | Fortress | 2 | Power | Retain half of your shield at your turn start, rounded down | R |
-| Brace | Fortress | 0 | Skill | Gain 2 shield | U |
-| Spark | Spellcasting | 0 | Attack | Deal 2 damage | C |
+| Brace | Fortress | 0 | Skill | Gain 1 shield | U |
+| Spark | Spellcasting | 0 | Attack | Deal 1 damage | C |
 | Arcane Note | Spellcasting | 1 | Skill | Draw 1 card and deal 1 damage | C |
-| Flicker | Spellcasting | 1 | Attack | Deal 4 damage; gain 1 energy if this is your third or later card this turn | C |
+| Flicker | Spellcasting | 1 | Attack | Deal 3 damage; gain 1 energy if this is your third or later card this turn | C |
 | Momentum | Spellcasting | 1 | Skill | Gain 1 energy | U |
-| Echo Pulse | Spellcasting | 2 | Attack | Deal 3 damage per other card played this turn, capped at 18 | U |
-| Resonance | Spellcasting | 2 | Power | After every third card you play each turn, deal 3 damage | R |
+| Echo Pulse | Spellcasting | 2 | Attack | Deal 2 damage per other card played this turn, capped at 12 | U |
+| Resonance | Spellcasting | 2 | Power | After every third card you play each turn, deal 2 damage | R |
 
 Test all effects and interactions before expanding the pool. In particular, energy generation and repeated draw can create infinite loops. The initial suggested protection is a limit of two copies of each power card in a deck, three copies of other cards, and a finite per-turn card play limit (30) as a safety guard. Tune the mechanics to avoid relying on the guard in normal play.
 

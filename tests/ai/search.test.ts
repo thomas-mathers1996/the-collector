@@ -21,7 +21,7 @@ function cardOf(state: BattleState, action: Action): string {
 
 describe('chooseAction', () => {
   it('takes lethal when it is available', () => {
-    const { action, state } = decide({ hand: ['guard_up', 'quick_jab'] }, { health: 5 });
+    const { action, state } = decide({ hand: ['guard_up', 'quick_jab'] }, { health: 4 });
     expect(cardOf(state, action)).toBe('quick_jab');
   });
 
@@ -134,7 +134,7 @@ describe('chooseAction: Powers and energy (Phase 2)', () => {
   });
 
   it('takes lethal instead of setting up a Power', () => {
-    const { action, state } = decide({ hand: ['resonance', 'quick_jab'] }, { health: 5 }, SETUP);
+    const { action, state } = decide({ hand: ['resonance', 'quick_jab'] }, { health: 4 }, SETUP);
     expect(cardOf(state, action)).toBe('quick_jab');
   });
 
@@ -146,7 +146,7 @@ describe('chooseAction: Powers and energy (Phase 2)', () => {
   });
 
   it('values a Power less late in the match', () => {
-    // Early, the Power (worth 10) beats 2 damage from Spark; with the opponent nearly dead, damage wins.
+    // Early, the Power (worth 10) beats 1 damage from Spark; with the opponent nearly dead, damage wins.
     const early = decide({ hand: ['resonance', 'spark'], energy: 2 }, {}, SETUP);
     expect(cardOf(early.state, early.action)).toBe('resonance');
     const late = decide({ hand: ['resonance', 'spark'], energy: 0 }, { health: 6 }, SETUP);
@@ -154,10 +154,10 @@ describe('chooseAction: Powers and energy (Phase 2)', () => {
   });
 
   it('plays Momentum when one more card this turn makes Echo Pulse hit harder', () => {
-    // Spark then Echo Pulse: 2 + 3 = 5. Spark, Momentum, then Echo Pulse (two others): 2 + 6 = 8, for the same energy.
+    // Spark then Echo Pulse: 1 + 2 = 3. Spark, Momentum, then Echo Pulse (two others): 1 + 4 = 5, for the same energy.
     const { state, played } = playTurn({ hand: ['echo_pulse', 'momentum', 'spark'], energy: 3 });
     expect(played).toContain('momentum');
-    expect(state.players.p2.health).toBe(32);
+    expect(state.players.p2.health).toBe(35);
   });
 
   it('does not play Momentum when there is nothing to spend the energy on', () => {

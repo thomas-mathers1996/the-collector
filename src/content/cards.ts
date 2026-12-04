@@ -15,8 +15,8 @@ export const CARDS: readonly CardDefinition[] = [
     group: 'neutral',
     rarity: 'common',
     artKey: 'quick_jab',
-    text: 'Deal 5 damage.',
-    effects: [{ op: 'damage', amount: 5 }],
+    text: 'Deal 4 damage.',
+    effects: [{ op: 'damage', amount: 4 }],
   },
   {
     id: 'heavy_swing',
@@ -26,8 +26,8 @@ export const CARDS: readonly CardDefinition[] = [
     group: 'neutral',
     rarity: 'common',
     artKey: 'heavy_swing',
-    text: 'Deal 11 damage.',
-    effects: [{ op: 'damage', amount: 11 }],
+    text: 'Deal 8 damage.',
+    effects: [{ op: 'damage', amount: 8 }],
   },
   {
     id: 'guard_up',
@@ -37,8 +37,8 @@ export const CARDS: readonly CardDefinition[] = [
     group: 'neutral',
     rarity: 'common',
     artKey: 'guard_up',
-    text: 'Gain 6 shield.',
-    effects: [{ op: 'shield', amount: 6 }],
+    text: 'Gain 4 shield.',
+    effects: [{ op: 'shield', amount: 4 }],
   },
   {
     id: 'deep_breath',
@@ -59,8 +59,8 @@ export const CARDS: readonly CardDefinition[] = [
     group: 'neutral',
     rarity: 'uncommon',
     artKey: 'field_remedy',
-    text: 'Restore 4 health.',
-    effects: [{ op: 'heal', amount: 4 }],
+    text: 'Restore 3 health.',
+    effects: [{ op: 'heal', amount: 3 }],
   },
   {
     id: 'counterpoint',
@@ -70,10 +70,10 @@ export const CARDS: readonly CardDefinition[] = [
     group: 'neutral',
     rarity: 'uncommon',
     artKey: 'counterpoint',
-    text: 'Deal 3 damage. Gain 3 shield.',
+    text: 'Deal 2 damage. Gain 2 shield.',
     effects: [
-      { op: 'damage', amount: 3 },
-      { op: 'shield', amount: 3 },
+      { op: 'damage', amount: 2 },
+      { op: 'shield', amount: 2 },
     ],
   },
 
@@ -86,10 +86,10 @@ export const CARDS: readonly CardDefinition[] = [
     group: 'poison',
     rarity: 'common',
     artKey: 'venom_needle',
-    text: 'Deal 2 damage. Apply 3 poison.',
+    text: 'Deal 1 damage. Apply 2 poison.',
     effects: [
-      { op: 'damage', amount: 2 },
-      { op: 'poison', amount: 3 },
+      { op: 'damage', amount: 1 },
+      { op: 'poison', amount: 2 },
     ],
   },
   {
@@ -100,8 +100,8 @@ export const CARDS: readonly CardDefinition[] = [
     group: 'poison',
     rarity: 'common',
     artKey: 'bitter_brew',
-    text: 'Apply 4 poison.',
-    effects: [{ op: 'poison', amount: 4 }],
+    text: 'Apply 3 poison.',
+    effects: [{ op: 'poison', amount: 3 }],
   },
   {
     id: 'noxious_guard',
@@ -111,10 +111,10 @@ export const CARDS: readonly CardDefinition[] = [
     group: 'poison',
     rarity: 'common',
     artKey: 'noxious_guard',
-    text: 'Gain 4 shield. Apply 2 poison.',
+    text: 'Gain 3 shield. Apply 1 poison.',
     effects: [
-      { op: 'shield', amount: 4 },
-      { op: 'poison', amount: 2 },
+      { op: 'shield', amount: 3 },
+      { op: 'poison', amount: 1 },
     ],
   },
   {
@@ -161,8 +161,8 @@ export const CARDS: readonly CardDefinition[] = [
     group: 'fortress',
     rarity: 'common',
     artKey: 'stonewall',
-    text: 'Gain 7 shield.',
-    effects: [{ op: 'shield', amount: 7 }],
+    text: 'Gain 5 shield.',
+    effects: [{ op: 'shield', amount: 5 }],
   },
   {
     id: 'shield_tap',
@@ -172,10 +172,10 @@ export const CARDS: readonly CardDefinition[] = [
     group: 'fortress',
     rarity: 'common',
     artKey: 'shield_tap',
-    text: 'Deal 4 damage. Gain 2 shield.',
+    text: 'Deal 3 damage. Gain 1 shield.',
     effects: [
-      { op: 'damage', amount: 4 },
-      { op: 'shield', amount: 2 },
+      { op: 'damage', amount: 3 },
+      { op: 'shield', amount: 1 },
     ],
   },
   {
@@ -186,11 +186,11 @@ export const CARDS: readonly CardDefinition[] = [
     group: 'fortress',
     rarity: 'common',
     artKey: 'reinforce',
-    text: 'Gain 3 shield, plus 3 more if you already have shield.',
-    // The bonus is checked first, so the card's own 3 shield cannot trigger it.
+    text: 'Gain 2 shield, plus 2 more if you already have shield.',
+    // The bonus is checked first, so the card's own 2 shield cannot trigger it.
     effects: [
-      { op: 'conditional', if: { stat: 'shield', of: 'self', atLeast: 1 }, then: [{ op: 'shield', amount: 3 }] },
-      { op: 'shield', amount: 3 },
+      { op: 'conditional', if: { stat: 'shield', of: 'self', atLeast: 1 }, then: [{ op: 'shield', amount: 2 }] },
+      { op: 'shield', amount: 2 },
     ],
   },
   {
@@ -201,8 +201,8 @@ export const CARDS: readonly CardDefinition[] = [
     group: 'fortress',
     rarity: 'uncommon',
     artKey: 'ramplate',
-    text: 'Deal damage equal to your shield (at most 15).',
-    effects: [{ op: 'damage', amount: { stat: 'shield', of: 'self', cap: 15 } }],
+    text: 'Deal damage equal to your shield (at most 11).',
+    effects: [{ op: 'damage', amount: { stat: 'shield', of: 'self', cap: 11 } }],
   },
   {
     id: 'iron_memory',
@@ -224,8 +224,8 @@ export const CARDS: readonly CardDefinition[] = [
     group: 'fortress',
     rarity: 'uncommon',
     artKey: 'brace',
-    text: 'Gain 2 shield.',
-    effects: [{ op: 'shield', amount: 2 }],
+    text: 'Gain 1 shield.',
+    effects: [{ op: 'shield', amount: 1 }],
   },
 
   // Spellcasting
@@ -237,8 +237,8 @@ export const CARDS: readonly CardDefinition[] = [
     group: 'spellcasting',
     rarity: 'common',
     artKey: 'spark',
-    text: 'Deal 2 damage.',
-    effects: [{ op: 'damage', amount: 2 }],
+    text: 'Deal 1 damage.',
+    effects: [{ op: 'damage', amount: 1 }],
   },
   {
     id: 'arcane_note',
@@ -262,9 +262,9 @@ export const CARDS: readonly CardDefinition[] = [
     group: 'spellcasting',
     rarity: 'common',
     artKey: 'flicker',
-    text: 'Deal 4 damage. If this is your third or later card this turn, gain 1 energy.',
+    text: 'Deal 3 damage. If this is your third or later card this turn, gain 1 energy.',
     effects: [
-      { op: 'damage', amount: 4 },
+      { op: 'damage', amount: 3 },
       // The play count already includes this card while it resolves.
       { op: 'conditional', if: { stat: 'cardsPlayedThisTurn', of: 'self', atLeast: 3 }, then: [{ op: 'energy', amount: 1 }] },
     ],
@@ -289,9 +289,9 @@ export const CARDS: readonly CardDefinition[] = [
     group: 'spellcasting',
     rarity: 'uncommon',
     artKey: 'echo_pulse',
-    text: 'Deal 3 damage for each other card you played this turn (at most 18).',
+    text: 'Deal 2 damage for each other card you played this turn (at most 12).',
     // "Other" cards: the play count includes Echo Pulse itself, so subtract one.
-    effects: [{ op: 'damage', amount: { stat: 'cardsPlayedThisTurn', of: 'self', plus: -1, times: 3, cap: 18 } }],
+    effects: [{ op: 'damage', amount: { stat: 'cardsPlayedThisTurn', of: 'self', plus: -1, times: 2, cap: 12 } }],
   },
   {
     id: 'resonance',
@@ -301,9 +301,9 @@ export const CARDS: readonly CardDefinition[] = [
     group: 'spellcasting',
     rarity: 'rare',
     artKey: 'resonance',
-    text: 'Power. After every third card you play each turn, deal 3 damage.',
+    text: 'Power. After every third card you play each turn, deal 2 damage.',
     effects: [],
-    triggers: [{ when: 'card_played', everyNth: 3, effects: [{ op: 'damage', amount: 3 }] }],
+    triggers: [{ when: 'card_played', everyNth: 3, effects: [{ op: 'damage', amount: 2 }] }],
   },
 ];
 

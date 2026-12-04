@@ -552,3 +552,42 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 - The first-player rules ("draws fewer", "less energy") were added only for the measurement and then removed.
 
 **Decision (user):** no change for now. Higher-cost cards are planned; they should lengthen matches and change what a point of energy is worth, so the bonus will be measured again when they arrive. If a fix is wanted before then, the second player's first-turn energy bonus going from +1 to +2 is the one-number option that evens the mirror.
+
+## 2026-12-04: Card numbers scaled down by about 0.7 (damage, shield, healing and poison)
+
+**Playtest finding (user):** damage feels high. A 1-cost Quick Jab took 5 of 40 health, and matches lasted about 6 turns in total.
+
+**Decision (user asked to reduce damage across the board):** every damage, shield, healing and poison number on the cards is multiplied by about 0.7 and rounded; starting health stays at 40 and energy at 3. Draw and energy effects, Cultivate's 50%, Catalytic Burst (it reads the poison) and Iron Memory's half are unchanged. The GDD §5 table is updated.
+
+| Card | Was | Now |
+| --- | --- | --- |
+| Quick Jab | 5 damage | 4 |
+| Heavy Swing | 11 damage | 8 |
+| Guard Up | 6 shield | 4 |
+| Field Remedy | 4 health | 3 |
+| Counterpoint | 3 damage, 3 shield | 2, 2 |
+| Venom Needle | 2 damage, 3 poison | 1, 2 |
+| Bitter Brew | 4 poison | 3 |
+| Noxious Guard | 4 shield, 2 poison | 3, 1 |
+| Stonewall | 7 shield | 5 |
+| Shield Tap | 4 damage, 2 shield | 3, 1 |
+| Reinforce | 3 shield, +3 | 2, +2 |
+| Ramplate | cap 15 | cap 11 |
+| Brace | 2 shield | 1 |
+| Spark | 2 damage | 1 |
+| Flicker | 4 damage | 3 |
+| Echo Pulse | 3 per other card, cap 18 | 2, cap 12 |
+| Resonance | 3 damage | 2 |
+
+**Why all of them, not only damage:** cutting only damage (×0.7) let shield outgrow it: 160 of 3,600 deck-pairing games hit the turn limit at ×0.6, and Oliver beat the Starter deck 93% at ×0.7. Scaling every number keeps the groups in proportion. It is close to raising health to about 57, but it leaves room above the numbers for the planned higher-cost cards.
+
+**Results** (`npm run sim`, 200 games per pairing; `--rivals`, 300 games; before → after):
+
+- Match length: 6.2 → 8.7 total turns on average (longest 35); no turn-limit draws. Most attack damage in one turn: 38 → 27.
+- First player: 60% → 58% across all decks; 74% → 66% in the Starter mirror.
+- Rival ladder against the Starter deck: Max 58 → 58, Oliver 69 → 72, Luna 78 → 83, Violet 84 → 87, still in order.
+- Deck win rates (mirrors excluded): Violet 65, Oliver 62, Fortress 62, Poison 59, Luna 49, Spellcasting 36, Max 35, Starter 31. Poison rose from 27–31% to 59%: poison has time to tick in longer matches. Shield decks are still strong.
+- Player-built decks against the rivals (200 games each): a no-damage turtle still loses every game but lasts up to 80 turns against Oliver and Violet. Poison control now beats every rival (Max 89%, Oliver 99%, Luna 54%, Violet 72%); all-in aggro 95/37/80/62; spell combo 55/11/27/19.
+- Some small numbers round to 1 (Spark, Brace, Arcane Note's damage, Shield Tap's and Noxious Guard's second number). Hand-tune them if they feel weak in play.
+
+**Also measured, not adopted (options for the user):** ramping energy (start at 1, +1 per own turn, up to 5) with these card numbers gives matches of about 9 turns but makes going first worse (79% in the Starter mirror), because the first player reaches every energy step first. Keeping the second player's +1 card and +1 energy and adding extra starting health for the second player evens it: +4 health gives 55% (all decks 49%), +5 gives 48% (46%), +10 overshoots (17%). Extra cards, a starting shield, or the first player drawing fewer barely helped (73–79%). The user does not want a +2 energy bonus. With flat energy, +4 health for the second player overshoots (33%). With ramping energy Oliver rises to about 85% against the Starter deck, so the rivals would need retuning.

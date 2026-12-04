@@ -15,17 +15,17 @@ function playCard(cardId: CardId, p1: PlayerSpec = {}, p2: PlayerSpec = {}): Bat
  */
 const CARD_TESTS: Record<CardId, () => void> = {
   quick_jab: () => {
-    expect(playCard('quick_jab').players.p2.health).toBe(35);
+    expect(playCard('quick_jab').players.p2.health).toBe(36);
   },
 
   heavy_swing: () => {
     const after = playCard('heavy_swing');
-    expect(after.players.p2.health).toBe(29);
+    expect(after.players.p2.health).toBe(32);
     expect(after.players.p1.energy).toBe(1);
   },
 
   guard_up: () => {
-    expect(playCard('guard_up').players.p1.shield).toBe(6);
+    expect(playCard('guard_up').players.p1.shield).toBe(4);
   },
 
   deep_breath: () => {
@@ -34,30 +34,30 @@ const CARD_TESTS: Record<CardId, () => void> = {
   },
 
   field_remedy: () => {
-    expect(playCard('field_remedy', { health: 30 }).players.p1.health).toBe(34);
+    expect(playCard('field_remedy', { health: 30 }).players.p1.health).toBe(33);
     expect(playCard('field_remedy', { health: 38 }).players.p1.health).toBe(40);
   },
 
   counterpoint: () => {
     const after = playCard('counterpoint');
-    expect(after.players.p2.health).toBe(37);
-    expect(after.players.p1.shield).toBe(3);
+    expect(after.players.p2.health).toBe(38);
+    expect(after.players.p1.shield).toBe(2);
   },
 
   venom_needle: () => {
     const after = playCard('venom_needle');
-    expect(after.players.p2.health).toBe(38);
-    expect(after.players.p2.poison).toBe(3);
+    expect(after.players.p2.health).toBe(39);
+    expect(after.players.p2.poison).toBe(2);
     // Shield blocks the damage but not the poison.
     const shielded = playCard('venom_needle', {}, { shield: 5 });
     expect(shielded.players.p2.health).toBe(40);
-    expect(shielded.players.p2.shield).toBe(3);
-    expect(shielded.players.p2.poison).toBe(3);
+    expect(shielded.players.p2.shield).toBe(4);
+    expect(shielded.players.p2.poison).toBe(2);
   },
 
   bitter_brew: () => {
-    expect(playCard('bitter_brew').players.p2.poison).toBe(4);
-    expect(playCard('bitter_brew', {}, { poison: 3 }).players.p2.poison).toBe(7);
+    expect(playCard('bitter_brew').players.p2.poison).toBe(3);
+    expect(playCard('bitter_brew', {}, { poison: 3 }).players.p2.poison).toBe(6);
   },
 
   catalytic_burst: () => {
@@ -71,29 +71,29 @@ const CARD_TESTS: Record<CardId, () => void> = {
   },
 
   stonewall: () => {
-    expect(playCard('stonewall').players.p1.shield).toBe(7);
+    expect(playCard('stonewall').players.p1.shield).toBe(5);
   },
 
   reinforce: () => {
-    expect(playCard('reinforce').players.p1.shield).toBe(3);
-    expect(playCard('reinforce', { shield: 2 }).players.p1.shield).toBe(8);
+    expect(playCard('reinforce').players.p1.shield).toBe(2);
+    expect(playCard('reinforce', { shield: 2 }).players.p1.shield).toBe(6);
     // Two in a row: the second one sees the first one's shield.
     const twice = play(buildState({ cards: CARDS, p1: { hand: ['reinforce', 'reinforce'] } }), 'reinforce').state;
-    expect(play(twice, 'reinforce').state.players.p1.shield).toBe(9);
+    expect(play(twice, 'reinforce').state.players.p1.shield).toBe(6);
   },
 
   ramplate: () => {
     const after = playCard('ramplate', { shield: 10 });
     expect(after.players.p2.health).toBe(30);
     expect(after.players.p1.shield).toBe(10); // the shield is not spent
-    expect(playCard('ramplate', { shield: 20 }).players.p2.health).toBe(25);
+    expect(playCard('ramplate', { shield: 20 }).players.p2.health).toBe(29);
     expect(playCard('ramplate').players.p2.health).toBe(40);
   },
 
   noxious_guard: () => {
     const after = playCard('noxious_guard');
-    expect(after.players.p1.shield).toBe(4);
-    expect(after.players.p2.poison).toBe(2);
+    expect(after.players.p1.shield).toBe(3);
+    expect(after.players.p2.poison).toBe(1);
   },
 
   cultivate: () => {
@@ -110,7 +110,7 @@ const CARD_TESTS: Record<CardId, () => void> = {
     // In play: each Attack also applies 1 poison; Skills do not.
     let state = buildState({ cards: CARDS, p1: { hand: ['quick_jab', 'guard_up'], powers: ['spore_engine'] } });
     state = play(state, 'quick_jab').state;
-    expect(state.players.p2.health).toBe(35);
+    expect(state.players.p2.health).toBe(36);
     expect(state.players.p2.poison).toBe(1);
     state = play(state, 'guard_up').state;
     expect(state.players.p2.poison).toBe(1);
@@ -121,8 +121,8 @@ const CARD_TESTS: Record<CardId, () => void> = {
 
   shield_tap: () => {
     const after = playCard('shield_tap');
-    expect(after.players.p2.health).toBe(36);
-    expect(after.players.p1.shield).toBe(2);
+    expect(after.players.p2.health).toBe(37);
+    expect(after.players.p1.shield).toBe(1);
   },
 
   iron_memory: () => {
@@ -137,13 +137,13 @@ const CARD_TESTS: Record<CardId, () => void> = {
 
   brace: () => {
     const after = playCard('brace');
-    expect(after.players.p1.shield).toBe(2);
+    expect(after.players.p1.shield).toBe(1);
     expect(after.players.p1.energy).toBe(3);
   },
 
   spark: () => {
     const after = playCard('spark');
-    expect(after.players.p2.health).toBe(38);
+    expect(after.players.p2.health).toBe(39);
     expect(after.players.p1.energy).toBe(3);
   },
 
@@ -155,7 +155,7 @@ const CARD_TESTS: Record<CardId, () => void> = {
 
   flicker: () => {
     const first = playCard('flicker');
-    expect(first.players.p2.health).toBe(36);
+    expect(first.players.p2.health).toBe(37);
     expect(first.players.p1.energy).toBe(2);
     expect(playCard('flicker', { cardsPlayedThisTurn: 1 }).players.p1.energy).toBe(2); // second card: no energy
     expect(playCard('flicker', { cardsPlayedThisTurn: 2 }).players.p1.energy).toBe(3); // third card: +1
@@ -171,8 +171,8 @@ const CARD_TESTS: Record<CardId, () => void> = {
 
   echo_pulse: () => {
     expect(playCard('echo_pulse').players.p2.health).toBe(40); // no other cards yet
-    expect(playCard('echo_pulse', { cardsPlayedThisTurn: 3 }).players.p2.health).toBe(31); // 3 others: 9
-    expect(playCard('echo_pulse', { cardsPlayedThisTurn: 8 }).players.p2.health).toBe(22); // 8 others: 24, capped at 18
+    expect(playCard('echo_pulse', { cardsPlayedThisTurn: 3 }).players.p2.health).toBe(34); // 3 others: 6
+    expect(playCard('echo_pulse', { cardsPlayedThisTurn: 8 }).players.p2.health).toBe(28); // 8 others: 16, capped at 12
   },
 
   resonance: () => {
@@ -180,10 +180,10 @@ const CARD_TESTS: Record<CardId, () => void> = {
     const after = playCard('resonance', { cardsPlayedThisTurn: 2 });
     expect(cardIds(after.players.p1.powers)).toEqual(['resonance']);
     expect(after.players.p2.health).toBe(40);
-    // In play: the third card of the turn adds 3 damage.
+    // In play: the third card of the turn adds 2 damage.
     let state = buildState({ cards: CARDS, p1: { hand: ['spark', 'spark', 'spark'], powers: ['resonance'] } });
     for (let i = 0; i < 3; i++) state = play(state, 'spark').state;
-    expect(state.players.p2.health).toBe(31);
+    expect(state.players.p2.health).toBe(35);
   },
 };
 
@@ -215,8 +215,8 @@ describe('cards', () => {
   it('cards combine: Stonewall and Reinforce set up Ramplate', () => {
     let state = buildState({ cards: CARDS, p1: { hand: ['stonewall', 'reinforce', 'ramplate'] } });
     for (const id of ['stonewall', 'reinforce', 'ramplate']) state = play(state, id).state;
-    expect(state.players.p1.shield).toBe(13);
-    expect(state.players.p2.health).toBe(27);
+    expect(state.players.p1.shield).toBe(9);
+    expect(state.players.p2.health).toBe(31);
     expect(getCard('ramplate').cost + getCard('reinforce').cost + getCard('stonewall').cost).toBe(3);
   });
 
@@ -224,7 +224,7 @@ describe('cards', () => {
     let state = buildState({ cards: CARDS, p1: { hand: ['venom_needle', 'bitter_brew'] } });
     state = play(state, 'venom_needle').state;
     state = play(state, 'bitter_brew').state;
-    expect(state.players.p2.poison).toBe(7);
+    expect(state.players.p2.poison).toBe(5);
   });
 
   /** Plays `ids` in order for p1 and returns the final state. */
@@ -235,42 +235,42 @@ describe('cards', () => {
   }
 
   it('combo (GDD §5): Venom Needle, Bitter Brew, Cultivate, then Catalytic Burst', () => {
-    // 2 damage + 3 poison, +4 poison (7), +50% (10), then 10 damage.
+    // 1 damage + 2 poison, +3 poison (5), +50% rounded down (7), then 7 damage.
     const state = playAll(['venom_needle', 'bitter_brew', 'cultivate', 'catalytic_burst'], { energy: 5 });
-    expect(state.players.p2.poison).toBe(10);
-    expect(state.players.p2.health).toBe(28);
+    expect(state.players.p2.poison).toBe(7);
+    expect(state.players.p2.health).toBe(32);
     expect(state.players.p1.energy).toBe(0);
   });
 
   it('combo: Spore Engine turns every Attack into poison for Catalytic Burst', () => {
     const state = playAll(['venom_needle', 'quick_jab', 'catalytic_burst'], { energy: 4, powers: ['spore_engine'] });
-    // Needle 3 + 1, Jab +1, Burst +1 after it resolves (it reads 5 first).
-    expect(state.players.p2.health).toBe(40 - 2 - 5 - 5);
-    expect(state.players.p2.poison).toBe(6);
+    // Needle 2 + 1, Jab +1, Burst +1 after it resolves (it reads 4 first).
+    expect(state.players.p2.health).toBe(40 - 1 - 4 - 4);
+    expect(state.players.p2.poison).toBe(5);
   });
 
   it('combo (GDD §5): Spark, Momentum and Arcane Note power up Echo Pulse', () => {
     const state = playAll(['spark', 'momentum', 'arcane_note', 'echo_pulse'], { drawPile: ['brace', 'brace'] });
-    // Energy: 3, -0, -1 +1, -1, -2 = 0. Damage: 2 + 1 + 3 x 3 others = 12.
+    // Energy: 3, -0, -1 +1, -1, -2 = 0. Damage: 1 + 1 + 2 x 3 others = 8.
     expect(state.players.p1.energy).toBe(0);
-    expect(state.players.p2.health).toBe(28);
+    expect(state.players.p2.health).toBe(32);
     expect(cardIds(state.players.p1.hand)).toEqual(['brace']);
   });
 
   it('combo: Flicker refunds energy late in a turn, and Resonance adds damage every third card', () => {
     const state = playAll(['spark', 'spark', 'flicker', 'flicker'], { energy: 2, powers: ['resonance'] });
-    // Spark 2, Spark 2, Flicker 4 (+1 energy, Resonance +3), Flicker 4 (+1 energy).
-    expect(state.players.p2.health).toBe(40 - 2 - 2 - 4 - 3 - 4);
+    // Spark 1, Spark 1, Flicker 3 (+1 energy, Resonance +2), Flicker 3 (+1 energy).
+    expect(state.players.p2.health).toBe(40 - 1 - 1 - 3 - 2 - 3);
     expect(state.players.p1.energy).toBe(2);
   });
 
   it('combo (GDD §5): Iron Memory carries shield into the next turn for Ramplate', () => {
     let state = playAll(['stonewall', 'reinforce', 'brace'], { powers: ['iron_memory'] });
-    expect(state.players.p1.shield).toBe(15); // 7, then 3 + 3, then 2
+    expect(state.players.p1.shield).toBe(10); // 5, then 2 + 2, then 1
     state = endTurn(state).state; // p2's turn: p1's shield stays up
-    state = endTurn(state).state; // p1's turn starts: keep half of 15
-    expect(state.players.p1.shield).toBe(7);
+    state = endTurn(state).state; // p1's turn starts: keep half of 10
+    expect(state.players.p1.shield).toBe(5);
     state = play(buildState({ cards: CARDS, p1: { hand: ['ramplate'], shield: state.players.p1.shield } }), 'ramplate').state;
-    expect(state.players.p2.health).toBe(33);
+    expect(state.players.p2.health).toBe(35);
   });
 });
