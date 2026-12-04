@@ -46,6 +46,8 @@ export const CARD_LAYOUT = {
   banner: { x: 22, y: 7, width: 112, height: 20 },
   art: { x: 10, y: 32 },
   tag: { width: 54, height: 16, y: 89 },
+  /** The rarity symbol's top-left corner, on the art's lower right, level with the tag. */
+  rarity: { x: 110, y: 88 },
   rules: { x: 8, y: 110, width: 124, height: 78 },
 } as const;
 

@@ -8,6 +8,7 @@ import { makeComputerTextures } from '../computer/computerArt';
 import { makeRoomTextures } from '../room/roomArt';
 import { CARD_ART_HEIGHT, CARD_ART_WIDTH, makeCardArtTextures } from '../ui/cardArt';
 import { makeFxTextures } from '../ui/fx';
+import { makeRarityIconTextures } from '../ui/rarityIcons';
 import { makeStatusIconTextures } from '../ui/statusIcons';
 import { PLAYER_PORTRAIT, SCENE_KEYS, TEXTURE_KEYS } from './keys';
 
@@ -34,6 +35,7 @@ export class BootScene extends Phaser.Scene {
     }
 
     makeStatusIconTextures(this);
+    makeRarityIconTextures(this);
     makeFxTextures(this);
     makeRoomTextures(this);
     makeComputerTextures(this);

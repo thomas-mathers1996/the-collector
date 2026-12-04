@@ -4,8 +4,9 @@ import { CARD_HEIGHT, CARD_LAYOUT, CARD_LIGHT_TEXT, CARD_WIDTH, COLORS, FONT_FAM
 import { addText, fitText } from './text';
 import { TYPE_LABEL } from './labels';
 import { TEXTURE_KEYS } from '../scenes/keys';
+import { RARITY_ICON_SCALE } from './rarityIcons';
 
-const { banner, art: ART, tag: TAG, rules: RULES } = CARD_LAYOUT;
+const { banner, art: ART, tag: TAG, rules: RULES, rarity: RARITY } = CARD_LAYOUT;
 /** Room for the name on the banner, right of the cost circle. */
 const NAME = { left: 30, right: banner.x + banner.width - 4 } as const;
 const RULES_PADDING = 3;
@@ -51,6 +52,7 @@ export class CardView extends Phaser.GameObjects.Container {
       color: CARD_LIGHT_TEXT,
       shadow: SHADOW,
     }).setOrigin(0.5, 0.5);
+    const rarity = scene.add.image(RARITY.x, RARITY.y, TEXTURE_KEYS.rarityIcon(definition.rarity)).setOrigin(0, 0).setScale(RARITY_ICON_SCALE);
     const rulesWidth = RULES.width - RULES_PADDING * 2;
     const rulesHeight = RULES.height - RULES_PADDING * 2;
     const text = addText(scene, RULES.x + RULES.width / 2, RULES.y + RULES.height / 2, definition.text, {
@@ -68,7 +70,7 @@ export class CardView extends Phaser.GameObjects.Container {
     if (text.height > rulesHeight) text.setLineSpacing(-3);
     fitText(text, rulesWidth, rulesHeight, 9);
 
-    this.add([this.frame, art, cost, costText, name, type, text]);
+    this.add([this.frame, art, cost, costText, name, type, rarity, text]);
     this.setSize(CARD_WIDTH, CARD_HEIGHT);
     scene.add.existing(this);
   }
