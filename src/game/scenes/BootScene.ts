@@ -14,7 +14,7 @@ export const CARD_ART_HEIGHT = 64;
 const GROUPS: readonly CardGroup[] = ['neutral', 'poison', 'fortress', 'spellcasting'];
 
 /**
- * Generates placeholder textures, then opens the bedroom (or, with
+ * Generates placeholder textures, then opens the title screen (or, with
  * `?seed=` in the URL, goes straight to that match). Real art will later be
  * loaded under the same texture keys.
  */
@@ -36,9 +36,9 @@ export class BootScene extends Phaser.Scene {
     makeRoomTextures(this);
     makeComputerTextures(this);
 
-    // GDD §3: the game starts in the bedroom.
+    // The title screen comes first, then the bedroom (GDD §3).
     const fromUrl = setupFromUrl(window.location.search);
-    if (fromUrl === null) this.scene.start(SCENE_KEYS.room, {});
+    if (fromUrl === null) this.scene.start(SCENE_KEYS.title);
     else this.scene.start(SCENE_KEYS.battle, fromUrl);
   }
 

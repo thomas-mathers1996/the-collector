@@ -827,3 +827,14 @@ The champion fell in real match 12 with 20 of 24 cards. That is close to the eco
 - **Save fuzz test:** 40 random careers of 60 steps from a fresh profile (coins, buying and opening boosters, cards, deck edits, matches settled or left open, favourites, sleep, unlocks). Every profile along the way loads back unchanged with no repair notes, apart from the open match, which is never saved.
 **Checked in the browser** (the user's save backed up and restored exactly): the Settings window, the fast-animations switch saved at once and used by the next duel (speed 0.3), both confirmation steps and Esc cancelling, the reset (new player beside the bed with the booster greeting, settings kept, the backup key equal to the old save), the blocked-storage message (simulated by making storage writes fail), and `undoReset` restoring the old save.
 **Reason:** Phase 6 plan, milestone 6.1.
+
+## 2026-12-04: Milestone 6.2: title screen
+
+**Decision:**
+- **The game opens on a title screen**, then the bedroom; a `?seed=` URL still goes straight to its duel. The screen shows the title, the bedroom in miniature (the game's whole world, GDD §3) and three choices driven by Up/Down, Enter or Space, or the mouse.
+- **Continue** shows the save beside it (day, distinct cards, record, and "Champion defeated" once Violet is beaten) and enters the room beside the bed.
+- **New game** asks twice, like the Settings app (GDD §8): "Yes, delete my progress", then "Start over now", each with a warning; Esc or moving to another choice cancels. It uses the same reset as the Settings app, so the old save is kept under the backup key and settings stay.
+- **A brand-new player** (no save found) sees only "Start" and "Controls": there is nothing to delete. An unreadable or repaired save still counts as a save, so Continue and New game both show.
+- **Controls card:** the keys for the room, the computer and duels, drawn over the room picture; Esc hides it.
+**Checked in the browser** (the user's save backed up and restored exactly): the layout, keyboard choice, the controls card, both confirmation steps and both ways of cancelling, Continue into the room beside the bed with the save unchanged, New game (a new player with the free booster and the backup equal to the old save), and the fresh-player menu with no save.
+**Reason:** Phase 6 plan, milestone 6.2.
