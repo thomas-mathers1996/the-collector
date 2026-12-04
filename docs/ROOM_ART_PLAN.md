@@ -1,5 +1,70 @@
 # Room art pass: plan
 
+## Plan v2 (2026-12-05): match the brick-floor reference as closely as possible
+
+Status: **proposed, waiting for Tom's go-ahead** (one decision below). It replaces the approach in "Plan v1" further down. Tom wants the room to look like `references/bedroom-hub/room_collector-bedroom-brick-floor_ai-concept.png` as closely as possible. That image becomes the target, and external tools are allowed.
+
+### Why v1 can't get there
+
+The first pass redraws the room in code and asks PixelLab for each prop separately. However well each piece is done, the result is a new drawing *inspired by* the reference. Every layer drifts a little: colours, outline weight, shading, proportions. Together they never look like the image. The only way to get "this image" is to **build the room from the image itself**, then fix it up.
+
+### The approach in one line
+
+Snap the reference onto a real pixel grid, cut it into layers (frame, wall, floor and one sprite per prop), rebuild only what is hidden behind other things, and lay the game's room out exactly like the picture.
+
+### Decision needed from Tom
+
+The style guide says reference images must never be used as game assets, because most of them are other people's work. This image is an AI concept. **If you made it yourself with an AI tool whose terms let you use the output in your own game, it can become the art.** If it came from somewhere else, we can't ship it, and we fall back to option C below.
+
+### How each layer gets made
+
+| Layer | How | Who |
+| --- | --- | --- |
+| Pixel grid and palette | The reference's "pixels" are about 4.5–5 screen pixels, uneven and blurred (normal for AI art). A script finds the grid, takes the main colour of each cell and reduces the image to a fixed palette of about 48 colours. Output: a clean image about 256×192 true pixels. | Claude (a small Node script in `scripts/art/`, using `pngjs`, about 30 kB with no other dependencies). If the result needs a second opinion, compare it with Phaser's free *Tidy Pixel Art* tool or *Pixel Snapper*. |
+| Room size | The reference is 4:3; the game's room is 3:2. Change the room to **16×12 tiles (256×192)** at ×3 (768×576 on screen), so the picture fits without stretching. | Claude (`src/world`, tests) |
+| Layout and collision | Lay the furniture out exactly where it is in the picture: bed and nightstand top left, desk and computer, the binder shelf, the box shelf with figurines (the display cabinet, for the favourites), card table and stool right, small bookshelf and plants bottom left, round rug and bean bag bottom right, doormat at the door. New footprints and use spots for each piece. | Claude |
+| Floor | Honey brick tiles. Redrawn in code from the snapped image's own colours and brick size, so the floor is complete under the furniture and in the gaps. | Claude |
+| Back wall | Cut straight from the snapped image (cream wall, window and curtains, string lights, cork board, photos, posters, hanging plant). Gaps left by furniture cut-outs are filled with wall. | Claude |
+| Frame and door | Cut from the snapped image (light orange wood), repeated where needed. | Claude |
+| Props (about 14) | Each cut out along its outline into its own PNG with a transparent background: bed, nightstand, desk with monitor and chair, binder shelf, box shelf, card table, stool, small bookshelf, three plants, bean bag, round rug, doormat. Parts hidden behind another prop (a chair leg, the far side of the bean bag) are filled in. | Claude cuts and fills; Tom checks and touches up the 4–5 main pieces in Aseprite (about 1–2 hours) |
+| Glows | The lamp, monitor and under-shelf glows become separate layers, so they can flicker or twinkle later. Purple under-shelf glow turned amber (violet is Luna's colour in the style guide), unless you want to keep it. | Claude |
+| Player | The current 24×40 placeholder won't match. A new character in the same style, four directions with a walk cycle, made in PixelLab from the snapped room as a style reference, then palette-snapped. | Tom generates (PixelLab, about US$12 for a month); Claude cleans and fits |
+| Interaction touches | The arrow, cursor blink, booster twinkles, favourites on the box shelf and dust in the window light are moved to the new spots. | Claude |
+
+### Order of the steps
+
+1. **Tom:** confirm the image can be used, and send the original full-size PNG if the one in `references/` isn't the original.
+2. **Claude:** snap the image to the grid and palette; show it at ×3 beside the original for a yes or no. *(About a session; this is the go or no-go check.)*
+3. **Claude:** change the room to 16×12, lay it out like the picture, update the room tests.
+4. **Claude:** brick floor in code, cut the wall and frame, cut all props, fill hidden parts, put them in. Screenshot beside the reference.
+5. **Tom:** touch up the main props in Aseprite where the cut or fill looks wrong (Claude lists which).
+6. **Tom and Claude:** the player in PixelLab, cleaned and fitted.
+7. **Claude:** glow layers and small movement (string lights, cat breathing, monitor flicker), checks, commit.
+
+### What it costs
+
+- Steps 2–5 and 7: **nothing** beyond Claude's time. `pngjs` is free and open source (MIT).
+- Aseprite for touch-ups: about US$20 once, if you don't have it (LibreSprite is a free alternative).
+- PixelLab for the player and any new props later: about US$12 for one month.
+- Not needed: Retro Diffusion (US$20–65 for the Aseprite extension). LimeZu's Modern Interiors pack (about US$1.50, CC-BY) is a good, cheap, consistent library, but it looks like a different game, so it's option C only.
+
+### Risks
+
+- **Rights:** see the decision above. This is the main risk.
+- **Snapping artefacts:** AI pixel art has blurred, uneven pixels; some edges and small details (cards on the table, figurines) will come out muddy and need hand fixes. Step 2 shows this early.
+- **Hidden parts:** anything behind a prop has to be invented. The floor is easy (it's code); the wall and props need small fills.
+- **New things must match:** every future prop or animation has to be drawn to match this image's style. PixelLab with the room as a style reference gets close, not exact.
+- **Room proportions change:** 16×12 is narrower than today's 18×12; every use spot moves, and the room tests cover that.
+
+### Fallback options
+
+- **B: reference as a style guide only.** Keep the code-drawn room and get every prop from PixelLab or Retro Diffusion with the reference as a style image (Plan v1 below). Closer than today, never "this image".
+- **C: a ready-made pack.** LimeZu Modern Interiors: cheap and consistent, quick, but a different look.
+
+---
+
+## Plan v1 (superseded by v2 if Tom approves it)
+
 Status: **approved by the user on 2026-12-05.** The split between Claude and PixelLab was agreed the same day. Steps 1 and 2 are done, and so are Claude's parts of steps 3, 5 and 7. Next: Tom generates the props in PixelLab (the table below), then Claude snaps them to the palette and puts them in.
 
 ## Goal
