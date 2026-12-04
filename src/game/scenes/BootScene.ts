@@ -92,7 +92,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   /**
-   * The type ribbon across the art's lower edge (CARD_LAYOUT.tag): a banner
+   * The type ribbon between the art and the rules panel (CARD_LAYOUT.tag): a banner
    * with a lit top and a shaded bottom row, over two darker folded tails with
    * a notch cut in their outer ends. Outlined one pixel wide, edge to edge.
    */

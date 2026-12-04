@@ -130,7 +130,7 @@ export class BinderScene extends Phaser.Scene {
     return view;
   }
 
-  /** A small count chip in the top-right corner of a card's art (the type tag sits on its lower edge). */
+  /** A small count chip in the top-right corner of a card's art. */
   private badge(text: string, color: string): Phaser.GameObjects.Container {
     const label = addText(this, 0, 0, text, { fontFamily: FONT_FAMILY, fontSize: '13px', color, fontStyle: 'bold' }).setOrigin(1, 0);
     const box = this.add

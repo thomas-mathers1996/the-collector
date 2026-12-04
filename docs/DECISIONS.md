@@ -984,3 +984,9 @@ The font itself stays Pixel Operator (the user's choice in 6.3); only its colour
 **Decision:** the type tag became a ribbon across the art's lower edge: a 60×15 banner in the group's banner colour with a lit top row and a shaded bottom row, over two darker folded tails with a notch cut in their ends, all outlined. It is its own texture (`TEXTURE_KEYS.typeRibbon(group)`), laid over the art. The word is bold body text ("Attack", "Skill", "Power"), with its capitals centred on the ribbon (`placeCapsTop` in `src/game/ui/text.ts`) rather than its line box. This replaces the small capitals tried just before.
 
 **Reason:** the user still found the tag poor. The real fault was that the art, drawn over the card frame, hid the top half of the tag, so the word never sat inside its box. The small capitals were also too faint at normal size.
+
+## 2026-12-05: The type ribbon moved below the art
+
+**Decision:** the type ribbon sits in the gap between the art and the rules panel instead of across the art's lower edge, so it covers none of the art. To make room the art moved up 1 pixel (y 31), the ribbon is 13 pixels tall (y 98), the rules panel starts 6 pixels lower (y 116, 72 tall) and the rarity symbol moved inside the art's lower-right corner (y 75). Every card's rules text still fits at 16 px; Iron Memory now drops its bold like Flicker, Echo Pulse and Resonance.
+
+**Reason:** the user asked for the ribbon to stop covering the art.

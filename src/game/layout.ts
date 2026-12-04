@@ -44,16 +44,17 @@ export const GROUP_COLORS: Record<CardGroup, { face: number; art: number; accent
  */
 export const CARD_LAYOUT = {
   banner: { x: 22, y: 7, width: 112, height: 20 },
-  art: { x: 10, y: 32 },
+  art: { x: 10, y: 31 },
   /**
-   * The type ribbon, centred across the art's lower edge: a body `width` ×
-   * `height` from `y`, and a darker folded tail `tail` pixels long behind
-   * each end, `tailDrop` pixels lower, with a notch cut in it.
+   * The type ribbon, centred in the gap between the art and the rules panel
+   * so it covers neither: a body `width` × `height` from `y`, and a darker
+   * folded tail `tail` pixels long behind each end, `tailDrop` pixels lower,
+   * with a notch cut in it.
    */
-  tag: { width: 60, height: 15, y: 89, tail: 6, tailDrop: 4 },
-  /** The rarity symbol's top-left corner, on the art's lower right, level with the tag. */
-  rarity: { x: 110, y: 88 },
-  rules: { x: 8, y: 110, width: 124, height: 78 },
+  tag: { width: 60, height: 13, y: 98, tail: 6, tailDrop: 3 },
+  /** The rarity symbol's top-left corner, inside the art's lower right corner. */
+  rarity: { x: 110, y: 75 },
+  rules: { x: 8, y: 116, width: 124, height: 72 },
 } as const;
 
 /** Light text on a card's dark banner, tag and rules panel. */
