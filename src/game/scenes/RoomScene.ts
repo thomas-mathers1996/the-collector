@@ -4,7 +4,7 @@ import { DISPLAY_SLOTS, profileStats, sleep } from '../../meta';
 import { facingTarget, furniture, FURNITURE, move, ROOM, spotFor, type Facing, type InteractableId, type Point } from '../../world';
 import { COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH, GROUP_COLORS } from '../layout';
 import { getProfile, lastLoad, saveBlocked, setProfile } from '../profileStore';
-import { ROOM_PALETTE } from '../room/roomArt';
+import { drawRoomFrame, ROOM_PALETTE } from '../room/roomArt';
 import { firstVisit, rememberSpot, savedSpot } from '../room/roomState';
 import { RoomTouches } from '../room/roomTouches';
 import { addText, setTextSize } from '../ui/text';
@@ -95,13 +95,8 @@ export class RoomScene extends Phaser.Scene {
 
   create(): void {
     this.cameras.main.setBackgroundColor(COLORS.background);
-    const scaled = { width: ROOM.width * ROOM_SCALE, height: ROOM.height * ROOM_SCALE };
-    // A thick wooden frame around the cutaway room (STYLE_GUIDE.md §4).
-    this.add
-      .rectangle(ROOM_ORIGIN.x - 12, ROOM_ORIGIN.y - 12, scaled.width + 24, scaled.height + 24, ROOM_PALETTE.woodDark)
-      .setOrigin(0, 0)
-      .setStrokeStyle(4, ROOM_PALETTE.ink)
-      .setDepth(-3);
+    // A thick orange frame around the cutaway room (STYLE_GUIDE.md §4).
+    drawRoomFrame(this, ROOM_ORIGIN, ROOM_SCALE, -3);
     this.add.image(ROOM_ORIGIN.x, ROOM_ORIGIN.y, TEXTURE_KEYS.roomBase).setOrigin(0, 0).setScale(ROOM_SCALE).setDepth(-2);
     for (const piece of FURNITURE) {
       const image = this.add

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { furniture, type InteractableId, type Point } from '../../world';
 import { TEXTURE_KEYS } from '../scenes/keys';
 import { twinkle } from '../ui/fx';
-import { ARROW_ROWS, ROOM_PALETTE } from './roomArt';
+import { ARROW_ROWS, ROOM_PALETTE, ROOM_WINDOW } from './roomArt';
 
 /** Arrow bob and cursor blink, in milliseconds per step. */
 const ARROW_BOB_MS = 320;
@@ -10,7 +10,7 @@ const CURSOR_BLINK_MS = 530;
 /** Dust in the window light: how many specks, how often they drift a pixel, how long each lives (in drifts). */
 const MOTES = { count: 4, stepMs: 380, life: 14 } as const;
 /** Room pixels: the window on the back wall, the computer's text cursor, and the boosters on the desk. */
-const WINDOW = { x: 115, y: 6, width: 10, height: 12 } as const;
+const WINDOW = ROOM_WINDOW;
 const CURSOR = { x: 10, y: 8, width: 2, height: 2 } as const;
 const BOOSTERS = { x: 24, y: 0, width: 16, height: 10 } as const;
 const ARROW_WIDTH = ARROW_ROWS[0].length;

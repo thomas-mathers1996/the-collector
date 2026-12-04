@@ -4,7 +4,7 @@ import { isChampionDefeated, profileStats } from '../../meta';
 import { FURNITURE, ROOM, START_SPOT } from '../../world';
 import { COLORS, FONT_FAMILY, GAME_HEIGHT } from '../layout';
 import { getProfile, lastLoad, resetProfile } from '../profileStore';
-import { ROOM_PALETTE } from '../room/roomArt';
+import { drawRoomFrame } from '../room/roomArt';
 import { resetRoomState } from '../room/roomState';
 import { Button } from '../ui/Button';
 import { addText } from '../ui/text';
@@ -208,9 +208,7 @@ export class TitleScene extends Phaser.Scene {
   /** The bedroom in miniature, with the player beside the bed: the game's whole world (GDD §3). */
   private drawRoomPreview(): void {
     const { x, y } = PREVIEW;
-    const width = ROOM.width * PREVIEW_SCALE;
-    const height = ROOM.height * PREVIEW_SCALE;
-    this.add.rectangle(x - 8, y - 8, width + 16, height + 16, ROOM_PALETTE.woodDark).setOrigin(0, 0).setStrokeStyle(4, ROOM_PALETTE.ink);
+    drawRoomFrame(this, { x, y }, PREVIEW_SCALE, -3);
     this.add.image(x, y, TEXTURE_KEYS.roomBase).setOrigin(0, 0).setScale(PREVIEW_SCALE);
     // Sorted like the room: flat things under everything, the rest (and the player) by where they meet the floor.
     for (const piece of FURNITURE) {

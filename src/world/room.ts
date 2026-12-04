@@ -23,7 +23,10 @@ export type Facing = 'up' | 'down' | 'left' | 'right';
 /** Furniture the player can use, each with one job (GDD §3). */
 export type InteractableId = 'computer' | 'desk' | 'bookshelf' | 'cabinet' | 'bed';
 
-export type FurnitureId = InteractableId | 'plant' | 'rug';
+/** Decoration that only makes the room feel lived in (STYLE_GUIDE.md §2: cosy and owned). */
+export type DecorId = 'nightstand' | 'armchair' | 'lamp' | 'plant' | 'tallPlant' | 'rug';
+
+export type FurnitureId = InteractableId | DecorId;
 
 /** A feet position and the way the player faces there. */
 export interface Spot {
@@ -72,6 +75,30 @@ export const FURNITURE: readonly Furniture[] = [
     sprite: { x: 198, y: 64, width: 18, height: 40 },
     collision: { x: 198, y: 80, width: 18, height: 24 },
     use: { prompt: 'Look at the display cabinet', spot: { x: 186, y: 96, facing: 'right' } },
+  },
+  {
+    id: 'nightstand',
+    sprite: { x: 48, y: 18, width: 16, height: 30 },
+    collision: { x: 49, y: 34, width: 14, height: 14 },
+    use: null,
+  },
+  {
+    id: 'armchair',
+    sprite: { x: 29, y: 98, width: 22, height: 24 },
+    collision: { x: 30, y: 110, width: 20, height: 12 },
+    use: null,
+  },
+  {
+    id: 'lamp',
+    sprite: { x: 53, y: 90, width: 10, height: 32 },
+    collision: { x: 55, y: 116, width: 6, height: 6 },
+    use: null,
+  },
+  {
+    id: 'tallPlant',
+    sprite: { x: 194, y: 104, width: 20, height: 32 },
+    collision: { x: 197, y: 126, width: 14, height: 10 },
+    use: null,
   },
   {
     id: 'plant',

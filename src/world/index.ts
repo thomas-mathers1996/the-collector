@@ -7,4 +7,4 @@ export { contains, expand, overlaps } from './geometry';
 export type { Point, Rect } from './geometry';
 export { blockers, facingTarget, HITBOX, hitbox, isFree, move, REACH, reachPoint } from './movement';
 export { FURNITURE, furniture, isInteractable, ROOM, spotFor, START_SPOT, TILE } from './room';
-export type { Facing, Furniture, FurnitureId, InteractableId, Spot } from './room';
+export type { DecorId, Facing, Furniture, FurnitureId, InteractableId, Spot } from './room';
