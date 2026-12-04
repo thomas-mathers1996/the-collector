@@ -46,12 +46,15 @@ export class CardView extends Phaser.GameObjects.Container {
     // A long name (Catalytic Burst) drops the bold rather than the size, so it stays on one line.
     if (name.width > nameWidth) name.setFontStyle('');
     fitText(name, nameWidth, banner.height, 9);
-    const type = addText(scene, CARD_WIDTH / 2, TAG.y + TAG.height / 2, TYPE_LABEL[definition.type], {
+    // The type tag reads like a label: small capitals (the crisp 8 px face) with room around them,
+    // placed on whole pixels so the one-pixel strokes stay sharp.
+    const type = addText(scene, 0, 0, TYPE_LABEL[definition.type].toUpperCase(), {
       fontFamily: FONT_FAMILY,
-      fontSize: '13px',
+      fontSize: '10px',
       color: CARD_LIGHT_TEXT,
       shadow: SHADOW,
-    }).setOrigin(0.5, 0.5);
+    });
+    type.setPosition(Math.round((CARD_WIDTH - type.width) / 2), TAG.y + Math.round((TAG.height - type.height) / 2));
     const rarity = scene.add.image(RARITY.x, RARITY.y, TEXTURE_KEYS.rarityIcon(definition.rarity)).setOrigin(0, 0).setScale(RARITY_ICON_SCALE);
     const rulesWidth = RULES.width - RULES_PADDING * 2;
     const rulesHeight = RULES.height - RULES_PADDING * 2;

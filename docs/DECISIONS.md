@@ -972,3 +972,9 @@ The font itself stays Pixel Operator (the user's choice in 6.3); only its colour
 
 **Decision (user asked for a symbol for the rarity):** each card shows its rarity on the art's lower-right corner, level with the type tag, the way trading card games do: a circle for common, a diamond for uncommon and a star for rare. The shapes tell the rarities apart without colour, and the colours match the rarity colours used elsewhere (lavender, blue, gold). They are 9×9 pixel icons drawn at ×2 with an ink outline, like the duel status icons (`src/game/ui/rarityIcons.ts`, `TEXTURE_KEYS.rarityIcon`, placed at `CARD_LAYOUT.rarity`), so they show everywhere a card does: the hand, the binder, the deckbuilder preview, the booster reveal and the cabinet.
 **Reason:** rarity was only written out in the binder's full-size view and the booster reveal, so a card's rarity could not be seen at a glance.
+
+## 2026-12-05: Type tags in small capitals
+
+**Decision:** the type tag on a card's art ("ATTACK", "SKILL", "POWER") uses the crisp small face (Pixel Operator 8 at 8 px) in capitals instead of 16 px body text, and is placed on whole pixels in the middle of its 54×16 box.
+
+**Reason:** the user found the tag text cramped: the 16 px face filled the box edge to edge, and its lowercase letters sat off-centre. Capitals at 8 px have no descenders, so they centre evenly with 3–6 px around them, read like a label and stay sharp at ×1 and in the ×2 previews.
