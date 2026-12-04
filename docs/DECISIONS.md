@@ -703,3 +703,9 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 3. **Soften losing streaks.** Raise the loss reward from 10 to 15–20, so a stuck player still gets a booster every 3–4 losses.
 4. **Late-game duplicates.** Boosters become empty after about 10. Duplicate protection (a slot rerolls a card already owned up to its copy limit) is a small change to `openPack`; converting extras to coins is out of Phase 4 scope (GDD §10a-style idea for later).
 **Reason:** Phase 4 plan, milestone 4.6 ("the economy sim, the full loop from a fresh save, findings, options to the user").
+
+## 2026-12-04: Phase 4 complete: the economy keeps its numbers
+
+**Decision:** The user chose option 1 after milestone 4.6: keep the planned economy (win 50, loss 10, first-win bonus 25, booster 50 with three commons, one uncommon and a 20% rare slot). Phase 4 is complete.
+**Left for later (recorded, not scheduled):** making Violet the hardest rival for decks built from boosters (Luna is now the wall), a larger loss reward to soften losing streaks, and duplicate protection for late boosters. The economy sim (`npm run sim -- --economy`) measures any of them.
+**Reason:** The champion falls in roughly an hour of play and needs cards from boosters, which is what the Phase 4 plan wanted; the remaining issues are about the late game and rival order, which the user prefers to revisit with later content.
