@@ -65,12 +65,12 @@ export class BinderScene extends Phaser.Scene {
     FILTERS.forEach((filter, i) => {
       const label = filter === 'all' ? 'All' : GROUP_LABEL[filter];
       this.filterButtons.push(
-        new Button(this, { x: GRID_LEFT + i * 136, y: 62, width: 128, height: 34 }, `${i + 1} ${label}`, () => {
+        new Button(this, { x: GRID_LEFT + i * 136, y: 62, width: 128, height: 34 }, label, () => {
           this.setFilter(filter);
         }, 15),
       );
     });
-    addText(this, GRID_LEFT + FILTERS.length * 136 + 8, 64, `Click a card to inspect it.\nEsc: back to the ${this.fromRoom ? 'room' : 'menu'}.`, {
+    addText(this, GRID_LEFT + FILTERS.length * 136 + 8, 64, `Click a card to inspect it. Keys 1–5 filter.\nEsc: back to the ${this.fromRoom ? 'room' : 'menu'}.`, {
       fontFamily: FONT_FAMILY,
       fontSize: '13px',
       color: COLORS.mutedText,
