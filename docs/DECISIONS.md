@@ -816,3 +816,14 @@ The champion fell in real match 12 with 20 of 24 cards. That is close to the eco
 
 **Decision:** Phase 6 (saves and polish, GDD §9.6) has six milestones, listed in CLAUDE.md: save safety and settings, a title screen, readability (a pixel font), synthesised sound effects, animations and feel, and a final tune and playtest including the going-first decision. Defaults: improve code-drawn art only where it hurts readability, no music, no stalemate rule, no new cards or mechanics.
 **Reason:** Approved by the user.
+
+## 2026-12-04: Milestone 6.1: save safety and settings
+
+**Decision:**
+- **Settings are separate from progress:** a versioned `Settings` object (`src/meta/settings.ts`: volume, mute, fast animations) under its own storage key, so starting a new game keeps them. Bad fields fall back to their defaults one by one. Volume and mute are stored now and get their controls with sound in 6.4.
+- **Fast animations** became a setting: duels start at the saved speed, and F during a duel changes the setting as well (before, F lasted only for the session's duels).
+- **New game (GDD §8, "an explicit reset option with confirmation"):** a Settings app on the computer (key 3). "Start a new game…" needs two more clicks, each with a stronger warning; Esc cancels. The old save is copied to `the-collector.save.before-reset` first, and `profile.undoReset()` in the dev console puts it back. After a reset the player starts beside the bed and is greeted like a new player.
+- **Blocked storage:** a write probe at start-up and every save's result set `saveBlocked()`. The room's first message of a session then warns that progress will be lost, and the Settings app says the same.
+- **Save fuzz test:** 40 random careers of 60 steps from a fresh profile (coins, buying and opening boosters, cards, deck edits, matches settled or left open, favourites, sleep, unlocks). Every profile along the way loads back unchanged with no repair notes, apart from the open match, which is never saved.
+**Checked in the browser** (the user's save backed up and restored exactly): the Settings window, the fast-animations switch saved at once and used by the next duel (speed 0.3), both confirmation steps and Esc cancelling, the reset (new player beside the bed with the booster greeting, settings kept, the backup key equal to the old save), the blocked-storage message (simulated by making storage writes fail), and `undoReset` restoring the old save.
+**Reason:** Phase 6 plan, milestone 6.1.
