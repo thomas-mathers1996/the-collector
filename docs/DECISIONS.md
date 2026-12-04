@@ -805,3 +805,9 @@ The champion fell in real match 12 with 20 of 24 cards. That is close to the eco
 | A playtester can spend about 30 minutes playing, opening packs and trying decks, with a reason to continue | **Not judged:** this needs a human. By the economy sim the champion falls after 7–9 real matches (roughly an hour of play), but whether it is fun is for the user's own playtest |
 
 **Reason:** Phase 5 plan, milestone 5.6.
+
+## 2026-12-04: Phase 5 complete: the bedroom
+
+**Decision:** The user closed Phase 5 after milestone 5.6. The MVP's whole loop now runs from the room: walk, duel rivals at the computer, buy and open boosters, build the deck at the desk, browse the binder, show favourites in the cabinet and sleep to the next day.
+**Open:** the GDD §11 item about 30 minutes of enjoyable play needs a human playtest; the user decides when it is met. The open design questions (going first, stalemates, shield against poison) carry over to Phase 6.
+**Reason:** Approved by the user.
