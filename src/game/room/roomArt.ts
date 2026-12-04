@@ -26,21 +26,22 @@ export const ROOM_PALETTE = {
   wallShade: 0xe3cfa8,
   wallDeep: 0xc9ae84,
   // Floor: honey-orange planks, lit from the top left.
-  floor: 0xd8924f,
-  floorLight: 0xe6a864,
-  floorMid: 0xcc8546,
+  floor: 0xde9752,
+  floorLight: 0xf0b56f,
+  floorMid: 0xd48b4a,
+  floorWarm: 0xe59e58,
   floorShade: 0xb06a35,
-  floorSeam: 0x8a4c28,
+  floorSeam: 0x95522b,
   // Furniture wood and the outline colour.
   wood: 0xa4661f,
   woodLight: 0xc98a3c,
   woodDark: 0x814328,
   woodDeep: 0x5e3020,
   ink: 0x412b1c,
-  // The cutaway frame.
-  frame: 0xef8d32,
-  frameLight: 0xf8b860,
-  frameDark: 0xb5601f,
+  // The cutaway frame: dark wood, as in the main room reference.
+  frame: 0x8a5030,
+  frameLight: 0xb0703e,
+  frameDark: 0x5c321e,
   // Olive textiles (curtains, blanket, rugs, bean bag) and plants.
   olive: 0x8a9a48,
   oliveLight: 0xa9b763,
@@ -170,11 +171,6 @@ function outlinedEllipse(g: Graphics, cx: number, cy: number, rx: number, ry: nu
   ellipse(g, cx, cy, rx - 1, ry - 1, fill);
 }
 
-/** Soft light: stacked ellipses, faint at the edge and brighter in the middle. */
-function glow(g: Graphics, cx: number, cy: number, rx: number, ry: number, color: number, alpha: number): void {
-  for (const k of [1, 0.72, 0.46] as const) ellipse(g, cx, cy, Math.round(rx * k), Math.round(ry * k), color, alpha);
-}
-
 /** A repeatable 0–1 value for a grid position, so textures come out the same every time. */
 function noise(x: number, y: number): number {
   let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0;
@@ -217,10 +213,11 @@ export function makeRoomTextures(scene: Phaser.Scene): void {
 }
 
 /**
- * The thick orange frame around the cutaway room (STYLE_GUIDE.md §4), in
- * screen space around a room drawn at `origin` and `scale`: a soft drop
- * shadow, an ink outline and a bevelled band that joins the side and front
- * walls painted into the room texture.
+ * The wooden frame around the cutaway room (STYLE_GUIDE.md §4, main room
+ * reference), in screen space around a room drawn at `origin` and `scale`:
+ * a soft drop shadow, an ink outline, dark wood boards with a little grain,
+ * a lit bevel on the outer edge and a dark lip on the inner edge, joining
+ * the side and front walls painted into the room texture.
  */
 export function drawRoomFrame(scene: Phaser.Scene, origin: Point, scale: number, depth: number): Phaser.GameObjects.Graphics {
   const g = scene.add.graphics().setDepth(depth);
@@ -236,89 +233,210 @@ export function drawRoomFrame(scene: Phaser.Scene, origin: Point, scale: number,
   rect(g, x, y, width - s, height - s, P.frame);
   rect(g, x, y, width - s, s, P.frameLight);
   rect(g, x, y, s, height - s, P.frameLight);
+  // Grain along the top and bottom boards, and down the sides.
+  const cols = Math.floor(width / s);
+  for (let i = 0; i < cols; i += 1) {
+    const n = noise(i, 11);
+    if (n < 0.22) rect(g, x + i * s, y + 2 * s, Math.ceil(n * 30) * s, s, P.frameDark, 0.35);
+    const m = noise(i, 29);
+    if (m < 0.22) rect(g, x + i * s, y + height - 3 * s, Math.ceil(m * 30) * s, s, P.frameDark, 0.35);
+  }
+  const rowsTall = Math.floor(height / s);
+  for (let j = 0; j < rowsTall; j += 1) {
+    if (noise(5, j) < 0.15) rect(g, x + 2 * s, y + j * s, s, 3 * s, P.frameDark, 0.35);
+    if (noise(7, j) < 0.15) rect(g, x + width - 3 * s, y + j * s, s, 3 * s, P.frameDark, 0.35);
+  }
   // Seams between the frame's boards, matching the ones painted on the front wall.
   for (const seam of FRAME_SEAMS) {
     rect(g, origin.x + seam * s, y + s, s, band - 2 * s, P.frameDark);
     rect(g, origin.x + seam * s, origin.y + ROOM.height * s, s, band - s, P.frameDark);
   }
   // The lip where the back wall meets the frame.
-  rect(g, origin.x - s, origin.y - s, ROOM.width * s + 2 * s, s, P.frameDark);
+  rect(g, origin.x - s, origin.y - s, ROOM.width * s + 2 * s, s, P.woodDeep);
   return g;
 }
 
 function paintRoom(g: Graphics): void {
+  const light = new LightMap(ROOM.width, ROOM.height);
   paintFloor(g);
   paintWall(g);
   paintWindow(g);
   paintWallDecor(g);
-  paintLight(g);
-  paintFloorShadows(g);
+  addLight(light);
+  addFloorShadows(light);
+  light.paint(g);
   paintRoomEdges(g);
 }
 
+/** A 4×4 ordered-dither threshold for a pixel, in [0, 1). */
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5] as const;
+function bayer(x: number, y: number): number {
+  return ((BAYER[(y % 4) * 4 + (x % 4)] ?? 0) + 0.5) / 16;
+}
+
 /**
- * Honey planks of mixed lengths in staggered rows (STYLE_GUIDE.md §2, main
- * reference): each board has its own tone, a lit top edge, a dark seam
- * below, a little grain and a nail pair at each end.
+ * Soft light and shade for the room, worked out per pixel, then drawn as a
+ * few alpha levels with ordered dithering between them. That gives smooth
+ * gradients (lamp pools, the window's light, shadows that fade out) that
+ * still sit on the pixel grid, instead of hard-edged stacked ellipses.
+ */
+class LightMap {
+  private readonly layers = new Map<number, Float32Array>();
+  private readonly dark: Float32Array;
+
+  constructor(
+    private readonly width: number,
+    private readonly height: number,
+  ) {
+    this.dark = new Float32Array(width * height);
+  }
+
+  /** Adds light of `color` falling off from the centre of an ellipse: `strength` at the centre, 0 at the edge. */
+  glow(cx: number, cy: number, rx: number, ry: number, color: number, strength: number): void {
+    const layer = this.layer(color);
+    this.each(cx - rx, cy - ry, rx * 2, ry * 2, (x, y) => {
+      const dx = (x + 0.5 - cx) / rx;
+      const dy = (y + 0.5 - cy) / ry;
+      const d = dx * dx + dy * dy;
+      if (d < 1) layer[y * this.width + x] = (layer[y * this.width + x] ?? 0) + strength * (1 - d) * (1 - d);
+    });
+  }
+
+  /** Adds light of `color` from any per-pixel function. */
+  light(color: number, area: { x: number; y: number; width: number; height: number }, amount: (x: number, y: number) => number): void {
+    const layer = this.layer(color);
+    this.each(area.x, area.y, area.width, area.height, (x, y) => {
+      layer[y * this.width + x] = (layer[y * this.width + x] ?? 0) + amount(x, y);
+    });
+  }
+
+  /** Adds shade (ink) from a per-pixel function. */
+  shade(area: { x: number; y: number; width: number; height: number }, amount: (x: number, y: number) => number): void {
+    this.each(area.x, area.y, area.width, area.height, (x, y) => {
+      this.dark[y * this.width + x] = (this.dark[y * this.width + x] ?? 0) + amount(x, y);
+    });
+  }
+
+  paint(g: Graphics): void {
+    this.paintLayer(g, this.dark, P.ink, 0.045, 0.5);
+    for (const [color, layer] of this.layers) this.paintLayer(g, layer, color, 0.04, 0.45);
+  }
+
+  /** Quantises each pixel to a multiple of `step` (dithered between levels) and draws runs of equal alpha. */
+  private paintLayer(g: Graphics, values: Float32Array, color: number, step: number, cap: number): void {
+    for (let y = 0; y < this.height; y++) {
+      let runStart = 0;
+      let runLevel = 0;
+      for (let x = 0; x <= this.width; x++) {
+        let level = 0;
+        if (x < this.width) {
+          const v = Math.min(cap, values[y * this.width + x] ?? 0) / step;
+          const base = Math.floor(v);
+          level = base + (v - base > bayer(x, y) ? 1 : 0);
+        }
+        if (x === this.width || level !== runLevel) {
+          if (runLevel > 0) rect(g, runStart, y, x - runStart, 1, color, runLevel * step);
+          runStart = x;
+          runLevel = level;
+        }
+      }
+    }
+  }
+
+  private layer(color: number): Float32Array {
+    let layer = this.layers.get(color);
+    if (layer === undefined) {
+      layer = new Float32Array(this.width * this.height);
+      this.layers.set(color, layer);
+    }
+    return layer;
+  }
+
+  private each(x0: number, y0: number, w: number, h: number, visit: (x: number, y: number) => void): void {
+    const left = Math.max(0, Math.floor(x0));
+    const top = Math.max(0, Math.floor(y0));
+    const right = Math.min(this.width, Math.ceil(x0 + w));
+    const bottom = Math.min(this.height, Math.ceil(y0 + h));
+    for (let y = top; y < bottom; y++) for (let x = left; x < right; x++) visit(x, y);
+  }
+}
+
+/** Plank rows: 5 pixels of board and a 1-pixel seam. */
+const PLANK_ROW = 6;
+
+/**
+ * Honey planks in staggered rows (STYLE_GUIDE.md §2, main reference): long,
+ * narrow boards in close tones, each with a lit top edge, a shaded lower
+ * edge, a lit end and a dark joint, and wood grain that runs along it.
  */
 function paintFloor(g: Graphics): void {
   const { width, height, floor } = ROOM;
   rect(g, 0, floor.y, width, height - floor.y, P.floor);
-  const lengths = [44, 30, 52, 36, 48, 28, 40, 56, 34] as const;
-  const tones = [P.floor, P.floorLight, P.floorMid, P.floor, P.floorMid, P.floorLight] as const;
-  for (let row = 0, y = floor.y; y < floor.y + floor.height; y += 8, row++) {
-    let x = floor.x - ((row * 19) % 40);
-    for (let i = row * 3; x < floor.x + floor.width; i++) {
-      const length = pick(lengths, i, 40);
+  const lengths = [26, 34, 22, 40, 30, 36, 24, 44, 28, 32] as const;
+  const tones = [P.floor, P.floorMid, P.floor, P.floorWarm, P.floor, P.floorMid] as const;
+  for (let row = 0, y = floor.y; y < floor.y + floor.height; y += PLANK_ROW, row++) {
+    let x = floor.x - Math.floor(noise(row, 3) * 30);
+    for (let i = row * 7; x < floor.x + floor.width; i++) {
+      const length = pick(lengths, Math.floor(noise(i, row) * lengths.length), 30);
       const tone = pick(tones, Math.floor(noise(row, i) * tones.length), P.floor);
-      rect(g, x, y, length, 7, tone);
-      rect(g, x, y, length, 1, tone === P.floorLight ? P.wallLight : P.floorLight, 0.55);
-      // Grain: a few short streaks along the board.
-      const streaks = Math.floor(length / 14);
-      for (let k = 0; k < streaks; k++) {
-        const gx = x + 4 + Math.floor(noise(i, k + 7) * (length - 12));
-        const gy = y + 2 + Math.floor(noise(k + 3, i) * 4);
-        rect(g, gx, gy, 3 + Math.floor(noise(gx, gy) * 5), 1, P.floorShade, 0.4);
+      rect(g, x, y, length, PLANK_ROW - 1, tone);
+      // Lit top edge, shaded bottom edge.
+      rect(g, x, y, length, 1, P.floorLight, 0.75);
+      rect(g, x, y + PLANK_ROW - 2, length, 1, P.floorShade, 0.45);
+      // Grain: long thin streaks, one darker and one lighter, broken here and there.
+      const grainY = y + 1 + Math.floor(noise(i, 17) * 3);
+      for (let gx = x + 2; gx < x + length - 3; gx++) {
+        const n = noise(gx, grainY + i);
+        if (n < 0.55) rect(g, gx, grainY, 1, 1, P.floorShade, 0.28);
       }
-      // A nail at each end, and the joint: a dark line with a lit pixel after it.
-      rect(g, x + 2, y + 3, 1, 1, P.floorSeam, 0.5);
-      rect(g, x + length - 3, y + 3, 1, 1, P.floorSeam, 0.5);
-      rect(g, x + length - 1, y, 1, 7, P.floorSeam, 0.85);
+      const lightY = y + 1 + ((grainY - y) % 3 === 0 ? 2 : 1);
+      if (lightY !== grainY) {
+        for (let gx = x + 4; gx < x + length - 5; gx++) if (noise(gx, lightY * 3 + i) < 0.3) rect(g, gx, lightY, 1, 1, P.floorLight, 0.35);
+      }
+      // A knot on some boards.
+      if (noise(i, row + 41) < 0.18) {
+        const kx = x + 6 + Math.floor(noise(row, i + 5) * (length - 12));
+        rect(g, kx, y + 2, 2, 1, P.floorSeam, 0.45);
+        rect(g, kx - 1, y + 2, 1, 1, P.floorShade, 0.4);
+        rect(g, kx + 2, y + 2, 1, 1, P.floorShade, 0.4);
+      }
+      // Joint: the end of this board in shadow, the start of the next lit.
+      rect(g, x + length - 1, y, 1, PLANK_ROW - 1, P.floorSeam, 0.8);
+      rect(g, x + length, y, 1, PLANK_ROW - 1, P.floorLight, 0.45);
       x += length;
     }
-    rect(g, 0, y + 7, width, 1, P.floorSeam, 0.7);
+    rect(g, 0, y + PLANK_ROW - 1, width, 1, P.floorSeam, 0.75);
   }
-  // Shade where the floor meets the back wall and the left wall.
-  rect(g, 0, floor.y, width, 2, P.ink, 0.22);
-  rect(g, 0, floor.y + 2, width, 2, P.ink, 0.08);
-  rect(g, floor.x, floor.y, 3, floor.height, P.ink, 0.1);
 }
 
-/** Cream plaster with a faint texture, a crown line at the top, and a wooden skirting board. */
+/** Cream plaster in two close tones, a crown moulding at the top and a wooden skirting board. */
 function paintWall(g: Graphics): void {
   const { width } = ROOM;
   rect(g, 0, 0, width, SKIRTING_Y, P.wallCream);
-  for (let y = 3; y < SKIRTING_Y; y += 2) {
-    for (let x = (y * 3) % 5; x < width; x += 5) {
-      const n = noise(x, y);
-      if (n < 0.18) rect(g, x, y, 1, 1, P.wallShade, 0.6);
-      else if (n > 0.93) rect(g, x, y, 1, 1, P.wallLight);
+  // Faint plaster texture: soft, wide patches of the lighter cream.
+  for (let y = 4; y < SKIRTING_Y - 2; y += 3) {
+    for (let x = 0; x < width; x += 7) {
+      if (noise(x, y) < 0.12) rect(g, x, y, 4 + Math.floor(noise(y, x) * 6), 1, P.wallLight, 0.6);
     }
   }
   // Crown moulding under the frame.
-  rect(g, 0, 0, width, 1, P.woodDark);
-  rect(g, 0, 1, width, 1, P.wallShade);
-  rect(g, 0, 2, width, 1, P.wallLight);
-  // The wall darkens a little towards the floor.
-  rect(g, 0, SKIRTING_Y - 3, width, 3, P.wallShade, 0.5);
+  rect(g, 0, 0, width, 1, P.woodDeep);
+  rect(g, 0, 1, width, 1, P.woodDark);
+  rect(g, 0, 2, width, 1, P.wood);
+  rect(g, 0, 3, width, 1, P.wallShade);
   // Skirting board.
   const y = SKIRTING_Y;
+  rect(g, 0, y - 1, width, 1, P.wallDeep, 0.6);
   rect(g, 0, y, width, 6, P.wood);
   rect(g, 0, y, width, 1, P.woodLight);
-  rect(g, 0, y + 1, width, 1, P.woodLight, 0.5);
+  rect(g, 0, y + 1, width, 1, P.woodLight, 0.4);
+  rect(g, 0, y + 3, width, 1, P.woodDark, 0.4);
   rect(g, 0, y + 4, width, 1, P.woodDark);
   rect(g, 0, y + 5, width, 1, P.woodDeep);
-  for (let x = 30; x < width; x += 60) rect(g, x, y + 1, 1, 3, P.woodDark, 0.6);
+  for (let x = 36; x < width; x += 72) {
+    rect(g, x, y + 1, 1, 4, P.woodDeep, 0.7);
+    rect(g, x + 1, y + 1, 1, 4, P.woodLight, 0.5);
+  }
 }
 
 /** The curtained window at dusk on the back wall, between the bed and the desk. */
@@ -421,57 +539,79 @@ function paintWallDecor(g: Graphics): void {
 }
 
 /**
- * Warm light (STYLE_GUIDE.md §2: lamps, string lights, glow under the back
- * wall): the bedside lamp on the wall and floor, the monitor's cool glow,
- * the string lights, an amber strip along the skirting board and the
- * window's light falling on the floor.
+ * Light and shade (STYLE_GUIDE.md §2: lamps, string lights, a glow under the
+ * back wall; light from the top left): the wall darkening towards the
+ * ceiling, the floor darkening towards the walls and the front, the bedside
+ * lamp, the string lights, the monitor's cool glow, an amber strip along the
+ * skirting board, a pool over the card table, and the window's light
+ * slanting across the floor.
  */
-function paintLight(g: Graphics): void {
-  const { floor } = ROOM;
+function addLight(light: LightMap): void {
+  const { floor, width } = ROOM;
+  // Wall: shade under the ceiling and in the top corners.
+  light.shade({ x: 0, y: 0, width, height: SKIRTING_Y }, (x, y) => {
+    const top = Math.max(0, 1 - y / 26) * 0.16;
+    const side = Math.max(0, 1 - Math.min(x, width - x) / 60) * 0.1;
+    return top + side;
+  });
+  // Floor: darker towards the side walls and the front, lightest in the middle.
+  light.shade({ x: 0, y: floor.y, width, height: floor.height }, (x, y) => {
+    const fromSide = Math.min(x - floor.x, floor.x + floor.width - x);
+    const sides = Math.max(0, 1 - fromSide / 40) * 0.09;
+    const front = Math.max(0, (y - floor.y - floor.height * 0.6) / (floor.height * 0.4)) * 0.08;
+    const wall = Math.max(0, 1 - (y - floor.y) / 8) * 0.2;
+    return sides + front + wall;
+  });
   // Amber strip along the skirting board (warmer than the reference's violet: §2 keeps violet for Luna).
-  rect(g, 0, SKIRTING_Y - 2, ROOM.width, 2, P.glow, 0.35);
-  rect(g, 0, SKIRTING_Y - 4, ROOM.width, 2, P.glow, 0.15);
-  rect(g, 0, floor.y + 1, ROOM.width, 2, P.glow, 0.12);
+  light.light(P.glow, { x: 0, y: SKIRTING_Y - 10, width, height: 10 }, (_x, y) => ((y - (SKIRTING_Y - 10)) / 10) ** 2 * 0.4);
+  light.light(P.glow, { x: 0, y: floor.y, width, height: 6 }, (_x, y) => (1 - (y - floor.y) / 6) * 0.14);
   // String lights.
   for (let x = 9; x < 76; x += 6) {
     const local = x < 40 ? (x - 6) / 34 : (x - 40) / 36;
-    ellipse(g, x + 1, 5 + Math.round(5 * Math.sin(local * Math.PI)), 4, 3, P.glow, 0.14);
+    light.glow(x + 1, 5 + Math.round(5 * Math.sin(local * Math.PI)), 7, 6, P.glow, 0.25);
   }
   // Bedside lamp: on the wall behind it and in a pool on the floor beside the bed.
-  glow(g, 17, 30, 20, 14, P.glow, 0.1);
-  glow(g, 17, 70, 18, 8, P.glow, 0.08);
-  // Monitor: a cool glow on the wall behind the screen.
-  glow(g, 172, 26, 26, 14, P.spell, 0.08);
-  // A soft pool over the card table, under its lamp.
-  glow(g, 237, 128, 40, 22, P.glow, 0.05);
-  // Window light on the floor, slanting down and to the right.
+  light.glow(17, 30, 30, 22, P.glow, 0.32);
+  light.glow(17, 70, 26, 12, P.glow, 0.22);
+  // Monitor: a cool glow on the wall behind the screen and a little on the desk front.
+  light.glow(172, 26, 34, 20, P.spell, 0.22);
+  // A soft pool over the card table.
+  light.glow(237, 126, 52, 32, P.glow, 0.14);
+  // Window light slanting down and to the right across the floor, fading with distance.
   const glass = ROOM_WINDOW;
-  for (let i = 0; i < 26; i++) {
-    const alpha = 0.13 * (1 - i / 26);
-    rect(g, glass.x - 2 + Math.floor(i * 0.6), floor.y + 1 + i, glass.width + 4, 1, P.glow, alpha);
-  }
+  const centre = glass.x + glass.width / 2;
+  light.light(P.glow, { x: glass.x - 20, y: floor.y, width: glass.width + 70, height: 60 }, (x, y) => {
+    const t = (y - floor.y) / 60;
+    const mid = centre + t * 22;
+    const half = glass.width / 2 + 4 + t * 8;
+    const edge = Math.max(0, Math.min(1, (half - Math.abs(x + 0.5 - mid)) / 6));
+    return edge * (1 - t) * 0.3;
+  });
+  // The window glows on the wall around its frame.
+  light.glow(centre, glass.y + glass.height / 2, glass.width / 2 + 16, glass.height / 2 + 12, P.skyGlow, 0.12);
 }
 
-/** A soft drop shadow below and to the right of everything standing on the floor (light from the top left). */
-function paintFloorShadows(g: Graphics): void {
-  const { floor } = ROOM;
+/** Soft drop shadows below and to the right of everything standing on the floor (light from the top left), fading out. */
+function addFloorShadows(light: LightMap): void {
   for (const piece of FURNITURE) {
     const c = piece.collision;
     if (c === null) continue;
     const bottom = c.y + c.height;
     const right = c.x + c.width;
-    if (bottom < floor.y + floor.height) {
-      rect(g, c.x + 2, bottom, c.width - 1, 2, P.ink, 0.2);
-      rect(g, c.x + 3, bottom + 2, c.width - 2, 1, P.ink, 0.1);
-    }
-    if (right < floor.x + floor.width) {
-      rect(g, right, c.y + 3, 2, c.height - 1, P.ink, 0.15);
-      rect(g, right + 2, c.y + 4, 1, c.height - 2, P.ink, 0.07);
-    }
+    light.shade({ x: c.x + 1, y: bottom, width: c.width + 3, height: 5 }, (x, y) => {
+      const fade = 1 - (y - bottom) / 5;
+      const ends = Math.min(1, (x - c.x) / 3, (right + 3 - x) / 4);
+      return 0.34 * fade * fade * Math.max(0, ends);
+    });
+    light.shade({ x: right, y: c.y + 2, width: 4, height: c.height - 2 }, (x, y) => {
+      const fade = 1 - (x - right) / 4;
+      const top = Math.min(1, (y - c.y - 2) / 4);
+      return 0.26 * fade * fade * top;
+    });
   }
 }
 
-/** The side and front walls, cut away and capped in the frame's orange. */
+/** The side and front walls, cut away and capped in the frame's wood. */
 function paintRoomEdges(g: Graphics): void {
   const { width, height, floor } = ROOM;
   const right = floor.x + floor.width;
@@ -479,16 +619,22 @@ function paintRoomEdges(g: Graphics): void {
   rect(g, 0, 0, floor.x, height, P.frame);
   rect(g, right, 0, width - right, height, P.frame);
   rect(g, 0, front, width, height - front, P.frame);
+  for (let y = 0; y < height; y++) {
+    if (noise(1, y) < 0.15) rect(g, 3, y, 1, 3, P.frameDark, 0.35);
+    if (noise(2, y) < 0.15) rect(g, right + 4, y, 1, 3, P.frameDark, 0.35);
+  }
+  for (let x = 0; x < width; x++) if (noise(x, 3) < 0.2) rect(g, x, front + 3, Math.ceil(noise(x, 4) * 20), 1, P.frameDark, 0.35);
   // The lip along the room's edge, as on the top of the frame.
-  rect(g, floor.x - 1, 0, 1, front + 1, P.frameDark);
-  rect(g, right, 0, 1, front + 1, P.frameDark);
-  rect(g, floor.x - 1, front, floor.width + 2, 1, P.frameDark);
-  for (const seam of FRAME_SEAMS) rect(g, seam, front + 1, 1, height - front - 2, P.frameDark);
-  // A doorway in the front wall, under the doormat.
-  rect(g, 132, front, 24, height - front, P.woodDark);
-  rect(g, 133, front, 22, 1, P.ink, 0.5);
-  rect(g, 131, front, 1, height - front, P.frameDark);
-  rect(g, 156, front, 1, height - front, P.frameDark);
+  rect(g, floor.x - 1, 0, 1, front + 1, P.woodDeep);
+  rect(g, right, 0, 1, front + 1, P.woodDeep);
+  rect(g, floor.x - 1, front, floor.width + 2, 1, P.woodDeep);
+  rect(g, floor.x, front + 1, floor.width, 1, P.frameLight, 0.5);
+  for (const seam of FRAME_SEAMS) rect(g, seam, front + 2, 1, height - front - 3, P.frameDark);
+  // A doorway in the front wall, under the doormat, with a threshold step.
+  rect(g, 132, front, 24, height - front, P.woodDeep);
+  rect(g, 132, front, 24, 2, P.woodDark);
+  rect(g, 131, front, 1, height - front, P.ink);
+  rect(g, 156, front, 1, height - front, P.ink);
 }
 
 function paintFurniture(g: Graphics, id: FurnitureId, w: number, h: number): void {
