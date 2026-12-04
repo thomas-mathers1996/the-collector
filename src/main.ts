@@ -9,6 +9,7 @@ import { ShopScene } from './game/scenes/ShopScene';
 import { RoomScene } from './game/scenes/RoomScene';
 import { ComputerScene } from './game/scenes/ComputerScene';
 import { DeskScene } from './game/scenes/DeskScene';
+import { CabinetScene } from './game/scenes/CabinetScene';
 import './game/profileStore';
 
 const game = new Phaser.Game({
@@ -22,7 +23,7 @@ const game = new Phaser.Game({
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [BootScene, MenuScene, BattleScene, BinderScene, DeckbuilderScene, ShopScene, RoomScene, ComputerScene, DeskScene],
+  scene: [BootScene, MenuScene, BattleScene, BinderScene, DeckbuilderScene, ShopScene, RoomScene, ComputerScene, DeskScene, CabinetScene],
 });
 
 // Handy when poking at scenes from the browser console during development.

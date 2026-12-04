@@ -758,3 +758,12 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 - **Save notices moved into the room.** Since 5.2 the game starts in the room, so the dev menu's messages about an upgraded, repaired or unreadable save were never seen; the room's first-visit message now says them (the dev menu keeps them too).
 **Checked in the browser** (save backed up and restored): the room's greeting and desk prompt, opening a booster at the desk (one booster fewer, five cards more), the empty desk's message, desk → deckbuilder → Esc and desk → Esc both back at the desk, and the bookshelf's binder back at the bookshelf.
 **Reason:** Phase 5 plan, milestone 5.4.
+
+## 2026-12-04: Milestone 5.5: the display cabinet and bed
+
+**Decision:**
+- **Display cabinet screen** (`CabinetScene`): a dark wooden case with two lit glass shelves of three full-size cards (the 6 slots), and every owned card listed on the right with its rarity stripe and group. Clicking a row puts the card on the next free shelf or takes it off; clicking a shelved card takes it off, and the rest close the gap. Every change is saved at once, so there is no save button. A seventh card is refused with "The cabinet holds 6 cards. Take one off first."
+- **The room's cabinet shows the favourites** as tiny cards (5×7 room pixels) in their group colours, two per shelf, in the same order. The screen uses two shelves of three because full-size cards fit better that way; the order is the same reading order.
+- **Sleeping** stays inside the room (no new scene): the screen fades to dark, "Day N" appears, the next day is saved, and the room fades back with the player beside the bed. Movement and use are ignored while it plays. The day is still for show only.
+**Checked in the browser** (save backed up and restored): putting six cards up, the seventh refused, removing one closes the gap, Esc back in front of the cabinet, the tiny cards on the room's cabinet, and sleeping (day 1 to 2, the status line updated, the player able to walk afterwards).
+**Reason:** Phase 5 plan, milestone 5.5.

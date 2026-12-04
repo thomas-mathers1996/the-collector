@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
-import { CARDS } from '../../content/cards';
-import { profileStats } from '../../meta';
+import { CARD_BY_ID, CARDS } from '../../content/cards';
+import { DISPLAY_SLOTS, profileStats, sleep } from '../../meta';
 import { facingTarget, furniture, FURNITURE, move, ROOM, spotFor, type Facing, type InteractableId, type Point } from '../../world';
-import { COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH } from '../layout';
-import { getProfile, lastLoad } from '../profileStore';
+import { COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH, GROUP_COLORS } from '../layout';
+import { getProfile, lastLoad, setProfile } from '../profileStore';
 import { ROOM_PALETTE } from '../room/roomArt';
 import { firstVisit, rememberSpot, savedSpot } from '../room/roomState';
 import { addText } from '../ui/text';
@@ -26,6 +26,10 @@ const WALK_SPEED = 60;
 const STEP_MS = 140;
 const WALK_CYCLE = [1, 0, 2, 0] as const;
 const FADE_MS = 160;
+/** Sleeping: fade to dark, show the new day, fade back (GDD §3 "Bed"). */
+const SLEEP = { fadeMs: 700, holdMs: 1100 } as const;
+/** Favourite cards on the room cabinet's shelves: two per shelf, as tiny cards (room pixels). */
+const MINI_CARD = { width: 5, height: 7, left: 3, step: 7, top: 6, shelfStep: 12, perShelf: 2 } as const;
 
 const DIRECTION_KEYS: Readonly<Record<string, Facing>> = {
   ArrowUp: 'up',
@@ -56,6 +60,7 @@ export class RoomScene extends Phaser.Scene {
   private shadow!: Phaser.GameObjects.Image;
   private promptBox!: Phaser.GameObjects.Rectangle;
   private promptText!: Phaser.GameObjects.Text;
+  private statusLine!: Phaser.GameObjects.Text;
   /** A short message shown in the prompt box instead of the prompt, for a few seconds. */
   private message = '';
   private messageColor: string = COLORS.gold;
@@ -94,6 +99,7 @@ export class RoomScene extends Phaser.Scene {
       // Flat things lie under everything; the rest sort by where they meet the floor.
       image.setDepth(piece.collision === null ? -1 : piece.sprite.y + piece.sprite.height);
     }
+    this.drawFavorites();
     this.shadow = this.add.image(0, 0, TEXTURE_KEYS.shadow).setScale(ROOM_SCALE).setDepth(-0.5);
     this.player = this.add.image(0, 0, TEXTURE_KEYS.player(this.facing, 0)).setOrigin(0.5, 1).setScale(ROOM_SCALE);
 
@@ -140,16 +146,13 @@ export class RoomScene extends Phaser.Scene {
     return { feet: { ...this.feet }, facing: this.facing };
   }
 
-  private addStatusLine(): void {
+  private statusText(): string {
     const stats = profileStats(getProfile(), CARDS);
-    const day = getProfile().day;
-    addText(
-      this,
-      ROOM_ORIGIN.x - 12,
-      24,
-      `Day ${day}   ·   Coins ${stats.coins}   ·   Boosters ${stats.unopenedPacks}   ·   Cards ${stats.distinctCards} of ${stats.catalogSize}`,
-      { fontFamily: FONT_FAMILY, fontSize: '18px', color: COLORS.text, fontStyle: 'bold' },
-    );
+    return `Day ${getProfile().day}   ·   Coins ${stats.coins}   ·   Boosters ${stats.unopenedPacks}   ·   Cards ${stats.distinctCards} of ${stats.catalogSize}`;
+  }
+
+  private addStatusLine(): void {
+    this.statusLine = addText(this, ROOM_ORIGIN.x - 12, 24, this.statusText(), { fontFamily: FONT_FAMILY, fontSize: '18px', color: COLORS.text, fontStyle: 'bold' });
     addText(this, GAME_WIDTH - ROOM_ORIGIN.x + 12, 24, 'Move: WASD or arrows   Use: E or Space\nDev menu: ` (backtick)', {
       fontFamily: FONT_FAMILY,
       fontSize: '13px',
@@ -185,7 +188,7 @@ export class RoomScene extends Phaser.Scene {
     if (direction !== undefined) this.held = this.held.filter((d) => d !== direction);
   }
 
-  /** GDD §3: each piece of furniture has one job. The cabinet and bed get theirs in milestone 5.5. */
+  /** GDD §3: each piece of furniture has one job. */
   private use(target: InteractableId): void {
     switch (target) {
       case 'computer': {
@@ -202,16 +205,77 @@ export class RoomScene extends Phaser.Scene {
         return;
       }
       case 'cabinet':
-        this.say('The display cabinet is empty for now. Choosing favourite cards comes soon.');
+        this.leave(SCENE_KEYS.cabinet, {});
         return;
       case 'bed':
-        this.say("It's not bedtime yet. (Sleeping comes soon.)");
+        this.sleep();
         return;
       default: {
         const unknown: never = target;
         throw new Error(`Unknown furniture ${String(unknown)}`);
       }
     }
+  }
+
+  /** The favourites (GDD §3) as tiny cards in their group colours on the cabinet's shelves, in the cabinet screen's order. */
+  private drawFavorites(): void {
+    const cabinet = furniture('cabinet');
+    const g = this.add.graphics().setDepth(cabinet.sprite.y + cabinet.sprite.height + 0.1);
+    const pixel = (x: number, y: number, width: number, height: number, color: number): void => {
+      g.fillStyle(color);
+      g.fillRect(ROOM_ORIGIN.x + x * ROOM_SCALE, ROOM_ORIGIN.y + y * ROOM_SCALE, width * ROOM_SCALE, height * ROOM_SCALE);
+    };
+    getProfile()
+      .favorites.slice(0, DISPLAY_SLOTS)
+      .forEach((cardId, i) => {
+        const card = CARD_BY_ID.get(cardId);
+        if (card === undefined) return;
+        const colors = GROUP_COLORS[card.group];
+        const x = cabinet.sprite.x + MINI_CARD.left + (i % MINI_CARD.perShelf) * MINI_CARD.step;
+        const y = cabinet.sprite.y + MINI_CARD.top + Math.floor(i / MINI_CARD.perShelf) * MINI_CARD.shelfStep;
+        pixel(x, y, MINI_CARD.width, MINI_CARD.height, ROOM_PALETTE.ink);
+        pixel(x + 1, y + 1, MINI_CARD.width - 2, MINI_CARD.height - 2, colors.face);
+        pixel(x + 1, y + 2, MINI_CARD.width - 2, 2, colors.art);
+      });
+  }
+
+  /** GDD §3 "Bed": fade out, start the next day, show it, fade back in with the player beside the bed. */
+  private sleep(): void {
+    this.leaving = true;
+    this.held = [];
+    this.message = '';
+    const next = sleep(getProfile());
+    const veil = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.overlay, 0).setOrigin(0, 0).setDepth(2000);
+    const label = addText(this, GAME_WIDTH / 2, GAME_HEIGHT / 2, `Day ${next.day}`, { fontFamily: FONT_FAMILY, fontSize: '56px', color: COLORS.gold, fontStyle: 'bold' })
+      .setOrigin(0.5, 0.5)
+      .setDepth(2001)
+      .setAlpha(0);
+    this.render();
+    this.tweens.add({
+      targets: veil,
+      alpha: 1,
+      duration: SLEEP.fadeMs,
+      onComplete: () => {
+        setProfile(next);
+        this.statusLine.setText(this.statusText());
+        const bed = spotFor('bed');
+        this.feet = { x: bed.x, y: bed.y };
+        this.facing = 'down';
+        this.render();
+        this.tweens.add({ targets: label, alpha: 1, duration: 250 });
+        this.tweens.add({
+          targets: [veil, label],
+          alpha: 0,
+          delay: SLEEP.holdMs,
+          duration: SLEEP.fadeMs,
+          onComplete: () => {
+            veil.destroy();
+            label.destroy();
+            this.leaving = false;
+          },
+        });
+      },
+    });
   }
 
   /** Once a session: what happened to the save (the menu used to say this), or the boosters waiting on the desk. */
