@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { COLORS, FONT_FAMILY } from '../layout';
 import { addText, fitText, setTextSize } from './text';
+import { playSfx } from '../audio/sound';
 
 const BUTTON_MIN_TEXT = 12;
 
@@ -37,7 +38,9 @@ export class Button {
       this.refresh();
     });
     this.box.on('pointerdown', () => {
-      if (this.enabled) onClick();
+      if (!this.enabled) return;
+      playSfx('click');
+      onClick();
     });
   }
 

@@ -13,6 +13,7 @@ import { rememberRival, resetRoomState, savedRival } from '../room/roomState';
 import { addText } from '../ui/text';
 import type { RoomSceneData } from './RoomScene';
 import { SCENE_KEYS, TEXTURE_KEYS } from './keys';
+import { playSfx } from '../audio/sound';
 
 export interface ComputerSceneData {
   /** The app whose window is open; none shows the bare desktop. */
@@ -111,6 +112,7 @@ export class ComputerScene extends Phaser.Scene {
 
   private switchTo(app: DesktopApp | null): void {
     if (app === this.appId) return;
+    playSfx(app === null ? 'close' : 'open');
     this.rememberPick();
     const data: ComputerSceneData = { quiet: true };
     if (app !== null) data.app = app;

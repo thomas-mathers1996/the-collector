@@ -8,6 +8,7 @@ import { PackReveal, revealSummary } from '../ui/PackReveal';
 import { addText } from '../ui/text';
 import type { MenuSceneData } from './MenuScene';
 import { SCENE_KEYS } from './keys';
+import { playSfx } from '../audio/sound';
 
 export interface ShopSceneData {
   /** The menu's selections, handed back on Esc so nothing is lost. */
@@ -145,8 +146,10 @@ export class ShopScene extends Phaser.Scene {
     const result = buyPack(profile);
     if (!result.ok) {
       this.setMessage(`A booster costs ${ECONOMY.packPrice} coins and you have ${profile.coins}.`, COLORS.warning);
+      playSfx('deny');
     } else {
       setProfile(result.profile);
+      playSfx('purchase');
       this.setMessage(`Bought a booster for ${ECONOMY.packPrice} coins. Press O to open it.`, COLORS.heal);
     }
     this.refresh();

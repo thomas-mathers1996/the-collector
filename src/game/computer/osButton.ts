@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { FONT_FAMILY } from '../layout';
 import { addText } from '../ui/text';
 import { OS_PALETTE } from './computerArt';
+import { playSfx } from '../audio/sound';
 
 const INK = '#302616';
 
@@ -25,7 +26,10 @@ export class OsButton {
       this.hovered = false;
       this.refresh();
     });
-    this.box.on('pointerdown', onClick);
+    this.box.on('pointerdown', () => {
+      playSfx('click');
+      onClick();
+    });
   }
 
   /** Shown pushed in, like the taskbar button of the open window. */

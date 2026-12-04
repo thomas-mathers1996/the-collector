@@ -11,6 +11,7 @@ import type { BinderSceneData } from './BinderScene';
 import type { ComputerSceneData } from './ComputerScene';
 import type { MenuSceneData } from './MenuScene';
 import { SCENE_KEYS, TEXTURE_KEYS } from './keys';
+import { playSfx } from '../audio/sound';
 
 export interface RoomSceneData {
   /** Stand in front of this furniture, facing it. Without it the player is where they last left the room. */
@@ -65,6 +66,8 @@ export class RoomScene extends Phaser.Scene {
   private message = '';
   private messageColor: string = COLORS.gold;
   private messageTimer: Phaser.Time.TimerEvent | null = null;
+  private lastFrame = 0;
+  private lastFeet: Point = { x: 0, y: 0 };
 
   constructor() {
     super(SCENE_KEYS.room);
@@ -78,6 +81,8 @@ export class RoomScene extends Phaser.Scene {
   init(data: RoomSceneData): void {
     const spot = data.spot === undefined ? savedSpot() : spotFor(data.spot);
     this.feet = { x: spot.x, y: spot.y };
+    this.lastFeet = { x: spot.x, y: spot.y };
+    this.lastFrame = 0;
     this.facing = spot.facing;
     this.held = [];
     this.walkMs = 0;
@@ -128,7 +133,9 @@ export class RoomScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(Phaser.Core.Events.BLUR, forget));
 
     this.cameras.main.fadeIn(FADE_MS);
+    // Coming back from another screen closes it with a sound; the first visit of a session greets instead.
     if (firstVisit()) this.greet();
+    else playSfx('close');
     this.render();
     if (import.meta.env.DEV) (window as unknown as { room: unknown }).room = { scene: this };
   }
@@ -195,6 +202,7 @@ export class RoomScene extends Phaser.Scene {
 
   /** GDD §3: each piece of furniture has one job. */
   private use(target: InteractableId): void {
+    if (target !== 'bed') playSfx('use');
     switch (target) {
       case 'computer': {
         const data: ComputerSceneData = {};
@@ -250,6 +258,7 @@ export class RoomScene extends Phaser.Scene {
     this.held = [];
     this.message = '';
     const next = sleep(getProfile());
+    playSfx('sleep');
     const veil = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.overlay, 0).setOrigin(0, 0).setDepth(2000);
     const label = addText(this, GAME_WIDTH / 2, GAME_HEIGHT / 2, `Day ${next.day}`, { fontFamily: FONT_FAMILY, fontSize: '56px', color: COLORS.gold, fontStyle: 'bold' })
       .setOrigin(0.5, 0.5)
@@ -267,6 +276,7 @@ export class RoomScene extends Phaser.Scene {
         this.feet = { x: bed.x, y: bed.y };
         this.facing = 'down';
         this.render();
+        playSfx('wake');
         this.tweens.add({ targets: label, alpha: 1, duration: 250 });
         this.tweens.add({
           targets: [veil, label],
@@ -317,6 +327,7 @@ export class RoomScene extends Phaser.Scene {
     this.leaving = true;
     this.held = [];
     rememberSpot({ x: this.feet.x, y: this.feet.y, facing: this.facing });
+    playSfx('open');
     this.cameras.main.fadeOut(FADE_MS);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.scene.start(key, data);
@@ -329,6 +340,11 @@ export class RoomScene extends Phaser.Scene {
     const y = ROOM_ORIGIN.y + Math.round(this.feet.y) * ROOM_SCALE;
     const moving = this.held.length > 0;
     const frame = moving ? WALK_CYCLE[Math.floor(this.walkMs / STEP_MS) % WALK_CYCLE.length] ?? 0 : 0;
+    // A soft footstep each time a foot comes down, only while the player really moves (not against a wall).
+    const moved = this.feet.x !== this.lastFeet.x || this.feet.y !== this.lastFeet.y;
+    if (moved && frame !== 0 && frame !== this.lastFrame) playSfx('step');
+    this.lastFrame = frame;
+    this.lastFeet = { x: this.feet.x, y: this.feet.y };
     this.player.setTexture(TEXTURE_KEYS.player(this.facing, frame)).setPosition(x, y).setDepth(this.feet.y);
     this.shadow.setPosition(x, y);
 

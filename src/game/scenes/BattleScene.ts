@@ -26,12 +26,15 @@ import { PlayerPanel, type SideModel } from '../ui/PlayerPanel';
 import { PowersRow } from '../ui/PowersRow';
 import { tweenAsync, waitAsync } from '../ui/tween';
 import { getSettings, setSettings } from '../settingsStore';
+import { playSfx } from '../audio/sound';
 import type { MenuSceneData } from './MenuScene';
 import type { RoomSceneData } from './RoomScene';
 import { PLAYER_PORTRAIT, SCENE_KEYS, TEXTURE_KEYS } from './keys';
 
 const CARD_DEFINITIONS: Readonly<Record<CardId, CardDefinition>> = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 const FAST_SPEED = 0.3;
+/** Losing this much health at once plays the heavier hit sound. */
+const BIG_HIT = 8;
 
 /**
  * The duel screen. It draws whatever the engine's events say, one event at a
@@ -165,6 +168,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         this.panels.p2.setActive(event.player === 'p2');
         this.statusText.setText(`Turn ${event.turn}: ${event.player === HUMAN ? 'your turn' : `${this.names[event.player]}'s turn`}`);
         this.addLog(line, COLORS.gold);
+        playSfx(event.player === HUMAN ? 'yourTurn' : 'rivalTurn');
         return this.banner(event.player === HUMAN ? 'Your turn' : `${this.names[event.player]}'s turn`);
 
       case 'shield_expired':
@@ -172,6 +176,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         this.renderPanels();
         this.panels[event.player].float(`-${event.amount} shield`, COLORS.shield);
         this.addLog(line, COLORS.mutedText);
+        playSfx('shieldDown');
         return this.pause(250);
 
       case 'energy_refilled':
@@ -184,11 +189,13 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         this.renderPanels();
         this.panels[event.player].float(`+${event.amount} energy`, COLORS.gold);
         this.addLog(line, COLORS.gold);
+        playSfx('energy');
         return this.pause(300);
 
       case 'power_triggered':
         this.powerRows[event.player].pulse(event.card.instanceId, 400 * this.speed);
         this.addLog(line, COLORS.gold);
+        playSfx('power');
         return this.pause(400);
 
       case 'card_drawn': {
@@ -196,6 +203,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         m.handCount += 1;
         m.drawCount = Math.max(0, m.drawCount - 1);
         this.renderPanels();
+        if (event.player === HUMAN) playSfx('cardDraw');
         if (event.card !== null && event.player === HUMAN) return this.drawToHand(event.card);
         return this.pause(60);
       }
@@ -206,6 +214,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         m.discardCount = Math.max(0, m.discardCount - event.count);
         this.renderPanels();
         this.addLog(line, COLORS.mutedText);
+        playSfx('shuffle');
         return this.pause(300);
       }
 
@@ -219,6 +228,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         else m.discardCount += 1;
         this.renderPanels();
         this.addLog(line);
+        playSfx('cardPlay');
         if (!isPower) return this.showPlayed(event.player, event.card, this.panels[event.player].pilePoint);
         // A Power stays in play: show it, then give it a chip in its owner's row, where the card flies later.
         const row = this.powerRows[event.player];
@@ -235,6 +245,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         this.renderPanels();
         const panel = this.panels[event.target];
         if (event.absorbed > 0) panel.float(`-${event.absorbed} shield`, COLORS.shield);
+        playSfx(event.healthLost >= BIG_HIT ? 'bigHit' : event.healthLost > 0 ? 'hit' : 'block');
         if (event.healthLost > 0) {
           panel.float(`-${event.healthLost}`, COLORS.damage, event.absorbed > 0 ? 1 : 0);
           panel.shake();
@@ -248,6 +259,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         this.renderPanels();
         this.panels[event.player].float(`+${event.amount} shield`, COLORS.shield);
         this.addLog(line, COLORS.shield);
+        playSfx('shieldUp');
         return this.pause(300);
 
       case 'healed':
@@ -255,6 +267,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         this.renderPanels();
         this.panels[event.player].float(`+${event.amount}`, COLORS.heal);
         this.addLog(line, COLORS.heal);
+        playSfx('heal');
         return this.pause(300);
 
       case 'poison_applied':
@@ -262,6 +275,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         this.renderPanels();
         this.panels[event.target].float(`+${event.amount} poison`, COLORS.poison);
         this.addLog(line, COLORS.poison);
+        playSfx('poison');
         return this.pause(300);
 
       case 'poison_ticked': {
@@ -272,6 +286,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         this.panels[event.player].float(`-${event.damage} poison`, COLORS.poison);
         this.panels[event.player].shake();
         this.addLog(line, COLORS.poison);
+        playSfx('poisonTick');
         return this.pause(500);
       }
 
@@ -319,6 +334,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
 
   rejected(message: string): void {
     this.addLog(message, COLORS.warning);
+    playSfx('deny');
     this.lastClicked?.shake();
   }
 
@@ -601,6 +617,9 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
     this.resultShown = true;
     this.lock();
     const reward = this.payReward(result);
+    playSfx(reward?.championDefeated === true ? 'champion' : result.kind === 'victory' && result.winner === HUMAN ? 'victory' : 'defeat');
+    // Coins land after the jingle.
+    if (reward !== null && reward.coins > 0) this.time.delayedCall(900, () => { playSfx('coin'); });
     const title = reward?.championDefeated === true ? 'Champion!' : result.kind === 'draw' ? 'Draw' : result.winner === HUMAN ? 'Victory!' : 'Defeat';
     const detail =
       result.kind === 'draw'

@@ -10,6 +10,7 @@ import { Button } from '../ui/Button';
 import { addText } from '../ui/text';
 import type { RoomSceneData } from './RoomScene';
 import { SCENE_KEYS, TEXTURE_KEYS } from './keys';
+import { playSfx } from '../audio/sound';
 
 const FADE_MS = 200;
 const LEFT = 96;
@@ -141,6 +142,7 @@ export class TitleScene extends Phaser.Scene {
 
   private move(step: 1 | -1): void {
     this.selected = (this.selected + step + this.choices.length) % this.choices.length;
+    playSfx('tick');
     // Moving away from New game cancels its confirmation.
     if (this.choices[this.selected] !== 'new_game') this.newGameStep = 'idle';
     this.refresh();
@@ -176,6 +178,7 @@ export class TitleScene extends Phaser.Scene {
   private enterRoom(): void {
     if (this.leaving) return;
     this.leaving = true;
+    playSfx('confirm');
     this.cameras.main.fadeOut(FADE_MS);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       const data: RoomSceneData = {};

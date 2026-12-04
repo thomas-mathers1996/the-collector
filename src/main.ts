@@ -12,6 +12,7 @@ import { DeskScene } from './game/scenes/DeskScene';
 import { CabinetScene } from './game/scenes/CabinetScene';
 import { TitleScene } from './game/scenes/TitleScene';
 import './game/profileStore';
+import { sound } from './game/audio/sound';
 import { smoothWhenShrunk } from './game/canvasSmoothing';
 import { loadFonts } from './game/fonts/loadFonts';
 
@@ -23,6 +24,8 @@ function startGame(): Phaser.Game {
     height: GAME_HEIGHT,
     backgroundColor: COLORS.background,
     pixelArt: true,
+    // Sound effects are synthesised by our own player (src/game/audio/sound.ts), so Phaser opens no audio context of its own.
+    audio: { noAudio: true },
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
@@ -35,6 +38,7 @@ function startGame(): Phaser.Game {
 void loadFonts().then(() => {
   const game = startGame();
   smoothWhenShrunk(game);
+  sound.listen();
   // Handy when poking at scenes from the browser console during development.
   if (import.meta.env.DEV) (window as unknown as { game: Phaser.Game }).game = game;
 });

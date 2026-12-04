@@ -9,6 +9,7 @@ import { DIFFICULTY_LABEL } from '../ui/labels';
 import { addText } from '../ui/text';
 import { TEXTURE_KEYS } from '../scenes/keys';
 import type { AppArea, ComputerApp } from './apps';
+import { playSfx } from '../audio/sound';
 
 const PAD = 16;
 const ROW = { width: 330, height: 104, gap: 10 } as const;
@@ -130,9 +131,11 @@ export class RivalsApp implements ComputerApp {
 
   private pick(step: LadderStep): void {
     if (!step.unlocked) {
+      playSfx('deny');
       this.message.setText(`${step.rival.name} is locked. Beat ${step.unlockedBy?.name ?? 'the rival before them'} to unlock them.`);
       return;
     }
+    if (step.rival !== this.picked) playSfx('tick');
     this.picked = step.rival;
     this.message.setText('');
     this.refresh();

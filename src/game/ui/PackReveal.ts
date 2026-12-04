@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { CARD_BY_ID } from '../../content/cards';
 import { ownedCount, type PackCard } from '../../meta';
+import { playSfx } from '../audio/sound';
 import { CARD_HEIGHT, CARD_WIDTH, COLORS, FONT_FAMILY } from '../layout';
 import { getProfile } from '../profileStore';
 import { TEXTURE_KEYS } from '../scenes/keys';
@@ -69,6 +70,7 @@ export class PackReveal {
       scene.tweens.add({ targets: holder, alpha: 1, y, duration: 180, delay: i * 70, ease: 'Quad.easeOut' });
     });
     this.layer = layer;
+    playSfx('packTear');
     this.options.onChange?.();
   }
 
@@ -103,6 +105,7 @@ export class PackReveal {
     if (slot.revealed) return;
     slot.revealed = true;
     slot.back.disableInteractive();
+    playSfx('cardFlip');
     this.scene.tweens.add({
       targets: slot.back,
       scaleX: 0,
@@ -122,6 +125,9 @@ export class PackReveal {
     const { card, holder } = slot;
     const definition = CARD_BY_ID.get(card.cardId);
     if (definition === undefined || !holder.active) return;
+    // A rare chimes; a card the player did not own before sparkles.
+    if (card.rarity === 'rare') playSfx('rare');
+    else if (card.isNew) playSfx('newCard');
     const rarityColor = Phaser.Display.Color.HexStringToColor(RARITY_COLOR[card.rarity]).color;
     const glow = scene.add
       .rectangle(0, 0, CARD_WIDTH + 10, CARD_HEIGHT + 10, rarityColor, card.rarity === 'rare' ? 0.35 : 0)

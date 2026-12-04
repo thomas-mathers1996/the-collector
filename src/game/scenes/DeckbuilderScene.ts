@@ -21,6 +21,7 @@ import { RARITY_COLOR, RARITY_LABEL, TYPE_LABEL } from '../ui/labels';
 import { addText, fitText } from '../ui/text';
 import type { MenuSceneData } from './MenuScene';
 import { SCENE_KEYS } from './keys';
+import { playSfx } from '../audio/sound';
 
 export interface DeckbuilderSceneData {
   /** The menu's selections, handed back on leaving so nothing is lost. */
@@ -125,8 +126,10 @@ export class DeckbuilderScene extends Phaser.Scene {
     const result = addToDeck(this.deck, card.id, collection, CARDS);
     if (result.ok) {
       this.deck = result.deck;
+      playSfx('cardPlay');
       this.setStatus(`Added ${card.name}.`, COLORS.mutedText);
     } else {
+      playSfx('deny');
       this.setStatus(`${card.name}: ${describeAddRefusal(result.reason)}`, COLORS.warning);
     }
     this.refresh();
@@ -136,6 +139,7 @@ export class DeckbuilderScene extends Phaser.Scene {
     const result = removeFromDeck(this.deck, card.id);
     if (result.ok) {
       this.deck = result.deck;
+      playSfx('cardDraw');
       this.setStatus(`Removed ${card.name}.`, COLORS.mutedText);
     }
     this.refresh();
@@ -144,11 +148,13 @@ export class DeckbuilderScene extends Phaser.Scene {
   private save(): void {
     const result = saveActiveDeck(getProfile(), this.deck);
     if (!result.ok) {
+      playSfx('deny');
       this.setStatus(`Not saved: ${result.problems.map((p) => describePlayerDeckProblem(p, CARDS)).join(' ')}`, COLORS.damage);
       return;
     }
     setProfile(result.profile);
     this.saved = result.profile.activeDeck;
+    playSfx('confirm');
     const ready = validatePlayerDeck(this.deck, result.profile.collection, CARDS).length === 0;
     this.setStatus(ready ? 'Saved. The deck is ready for a duel.' : 'Saved, but the deck is not ready for a duel yet.', ready ? COLORS.heal : COLORS.warning);
     this.refresh();

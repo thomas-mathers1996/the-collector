@@ -9,6 +9,7 @@ import { addText } from '../ui/text';
 import { TEXTURE_KEYS } from '../scenes/keys';
 import type { AppArea, ComputerApp } from './apps';
 import { BOOSTER_SIZE, UI_SCALE } from './computerArt';
+import { playSfx } from '../audio/sound';
 
 const PAD = 16;
 const TILE = { width: 360, height: 120 } as const;
@@ -131,10 +132,12 @@ export class ShopApp implements ComputerApp {
     const opened = bought.ok ? openPack(bought.profile) : null;
     if (opened === null || !opened.ok) {
       this.setMessage(`A booster costs ${ECONOMY.packPrice} coins and you have ${profile.coins}.`, COLORS.warning);
+      playSfx('deny');
       this.refresh();
       return;
     }
     setProfile(opened.profile);
+    playSfx('purchase');
     this.onProfileChanged();
     this.shownCollection = profile.collection;
     this.setMessage(`Bought a booster for ${ECONOMY.packPrice} coins. Click a card or press Space to turn it over.`, COLORS.heal);

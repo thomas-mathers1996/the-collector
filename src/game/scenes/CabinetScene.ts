@@ -10,6 +10,7 @@ import { CardView } from '../ui/CardView';
 import { GROUP_LABEL, RARITY_COLOR } from '../ui/labels';
 import { addText } from '../ui/text';
 import { SCENE_KEYS } from './keys';
+import { playSfx } from '../audio/sound';
 
 const FADE_MS = 160;
 /** Two glass shelves of three cards (DISPLAY_SLOTS = 6). */
@@ -137,14 +138,17 @@ export class CabinetScene extends Phaser.Scene {
     const profile = getProfile();
     if (profile.favorites.includes(cardId)) {
       setProfile(removeFavorite(profile, cardId));
+      playSfx('cardDraw');
       this.message.setText('');
     } else {
       const result = addFavorite(profile, cardId);
       if (!result.ok) {
+        playSfx('deny');
         this.message.setText(describeFavoriteRefusal(result.reason));
         return;
       }
       setProfile(result.profile);
+      playSfx('cardPlay');
       this.message.setText('');
     }
     this.refresh();
