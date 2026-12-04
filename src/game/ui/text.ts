@@ -65,7 +65,7 @@ function requestedSize(size: string | number | undefined): number {
  * `fontFamily` is replaced. Text is rendered at double resolution and
  * filtered smoothly, so scaled text (the 2× card previews) and text that
  * tweens move between pixels stay clean. A window smaller than 1280×720 is
- * handled for the whole canvas by `smoothWhenShrunk` (`src/game/canvasSmoothing.ts`).
+ * handled for the whole canvas by `sharpScaling` (`src/game/canvasSmoothing.ts`).
  */
 export function addText(
   scene: Phaser.Scene,

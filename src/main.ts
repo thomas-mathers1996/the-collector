@@ -13,7 +13,7 @@ import { CabinetScene } from './game/scenes/CabinetScene';
 import { TitleScene } from './game/scenes/TitleScene';
 import './game/profileStore';
 import { sound } from './game/audio/sound';
-import { smoothWhenShrunk } from './game/canvasSmoothing';
+import { sharpScaling } from './game/canvasSmoothing';
 import { loadFonts } from './game/fonts/loadFonts';
 
 function startGame(): Phaser.Game {
@@ -37,7 +37,7 @@ function startGame(): Phaser.Game {
 // Phaser measures text when it is created, so the pixel fonts load first.
 void loadFonts().then(() => {
   const game = startGame();
-  smoothWhenShrunk(game);
+  sharpScaling(game);
   sound.listen();
   // Handy when poking at scenes from the browser console during development.
   if (import.meta.env.DEV) (window as unknown as { game: Phaser.Game }).game = game;
