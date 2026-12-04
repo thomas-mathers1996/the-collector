@@ -951,3 +951,14 @@ Then the cabinet took two favourites, the bed moved the day to 2, and after a re
 - The player sprite gained eye highlights, rosy cheeks, a hair shine, hoodie strings and hands.
 Everything that depends on positions still lines up: the favourites on the cabinet's shelves, the cursor on the computer's screen, the twinkle over the desk's boosters, and the dust, which now drifts in the new window (`ROOM_WINDOW`).
 **Reason:** the old room was flat boxes on a cream wall and an empty floor; the references are warm, detailed and cluttered in a pleasant way (STYLE_GUIDE.md §2, "cosy and owned").
+
+## 2026-12-05: Card faces restyled for readability
+
+**Decision (user: the font was hard to read, especially on Heavy Swing; "study what makes [a Slay the Spire Strike card] nice to read and apply it to our cards"):** what makes the reference easy to read is contrast (light, bold text on dark areas, with a dark edge around the letters), centring (the name on its own banner, the rules text in the middle of its box), one short type label instead of a type and group line, and room around few words. Our cards had thin dark text on a pale face, pushed to the top left, with an "Attack · Neutral" line. Now:
+- The name is light and bold, centred on a dark banner in a darker shade of the group colour, beside the cost circle (which gained a gold ring).
+- The art sits in a dark-edged window, with a small type tag ("Attack", "Skill", "Power") on its lower edge. The group is no longer written on the card: the frame colour shows it, and the binder's full-size view and the deckbuilder still name it.
+- The rules text is light and bold, centred both ways in a dark panel with the group's accent as a rim. Long text drops the bold, then closes up its lines, before it would shrink, so all 24 cards stay at the 16-pixel size.
+- All card text has a hard one-pixel shadow, which keeps the thin strokes of Pixel Operator clear on the dark panels (a thick outline blurs them).
+- The binder's owned count moved to the art's top-right corner, off the type tag.
+The font itself stays Pixel Operator (the user's choice in 6.3); only its colour, weight, size and placement changed.
+**Reason:** readability. Part of the blur the user saw also comes from the Browser pane showing the 1280×720 canvas at about 1.18× with blocky scaling, which doubles some pixel columns and not others; that is not changed here.

@@ -1,12 +1,16 @@
 import Phaser from 'phaser';
 import type { CardDefinition, CardInstance } from '../../engine';
-import { CARD_HEIGHT, CARD_WIDTH, COLORS, FONT_FAMILY } from '../layout';
+import { CARD_HEIGHT, CARD_LAYOUT, CARD_LIGHT_TEXT, CARD_WIDTH, COLORS, FONT_FAMILY } from '../layout';
 import { addText, fitText } from './text';
-import { CARD_GROUP_LABEL, TYPE_LABEL } from './labels';
+import { TYPE_LABEL } from './labels';
 import { TEXTURE_KEYS } from '../scenes/keys';
 
-/** Room for the name between the cost badge and the card's right edge. */
-const NAME_WIDTH = CARD_WIDTH - 36;
+const { banner, art: ART, tag: TAG, rules: RULES } = CARD_LAYOUT;
+/** Room for the name on the banner, right of the cost circle. */
+const NAME = { left: 30, right: banner.x + banner.width - 4 } as const;
+const RULES_PADDING = 3;
+/** A hard one-pixel shadow under light text, so its thin strokes stand out from the dark panels. */
+const SHADOW = { offsetX: 1, offsetY: 1, color: '#000000', blur: 0, fill: true } as const;
 
 /**
  * One card on screen: frame, cost, name, art (looked up by art key), type and
@@ -25,27 +29,44 @@ export class CardView extends Phaser.GameObjects.Container {
     this.definition = definition;
 
     this.frame = scene.add.image(0, 0, TEXTURE_KEYS.cardFrame(definition.group)).setOrigin(0, 0);
-    const art = scene.add.image(10, 34, TEXTURE_KEYS.cardArt(definition.artKey)).setOrigin(0, 0);
-    const cost = scene.add.circle(16, 16, 13, COLORS.cardEdge);
-    const costText = addText(scene, 16, 16, String(definition.cost), { fontFamily: FONT_FAMILY, fontSize: '16px', color: COLORS.gold, fontStyle: 'bold' })
+    const art = scene.add.image(ART.x, ART.y, TEXTURE_KEYS.cardArt(definition.artKey)).setOrigin(0, 0);
+    const cost = scene.add.circle(16, 17, 13, COLORS.cardEdge).setStrokeStyle(2, COLORS.activeEdge);
+    const costText = addText(scene, 16, 17, String(definition.cost), { fontFamily: FONT_FAMILY, fontSize: '16px', color: COLORS.gold, fontStyle: 'bold' })
       .setOrigin(0.5, 0.5);
-    const name = addText(scene, 32, 16, definition.name, { fontFamily: FONT_FAMILY, fontSize: '13px', color: COLORS.cardText, fontStyle: 'bold' }).setOrigin(0, 0.5);
-    // A long name (Catalytic Burst) drops the bold rather than the size, so it stays on one line above the art.
-    if (name.width > NAME_WIDTH) name.setFontStyle('');
-    const type = addText(scene, 10, 102, `${TYPE_LABEL[definition.type]} · ${CARD_GROUP_LABEL[definition.group]}`, {
+    // Light, bold and centred on the dark banner (readability pass, after the Slay the Spire reference).
+    const nameWidth = NAME.right - NAME.left;
+    const name = addText(scene, (NAME.left + NAME.right) / 2, banner.y + banner.height / 2, definition.name, {
       fontFamily: FONT_FAMILY,
-      fontSize: '11px',
-      color: COLORS.cardText,
-    });
-    const text = addText(scene, 10, 120, definition.text, {
+      fontSize: '13px',
+      color: CARD_LIGHT_TEXT,
+      fontStyle: 'bold',
+      shadow: SHADOW,
+    }).setOrigin(0.5, 0.5);
+    // A long name (Catalytic Burst) drops the bold rather than the size, so it stays on one line.
+    if (name.width > nameWidth) name.setFontStyle('');
+    fitText(name, nameWidth, banner.height, 9);
+    const type = addText(scene, CARD_WIDTH / 2, TAG.y + TAG.height / 2, TYPE_LABEL[definition.type], {
       fontFamily: FONT_FAMILY,
-      fontSize: '12px',
-      color: COLORS.cardText,
-      wordWrap: { width: CARD_WIDTH - 20 },
+      fontSize: '13px',
+      color: CARD_LIGHT_TEXT,
+      shadow: SHADOW,
+    }).setOrigin(0.5, 0.5);
+    const rulesWidth = RULES.width - RULES_PADDING * 2;
+    const rulesHeight = RULES.height - RULES_PADDING * 2;
+    const text = addText(scene, RULES.x + RULES.width / 2, RULES.y + RULES.height / 2, definition.text, {
+      fontFamily: FONT_FAMILY,
+      fontSize: '13px',
+      color: CARD_LIGHT_TEXT,
+      fontStyle: 'bold',
+      align: 'center',
+      wordWrap: { width: rulesWidth },
       lineSpacing: 0,
-    });
-    // Long rules text (Flicker, Echo Pulse) gets a smaller font so it stays on the card.
-    fitText(text, CARD_WIDTH - 20, CARD_HEIGHT - 120 - 6, 9);
+      shadow: SHADOW,
+    }).setOrigin(0.5, 0.5);
+    // Long rules text (Echo Pulse, Flicker) drops the bold first, then closes up its lines, and only then the size.
+    if (text.height > rulesHeight) text.setFontStyle('');
+    if (text.height > rulesHeight) text.setLineSpacing(-3);
+    fitText(text, rulesWidth, rulesHeight, 9);
 
     this.add([this.frame, art, cost, costText, name, type, text]);
     this.setSize(CARD_WIDTH, CARD_HEIGHT);

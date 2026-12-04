@@ -2,11 +2,11 @@ import Phaser from 'phaser';
 import { assertNever, type CardGroup } from '../../engine';
 import { CARDS } from '../../content/cards';
 import { RIVALS } from '../../content/rivals';
-import { CARD_HEIGHT, CARD_WIDTH, COLORS, DEFAULT_RIVAL_LOOK, GROUP_COLORS, PORTRAIT_MOODS, PORTRAIT_SIZE, RIVAL_LOOKS, type PortraitFeature, type PortraitMood } from '../layout';
+import { CARD_HEIGHT, CARD_LAYOUT, CARD_WIDTH, COLORS, DEFAULT_RIVAL_LOOK, GROUP_COLORS, PORTRAIT_MOODS, PORTRAIT_SIZE, RIVAL_LOOKS, type PortraitFeature, type PortraitMood } from '../layout';
 import { setupFromUrl } from '../battle/matchSetup';
 import { makeComputerTextures } from '../computer/computerArt';
 import { makeRoomTextures } from '../room/roomArt';
-import { makeCardArtTextures } from '../ui/cardArt';
+import { CARD_ART_HEIGHT, CARD_ART_WIDTH, makeCardArtTextures } from '../ui/cardArt';
 import { makeFxTextures } from '../ui/fx';
 import { makeStatusIconTextures } from '../ui/statusIcons';
 import { PLAYER_PORTRAIT, SCENE_KEYS, TEXTURE_KEYS } from './keys';
@@ -60,6 +60,30 @@ export class BootScene extends Phaser.Scene {
       g.fillRect(3, 3, CARD_WIDTH - 6, CARD_HEIGHT - 6);
       g.fillStyle(colors.face);
       g.fillRect(6, 6, CARD_WIDTH - 12, CARD_HEIGHT - 12);
+      // Name banner (the cost circle overlaps its left end), with a lit top edge.
+      const { banner, art, tag, rules } = CARD_LAYOUT;
+      g.fillStyle(COLORS.cardEdge);
+      g.fillRect(banner.x - 1, banner.y - 1, banner.width + 2, banner.height + 2);
+      g.fillStyle(colors.banner);
+      g.fillRect(banner.x, banner.y, banner.width, banner.height);
+      g.fillStyle(colors.accent);
+      g.fillRect(banner.x, banner.y, banner.width, 2);
+      // A dark line around the art window.
+      g.fillStyle(COLORS.cardEdge);
+      g.fillRect(art.x - 1, art.y - 1, CARD_ART_WIDTH + 2, CARD_ART_HEIGHT + 2);
+      // Rules panel: dark, with the group's accent as a rim.
+      g.fillStyle(colors.accent);
+      g.fillRect(rules.x - 1, rules.y - 1, rules.width + 2, rules.height + 2);
+      g.fillStyle(COLORS.cardEdge);
+      g.fillRect(rules.x, rules.y, rules.width, rules.height);
+      // Type tag on the art's lower edge.
+      const tagX = (CARD_WIDTH - tag.width) / 2;
+      g.fillStyle(COLORS.cardEdge);
+      g.fillRect(tagX - 1, tag.y - 1, tag.width + 2, tag.height + 2);
+      g.fillStyle(colors.banner);
+      g.fillRect(tagX, tag.y, tag.width, tag.height);
+      g.fillStyle(colors.accent);
+      g.fillRect(tagX, tag.y, tag.width, 1);
     });
   }
 

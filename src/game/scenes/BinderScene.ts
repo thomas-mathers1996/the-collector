@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { CardDefinition, CardGroup } from '../../engine';
 import { CARDS } from '../../content/cards';
 import { countInDeck, distinctOwned, ownedCount, totalCopies } from '../../meta';
-import { CARD_HEIGHT, CARD_WIDTH, COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH } from '../layout';
+import { CARD_HEIGHT, CARD_LAYOUT, CARD_WIDTH, COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH } from '../layout';
 import { getProfile } from '../profileStore';
 import { Button } from '../ui/Button';
 import { CardView } from '../ui/CardView';
@@ -130,14 +130,14 @@ export class BinderScene extends Phaser.Scene {
     return view;
   }
 
-  /** A small count chip in the bottom-right corner of a card's art. */
+  /** A small count chip in the top-right corner of a card's art (the type tag sits on its lower edge). */
   private badge(text: string, color: string): Phaser.GameObjects.Container {
-    const label = addText(this, 0, 0, text, { fontFamily: FONT_FAMILY, fontSize: '13px', color, fontStyle: 'bold' }).setOrigin(1, 1);
+    const label = addText(this, 0, 0, text, { fontFamily: FONT_FAMILY, fontSize: '13px', color, fontStyle: 'bold' }).setOrigin(1, 0);
     const box = this.add
-      .rectangle(4, 2, label.width + 10, label.height + 4, COLORS.panel)
-      .setOrigin(1, 1)
+      .rectangle(4, -2, label.width + 10, label.height + 4, COLORS.panel)
+      .setOrigin(1, 0)
       .setStrokeStyle(1, COLORS.panelEdge);
-    return this.add.container(CARD_WIDTH - 14, 96, [box, label]);
+    return this.add.container(CARD_WIDTH - 14, CARD_LAYOUT.art.y + 4, [box, label]);
   }
 
   // ---- Full-size view --------------------------------------------------------

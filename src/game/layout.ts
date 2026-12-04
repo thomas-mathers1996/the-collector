@@ -29,12 +29,28 @@ export const COLORS = {
   gold: '#f2c14e',
 } as const;
 
-export const GROUP_COLORS: Record<CardGroup, { face: number; art: number; accent: number }> = {
-  neutral: { face: 0xe8dcc0, art: 0xb8a888, accent: 0x8a7a5a },
-  poison: { face: 0xcfe3b8, art: 0x7fa35a, accent: 0x4f6b35 },
-  fortress: { face: 0xc8d4e3, art: 0x7a8fa8, accent: 0x4a5a70 },
-  spellcasting: { face: 0xdcc8e8, art: 0x9a7ab8, accent: 0x5e4680 },
+/** Card colours per group: the face, the art's background, the frame accent and the dark name banner. */
+export const GROUP_COLORS: Record<CardGroup, { face: number; art: number; accent: number; banner: number }> = {
+  neutral: { face: 0xe8dcc0, art: 0xb8a888, accent: 0x8a7a5a, banner: 0x5c4c34 },
+  poison: { face: 0xcfe3b8, art: 0x7fa35a, accent: 0x4f6b35, banner: 0x354b24 },
+  fortress: { face: 0xc8d4e3, art: 0x7a8fa8, accent: 0x4a5a70, banner: 0x33425a },
+  spellcasting: { face: 0xdcc8e8, art: 0x9a7ab8, accent: 0x5e4680, banner: 0x45326a },
 };
+
+/**
+ * Where things sit on a card (top-left origin), after the readability pass:
+ * a name banner beside the cost, the art window, a type tag on the art's
+ * lower edge and a dark rules panel with centred light text.
+ */
+export const CARD_LAYOUT = {
+  banner: { x: 22, y: 7, width: 112, height: 20 },
+  art: { x: 10, y: 32 },
+  tag: { width: 54, height: 16, y: 89 },
+  rules: { x: 8, y: 110, width: 124, height: 78 },
+} as const;
+
+/** Light text on a card's dark banner, tag and rules panel. */
+export const CARD_LIGHT_TEXT = '#fff8e6';
 
 /** The pixel font (see src/game/fonts). `addText` sets the family and a crisp size itself. */
 export const FONT_FAMILY = 'PixelOperator, monospace';
