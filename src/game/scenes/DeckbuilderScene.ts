@@ -39,7 +39,7 @@ const CURVE = { x: 470, y: 520, width: 360, height: 100 } as const;
  * Click a collection row to add a copy and a deck row to remove one; hover
  * any row to see the card at full size. Edits stay in a working copy until
  * saved. An unfinished deck may be saved, but the problems list says what
- * stops it going into a duel. Reached from the menu until the room arrives.
+ * stops it going into a duel. Reached from the desk in the room (and the dev menu).
  */
 export class DeckbuilderScene extends Phaser.Scene {
   private menuData: MenuSceneData = {};

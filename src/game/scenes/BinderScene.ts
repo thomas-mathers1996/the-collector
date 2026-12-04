@@ -28,8 +28,8 @@ const INSPECT_SCALE = 2;
 /**
  * The binder (GDD §3 "Bookshelf or binder", §5): every card in the game,
  * with how many the player owns. Unowned cards are shown greyed out. Click a
- * card to see it at full size with its rarity. Reached from the menu until
- * the room arrives in Phase 5.
+ * card to see it at full size with its rarity. Reached from the bookshelf in
+ * the room (and the dev menu).
  */
 export class BinderScene extends Phaser.Scene {
   private menuData: MenuSceneData = {};

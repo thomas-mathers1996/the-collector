@@ -15,6 +15,16 @@ export function savedSpot(): Spot {
   return lastSpot;
 }
 
+/** Whether the room has already greeted the player this session (save notices, boosters waiting). */
+let greeted = false;
+
+/** True the first time it is called in a session. */
+export function firstVisit(): boolean {
+  const first = !greeted;
+  greeted = true;
+  return first;
+}
+
 /** The rival last picked in the computer's Rivals app, for this session only. */
 let lastRivalId: string | null = null;
 

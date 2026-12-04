@@ -9,6 +9,7 @@ export const SCENE_KEYS = {
   shop: 'shop',
   room: 'room',
   computer: 'computer',
+  desk: 'desk',
 } as const;
 
 /**

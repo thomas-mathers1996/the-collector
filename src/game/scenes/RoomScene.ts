@@ -3,13 +3,12 @@ import { CARDS } from '../../content/cards';
 import { profileStats } from '../../meta';
 import { facingTarget, furniture, FURNITURE, move, ROOM, spotFor, type Facing, type InteractableId, type Point } from '../../world';
 import { COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH } from '../layout';
-import { getProfile } from '../profileStore';
+import { getProfile, lastLoad } from '../profileStore';
 import { ROOM_PALETTE } from '../room/roomArt';
-import { rememberSpot, savedSpot } from '../room/roomState';
+import { firstVisit, rememberSpot, savedSpot } from '../room/roomState';
 import { addText } from '../ui/text';
 import type { BinderSceneData } from './BinderScene';
 import type { ComputerSceneData } from './ComputerScene';
-import type { DeckbuilderSceneData } from './DeckbuilderScene';
 import type { MenuSceneData } from './MenuScene';
 import { SCENE_KEYS, TEXTURE_KEYS } from './keys';
 
@@ -59,6 +58,7 @@ export class RoomScene extends Phaser.Scene {
   private promptText!: Phaser.GameObjects.Text;
   /** A short message shown in the prompt box instead of the prompt, for a few seconds. */
   private message = '';
+  private messageColor: string = COLORS.gold;
   private messageTimer: Phaser.Time.TimerEvent | null = null;
 
   constructor() {
@@ -117,6 +117,7 @@ export class RoomScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(Phaser.Core.Events.BLUR, forget));
 
     this.cameras.main.fadeIn(FADE_MS);
+    if (firstVisit()) this.greet();
     this.render();
     if (import.meta.env.DEV) (window as unknown as { room: unknown }).room = { scene: this };
   }
@@ -192,11 +193,9 @@ export class RoomScene extends Phaser.Scene {
         this.leave(SCENE_KEYS.computer, data);
         return;
       }
-      case 'desk': {
-        const data: DeckbuilderSceneData = { fromRoom: true };
-        this.leave(SCENE_KEYS.deckbuilder, data);
+      case 'desk':
+        this.leave(SCENE_KEYS.desk, {});
         return;
-      }
       case 'bookshelf': {
         const data: BinderSceneData = { fromRoom: true };
         this.leave(SCENE_KEYS.binder, data);
@@ -215,10 +214,30 @@ export class RoomScene extends Phaser.Scene {
     }
   }
 
-  private say(text: string): void {
+  /** Once a session: what happened to the save (the menu used to say this), or the boosters waiting on the desk. */
+  private greet(): void {
+    const load = lastLoad();
+    const packs = getProfile().unopenedPacks;
+    const waiting = packs === 0 ? '' : ` You have ${packs === 1 ? 'a booster' : `${packs} boosters`} to open at your desk.`;
+    if (load.status === 'unreadable') this.say('Your save could not be read, so you start fresh. A copy of it was kept.', COLORS.damage, 7000);
+    else if (load.status === 'repaired') this.say('Your save had things this version does not know; they were removed or reset.', COLORS.warning, 7000);
+    else if (load.status === 'upgraded') this.say(`Your save was updated for this version.${waiting}`, COLORS.gold, 7000);
+    else if (waiting !== '') this.say(waiting.trim(), COLORS.gold, 5000);
+  }
+
+  /** The prompt for the piece the player faces; the desk also says how many boosters wait there. */
+  private promptFor(target: InteractableId): string | null {
+    const prompt = furniture(target).use?.prompt ?? null;
+    const packs = getProfile().unopenedPacks;
+    if (target !== 'desk' || prompt === null || packs === 0) return prompt;
+    return `${prompt} (${packs === 1 ? '1 booster' : `${packs} boosters`} to open)`;
+  }
+
+  private say(text: string, color: string = COLORS.gold, ms = 2800): void {
     this.message = text;
+    this.messageColor = color;
     this.messageTimer?.remove();
-    this.messageTimer = this.time.delayedCall(2800, () => {
+    this.messageTimer = this.time.delayedCall(ms, () => {
       this.message = '';
     });
   }
@@ -244,9 +263,9 @@ export class RoomScene extends Phaser.Scene {
     this.shadow.setPosition(x, y);
 
     const target = this.leaving ? null : facingTarget(this.feet, this.facing);
-    const prompt = target === null ? null : furniture(target).use?.prompt;
-    const text = this.message !== '' ? this.message : prompt === undefined || prompt === null ? '' : `E   ${prompt}`;
-    this.promptText.setText(text).setColor(this.message !== '' ? COLORS.gold : COLORS.text).setFontSize(this.message !== '' ? 16 : 20);
+    const prompt = target === null ? null : this.promptFor(target);
+    const text = this.message !== '' ? this.message : prompt === null ? '' : `E   ${prompt}`;
+    this.promptText.setText(text).setColor(this.message !== '' ? this.messageColor : COLORS.text).setFontSize(this.message !== '' ? 16 : 20);
     this.promptBox.setVisible(text !== '').setSize(Math.max(520, this.promptText.width + 48), 40);
   }
 }

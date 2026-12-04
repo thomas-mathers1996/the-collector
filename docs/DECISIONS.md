@@ -748,3 +748,13 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 - **Duels return to the room** in front of the computer, after a result (the results panel says "Back to room (M)") or Esc mid-match (which still abandons a real match). `MatchSetup.fromRoom` carries this through rematches; dev-menu duels still return to the dev menu.
 **Checked in the browser** (save backed up and restored): the desktop, both apps, a real match against Oliver started from Rivals, the results panel and M back to the computer spot, Esc mid-match back to the room with no record change, buying and opening a booster (50 coins spent, five cards added, unopened count unchanged), Esc cancelling a purchase, closing the window and leaving, and the dev-menu shop still opening boosters.
 **Reason:** Phase 5 plan, milestone 5.3.
+
+## 2026-12-04: Milestone 5.4: the desk and bookshelf
+
+**Decision:**
+- **The desk is its own screen** (`DeskScene`), a wooden desktop seen from above with two things on it: the pile of unopened boosters ("Open a booster (O)", the same reveal as the shop, saved before the cards turn over) and the deck box ("Edit my deck (D)", which opens the deckbuilder). It was chosen over a small choice menu inside the room because the reveal needs the whole screen anyway. Esc, and the deckbuilder's Esc, return to the room by the desk.
+- **The bookshelf** keeps opening the binder (since 5.2); its Esc returns to the bookshelf.
+- **The room tells the player about boosters:** the desk's prompt says how many wait ("Use the desk (1 booster to open)"), and the first time the room opens in a session it says so in the prompt box.
+- **Save notices moved into the room.** Since 5.2 the game starts in the room, so the dev menu's messages about an upgraded, repaired or unreadable save were never seen; the room's first-visit message now says them (the dev menu keeps them too).
+**Checked in the browser** (save backed up and restored): the room's greeting and desk prompt, opening a booster at the desk (one booster fewer, five cards more), the empty desk's message, desk → deckbuilder → Esc and desk → Esc both back at the desk, and the bookshelf's binder back at the bookshelf.
+**Reason:** Phase 5 plan, milestone 5.4.
