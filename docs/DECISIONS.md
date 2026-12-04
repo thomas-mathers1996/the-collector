@@ -925,6 +925,12 @@ Then the cabinet took two favourites, the bed moved the day to 2, and after a re
 | Win, unlock the champion, defeat the champion and continue playing | Met: champion beaten in match 6, then match 7 |
 | Collection, deck, currency, unlocks and display survive a reload | Met: compared field by field |
 | No crash or softlock in normal play, including empty draw piles and defeated players | Met in this run, in 5.6, and in the engine's fuzz and invariant tests |
-| A playtester can spend about 30 minutes playing, opening packs and trying decks, with a reason to continue | **Waiting for the user's own playtest.** It is the one criterion a script cannot judge |
+| A playtester can spend about 30 minutes playing, opening packs and trying decks, with a reason to continue | Met: the user's own 30-minute playtest was fun (2026-12-05) |
 
 **Reason:** Phase 6 plan, milestone 6.6.
+
+## 2026-12-05: Phase 6 complete; the MVP is complete
+
+**Decision (user):** after a 30-minute playtest that the user found fun, Phase 6 (saves and polish) is closed and the MVP is complete. Every GDD §11 acceptance criterion is met (see "Milestone 6.6" above): the player can enter the room, duel all four rivals as they unlock, buy and open boosters, build decks, beat the champion and keep playing, and everything survives a reload.
+**Still open after the MVP (not scheduled):** a stalemate rule for when two player-built decks can meet, shield decks being the strongest group (new mechanics rather than nerfs, by the user's choice), going first (+2 health for the second player is the measured option), the GDD §10a ideas, and final hand-drawn art. Any of these needs a new plan approved by the user.
+**Reason:** GDD §9.6 and §11; closed by the user.
