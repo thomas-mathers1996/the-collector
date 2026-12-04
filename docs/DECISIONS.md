@@ -671,3 +671,35 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 - **Pure summaries** in `src/meta/progress.ts` (`rivalLadder`, `isChampionDefeated`, `profileStats`), with tests.
 **Checked in the browser:** a new profile shows Max open and the others locked with the rival to beat; a keyboard pick of Luna was refused with the reason; after a scripted ladder run (6 real matches, 320 coins) every button showed its record and the banner appeared; the dev buttons gave 500 coins, 6 boosters and all four rivals, and the save kept them.
 **Reason:** Phase 4 plan (GDD §6 unlock order, §7 tracking wins and losses, §9 "champion defeated").
+
+## 2026-12-04: Milestone 4.6: economy simulation and playtest
+
+**What was built:** `npm run sim -- --economy` (`scripts/economy.ts`). Each career starts from `startingProfile` and plays real matches only, paid by `settleMatch`. After each match the player buys and opens every booster it can afford; after new cards it rebuilds its deck by copying each known deck (starter, rivals', dev) as closely as the collection allows (filling gaps with owned cards of the same groups, then neutrals) and keeping the candidate that wins most in 16 test games against the next rival. Two rival policies: **push** (always the newest rival not beaten, then the champion) and **smart** (the best expected payout, counting the first-win bonus and an unlock as worth 100 coins, so it farms easier rivals when the next is out of reach). A career ends at the champion plus a full playset, or after 100 matches. The stand-in is Max's AI by default; `--player-ai violet` is a stronger, steadier player.
+
+**Results** (20 careers per policy, seed 1; push / smart; Max's AI, then Violet's AI):
+
+| Matches needed (median, 10th–90th) | Push, Max AI | Smart, Max AI | Push, Violet AI | Smart, Violet AI |
+| --- | --- | --- | --- | --- |
+| Unlock Oliver | 1 (1–3) | 1 (1–3) | 1 (1–2) | 1 (1–2) |
+| Unlock Luna | 3 (2–7) | 3 (2–7) | 3 (2–4) | 3 (2–4) |
+| Unlock Violet | 7 (4–11) | 7 (4–11) | 6 (3–9) | 6 (3–9) |
+| Beat the champion | 9 (6–13) | 13 (6–17), 19 of 20 | 7 (5–14) | 10 (5–23) |
+| All 24 cards | 41 (21–62), 18 of 20 | 41 (20–82) | 40 (19–62), 18 of 20 | 34 (17–59), 19 of 20 |
+| Full playset | 63 (40–92), 15 of 20 | 57 (33–78), 16 of 20 | 65 (42–99), 16 of 20 | 54 (29–84), 15 of 20 |
+
+- **At the champion:** about 340–520 coins earned, 6–9 boosters opened, 18–20 of 24 cards. The winning decks were mostly built on the Poison dev deck or Violet's and Oliver's decks: cards from boosters matter, as the plan intended.
+- **Coins:** 33–41 per match, so a booster every 1.2–1.5 matches.
+- **New cards per booster:** booster 1: 3.3; boosters 2–5: 1.9; 6–10: 0.8; 11–20: 0.2; 21–40: 0.04. After about 10 boosters nearly every card is a duplicate, and once the playset is complete (and the champion beaten) coins and boosters have no use; careers ended with about 280 copies for a playset of 69.
+- **Rival difficulty:** the player's win rate was Max 57–76%, Oliver 51–87%, Luna 32–35% (push), Violet 54–62%. Luna, not Violet, is the wall. The rival ladder with dev decks shows why: the matchups are rock-paper-scissors. Fortress beats Luna (73%) and Max (70%) and is the best deck against Violet (59%), but loses to Oliver (23%); Poison beats Oliver (62%) but loses to Luna (18%) and Violet (25%); Spellcasting loses to everyone but Max. Only against the Starter deck does difficulty rise Max < Oliver < Luna < Violet.
+- **Smart is slower to the champion** because it farms Max or Oliver while Violet is unlikely to fall, which pays more coins and cards first.
+
+**Full loop in the browser** (fresh save, the player driven by Violet's AI, my test save restored afterwards): the menu pointed to the free booster; the shop opened it (4 new cards); a real win against Max paid 75 and unlocked Oliver; the shop bought and opened the next booster. Then a push player with an owned-cards Fortress deck lost to Oliver five times in a row (10 coins each, so a booster every 5 losses). With every card (dev preset, which kept coins and records) it beat Oliver, Luna and Violet: each results panel showed the coins, the first-win bonus and the unlock, the last said "Champion!", and the menu showed the champion banner and every record.
+
+**Caveats:** the stand-in tries nine deck copies with test games after every booster, which is better deckbuilding than a new player's, but it plays worse than a careful human (Max's AI has noise 1.5). Real players will probably be slower to build and faster to win.
+
+**Options for the user** (no numbers changed yet):
+1. **Keep the numbers.** The champion falls in roughly an hour of play, with boosters clearly needed; the collection takes 40–65 matches.
+2. **Make Violet the final wall.** Retune Violet's deck or AI so she is harder than Luna for collection decks (a content change; the rival sim and economy sim measure it).
+3. **Soften losing streaks.** Raise the loss reward from 10 to 15–20, so a stuck player still gets a booster every 3–4 losses.
+4. **Late-game duplicates.** Boosters become empty after about 10. Duplicate protection (a slot rerolls a card already owned up to its copy limit) is a small change to `openPack`; converting extras to coins is out of Phase 4 scope (GDD §10a-style idea for later).
+**Reason:** Phase 4 plan, milestone 4.6 ("the economy sim, the full loop from a fresh save, findings, options to the user").

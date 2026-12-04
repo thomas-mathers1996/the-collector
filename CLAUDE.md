@@ -16,7 +16,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 - **Phase 1: Combat prototype (complete 2026-12-03).** All milestones, 1.1 to 1.6, are done. The game is playable in the browser (`npm run dev`). The second player gets +1 card and +1 energy on their first turn, and the Fortress dev deck no longer stalls. In simulations the first player wins 66% of decided games, which the user accepted.
 - **Phase 2: Cards and rivals (complete 2026-12-04).** All milestones, 2.1 to 2.6, are done: all 24 GDD cards are playable, the battle screen shows Powers in play, the AI values Powers and has a search budget, and all four rivals (Max, Oliver, Luna, Violet) can be picked from the menu. The sim reports health checks; the findings and the balance problems left for new mechanics are in `docs/DECISIONS.md`. No cards were nerfed (user's choice).
 - **Phase 3: Collection and deckbuilder (complete 2026-12-04).** All milestones, 3.1 to 3.6, are done: the collection model in `src/meta/`, the binder (B from the menu), the deckbuilder (D from the menu), "My deck", dev collection presets and a versioned local save. Decks stay at 15 cards with at most 3 copies. After playtesting, card numbers were scaled down by about 0.7 and Catalytic Burst costs 3 (`docs/DECISIONS.md`). 
-- **Phase 4: Economy and packs (in progress).** The plan was approved on 2026-12-04. Milestone 4.1 is done: profile v2 (coins, boosters, unlocks, rival records, booster RNG, match counter) and a version 2 save that upgrades Phase 3 saves. Milestone 4.2 is done: match rewards paid exactly once, rival unlocks, buying and opening boosters (`src/meta/matches.ts`, `src/meta/packs.ts`). Milestone 4.3 is done: real matches pay coins, record results and unlock rivals, and the results screen shows it; everything else is practice. Milestone 4.4 is done: the shop (S from the menu) buys boosters with a confirm and reveals them one card at a time. Milestone 4.5 is done: locked rivals, a stats bar, per-rival records, the champion banner and dev progress buttons on the menu. Next step: milestone 4.6 (economy sim, playtest and tune).
+- **Phase 4: Economy and packs (in progress).** The plan was approved on 2026-12-04. Milestone 4.1 is done: profile v2 (coins, boosters, unlocks, rival records, booster RNG, match counter) and a version 2 save that upgrades Phase 3 saves. Milestone 4.2 is done: match rewards paid exactly once, rival unlocks, buying and opening boosters (`src/meta/matches.ts`, `src/meta/packs.ts`). Milestone 4.3 is done: real matches pay coins, record results and unlock rivals, and the results screen shows it; everything else is practice. Milestone 4.4 is done: the shop (S from the menu) buys boosters with a confirm and reveals them one card at a time. Milestone 4.5 is done: locked rivals, a stats bar, per-rival records, the champion banner and dev progress buttons on the menu. Milestone 4.6 is done: `npm run sim -- --economy` plays whole careers from a fresh save, the full loop was played in the browser, and the findings and tuning options are in `docs/DECISIONS.md`. Next step: the user picks among the economy options, then Phase 4 closes.
 - Update this section whenever a milestone or phase is finished.
 
 ### Phase 1 scope (approved 2026-12-03)
@@ -104,7 +104,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 - [x] 4.3 (done 2026-12-04) Battle rewards: real matches only; the results screen shows coins, the first-win bonus, unlocks and the champion message; rematch starts a new match; leaving mid-match earns nothing and records no loss.
 - [x] 4.4 (done 2026-12-04) Shop and pack-opening scene: buy with a confirm, open, reveal one at a time, open the next, back to the menu.
 - [x] 4.5 (done 2026-12-04) Menu and progression: locked rivals, stats panel, champion banner, dev buttons.
-- [ ] 4.6 Simulate, playtest and tune: the economy sim, the full loop from a fresh save, findings in `docs/DECISIONS.md`, options to the user.
+- [x] 4.6 (done 2026-12-04) Simulate, playtest and tune: the economy sim, the full loop from a fresh save, findings in `docs/DECISIONS.md`, options to the user.
 
 ## Working rules
 
@@ -231,7 +231,7 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 | `npm run lint` | Run ESLint, including the architecture boundary rules |
 | `npm run build` | Make a production build in `dist/` |
 | `npm run preview` | Serve the production build |
-| `npm run sim` | Run headless AI-vs-AI matches and print summary statistics. Options: `-- --games N --seed S --decks id,id --noise on|off --rules key=value,...` (for example `--rules startingHealth=60`). `-- --rivals [--player-decks id,...]` instead plays each rival, with its own deck and AI, against each player deck (played by Max's AI). Both modes end with health checks: first-player rate, match length, largest hand, plays per turn and burst damage |
+| `npm run sim` | Run headless AI-vs-AI matches and print summary statistics. Options: `-- --games N --seed S --decks id,id --noise on|off --rules key=value,...` (for example `--rules startingHealth=60`). `-- --rivals [--player-decks id,...]` instead plays each rival, with its own deck and AI, against each player deck (played by Max's AI). Both modes end with health checks: first-player rate, match length, largest hand, plays per turn and burst damage. `-- --economy [--careers N --max-matches N --policy push|smart|both --player-ai rivalId --eval-games N]` plays whole careers from a fresh save (real rewards, boosters, deck rebuilt from owned cards) and reports matches to each unlock, the champion, all cards and a full playset, coins per match and new cards per booster (`scripts/economy.ts`; about 4 minutes at the defaults) |
 
 ## Testing guidelines
 
@@ -270,6 +270,8 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 - 2026-12-04: No card nerfs for balance (user). Shield decks are too strong and Poison too weak in simulations, but capping or repricing cards is "kinda boring"; new mechanics will address it later. No hand size limit (nothing went above 8 cards).
 
 ## Open design questions
+
+- **Economy pace (measured 2026-12-04, options with the user).** In the economy sim the champion falls after a median of 7–9 real matches (about 6 boosters, 18 of 24 cards); all 24 cards take about 40 matches and a full playset about 55–65. New cards per booster fall from 3.3 (the first) to 0.8 (boosters 6–10) and 0.2 (11–20), and after the playset coins and boosters have no use. Luna is the hardest step for most decks (players win about a third), harder than Violet. Options are in `docs/DECISIONS.md` (2026-12-04, milestone 4.6).
 
 Keep each question here until it is resolved, then move it to `docs/DECISIONS.md`.
 

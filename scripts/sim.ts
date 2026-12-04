@@ -13,7 +13,12 @@
  * a stand-in for the player (each player deck, played by Max's AI), to check
  * that difficulty rises in GDD §6 order.
  *
- * Both modes end with health checks (scripts/matchStats.ts): first-player
+ *   npm run sim -- --economy [--careers 20] [--max-matches 100] [--policy push|smart|both] [--player-ai max] [--eval-games 16]
+ *
+ * Economy: whole careers from a fresh save with real rewards, boosters and
+ * deck rebuilding (scripts/economy.ts).
+ *
+ * The first two modes end with health checks (scripts/matchStats.ts): first-player
  * rate, match length, largest hand, plays per turn and burst damage.
  */
 import { parseArgs } from 'node:util';
@@ -22,6 +27,7 @@ import { CARDS } from '../src/content/cards';
 import { DECKS, type DeckDefinition } from '../src/content/decks';
 import { MAX_AI, RIVALS, type AiProfile } from '../src/content/rivals';
 import { RULES, validateDeck, type BattleConfig, type PlayerId, type Rules } from '../src/engine';
+import { runEconomy, type Policy } from './economy';
 import { measureMatch, StatsSummary, type MatchStats } from './matchStats';
 
 const { values } = parseArgs({
@@ -33,12 +39,18 @@ const { values } = parseArgs({
     rules: { type: 'string' },
     rivals: { type: 'boolean', default: false },
     'player-decks': { type: 'string', default: 'starter' },
+    economy: { type: 'boolean', default: false },
+    careers: { type: 'string', default: '20' },
+    'max-matches': { type: 'string', default: '100' },
+    policy: { type: 'string', default: 'both' },
+    'player-ai': { type: 'string', default: 'max' },
+    'eval-games': { type: 'string', default: '16' },
     help: { type: 'boolean', default: false },
   },
 });
 
 if (values.help) {
-  console.log('Usage: npm run sim -- [--games N] [--seed S] [--decks id,id,...] [--noise on|off] [--rules key=value,...] [--rivals [--player-decks id,...]]');
+  console.log('Usage: npm run sim -- [--games N] [--seed S] [--decks id,id,...] [--noise on|off] [--rules key=value,...] [--rivals [--player-decks id,...]] [--economy [--careers N] [--max-matches N] [--policy push|smart|both] [--player-ai rivalId] [--eval-games N]]');
   console.log(`Rule keys: ${Object.keys(RULES).join(', ')}`);
   console.log(`Deck ids: ${DECKS.map((d) => d.id).join(', ')}`);
   process.exit(0);
@@ -210,5 +222,28 @@ function runDeckPairings(): void {
   printFooter(started);
 }
 
-if (values.rivals) runRivalLadder(pickDecks(values['player-decks']));
+function economyOptions(): Parameters<typeof runEconomy>[0] {
+  const careers = Number(values.careers);
+  const maxMatches = Number(values['max-matches']);
+  const evalGames = Number(values['eval-games']);
+  if (![careers, maxMatches, evalGames].every((n) => Number.isInteger(n) && n > 0)) {
+    console.error('--careers, --max-matches and --eval-games must be positive integers.');
+    process.exit(1);
+  }
+  const policies: Policy[] = values.policy === 'both' ? ['push', 'smart'] : values.policy === 'push' || values.policy === 'smart' ? [values.policy] : [];
+  if (policies.length === 0) {
+    console.error('--policy must be push, smart or both.');
+    process.exit(1);
+  }
+  const rival = RIVALS.find((r) => r.id === values['player-ai']);
+  if (rival === undefined) {
+    console.error(`Unknown --player-ai "${values['player-ai']}". Use a rival id: ${RIVALS.map((r) => r.id).join(', ')}`);
+    process.exit(1);
+  }
+  const player: AiProfile = values.noise === 'off' ? { ...rival.ai, randomness: 0 } : rival.ai;
+  return { careers, maxMatches, policies, player, evalGames, seed: baseSeed };
+}
+
+if (values.economy) runEconomy(economyOptions());
+else if (values.rivals) runRivalLadder(pickDecks(values['player-decks']));
 else runDeckPairings();
