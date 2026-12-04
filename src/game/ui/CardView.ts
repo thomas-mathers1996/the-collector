@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { CardDefinition, CardInstance } from '../../engine';
 import { CARD_HEIGHT, CARD_LAYOUT, CARD_LIGHT_TEXT, CARD_WIDTH, COLORS, FONT_FAMILY } from '../layout';
-import { addText, fitText } from './text';
+import { addText, capsHeight, fitText, placeCapsTop } from './text';
 import { TYPE_LABEL } from './labels';
 import { TEXTURE_KEYS } from '../scenes/keys';
 import { RARITY_ICON_SCALE } from './rarityIcons';
@@ -31,6 +31,7 @@ export class CardView extends Phaser.GameObjects.Container {
 
     this.frame = scene.add.image(0, 0, TEXTURE_KEYS.cardFrame(definition.group)).setOrigin(0, 0);
     const art = scene.add.image(ART.x, ART.y, TEXTURE_KEYS.cardArt(definition.artKey)).setOrigin(0, 0);
+    const ribbon = scene.add.image(0, 0, TEXTURE_KEYS.typeRibbon(definition.group)).setOrigin(0, 0);
     const cost = scene.add.circle(16, 17, 13, COLORS.cardEdge).setStrokeStyle(2, COLORS.activeEdge);
     const costText = addText(scene, 16, 17, String(definition.cost), { fontFamily: FONT_FAMILY, fontSize: '16px', color: COLORS.gold, fontStyle: 'bold' })
       .setOrigin(0.5, 0.5);
@@ -46,15 +47,19 @@ export class CardView extends Phaser.GameObjects.Container {
     // A long name (Catalytic Burst) drops the bold rather than the size, so it stays on one line.
     if (name.width > nameWidth) name.setFontStyle('');
     fitText(name, nameWidth, banner.height, 9);
-    // The type tag reads like a label: small capitals (the crisp 8 px face) with room around them,
-    // placed on whole pixels so the one-pixel strokes stay sharp.
-    const type = addText(scene, 0, 0, TYPE_LABEL[definition.type].toUpperCase(), {
+    // The type ribbon's word, bold body text with its capitals centred on the ribbon (not its line box),
+    // on whole pixels so the one-pixel strokes stay sharp.
+    const type = addText(scene, 0, 0, TYPE_LABEL[definition.type], {
       fontFamily: FONT_FAMILY,
-      fontSize: '10px',
+      fontSize: '13px',
       color: CARD_LIGHT_TEXT,
+      fontStyle: 'bold',
       shadow: SHADOW,
     });
-    type.setPosition(Math.round((CARD_WIDTH - type.width) / 2), TAG.y + Math.round((TAG.height - type.height) / 2));
+    if (type.width > TAG.width - 6) type.setFontStyle('');
+    type.setX(Math.round((CARD_WIDTH - type.width) / 2));
+    // The shadow adds a row under the capitals; the lit top row is part of the ribbon.
+    placeCapsTop(type, TAG.y + 1 + Math.floor((TAG.height - 1 - (capsHeight(type) + 1)) / 2));
     const rarity = scene.add.image(RARITY.x, RARITY.y, TEXTURE_KEYS.rarityIcon(definition.rarity)).setOrigin(0, 0).setScale(RARITY_ICON_SCALE);
     const rulesWidth = RULES.width - RULES_PADDING * 2;
     const rulesHeight = RULES.height - RULES_PADDING * 2;
@@ -73,7 +78,7 @@ export class CardView extends Phaser.GameObjects.Container {
     if (text.height > rulesHeight) text.setLineSpacing(-3);
     fitText(text, rulesWidth, rulesHeight, 9);
 
-    this.add([this.frame, art, cost, costText, name, type, rarity, text]);
+    this.add([this.frame, art, ribbon, cost, costText, name, type, rarity, text]);
     this.setSize(CARD_WIDTH, CARD_HEIGHT);
     scene.add.existing(this);
   }

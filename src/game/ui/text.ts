@@ -96,6 +96,22 @@ function currentFaceIndex(label: Phaser.GameObjects.Text): number {
 }
 
 /**
+ * Moves a one-line text so its capitals sit `capsTop` pixels down, on a whole
+ * pixel. The line box has room above for accents and below for descenders,
+ * so centring the box puts the letters off-centre in a tight space.
+ */
+export function placeCapsTop(label: Phaser.GameObjects.Text, capsTop: number): Phaser.GameObjects.Text {
+  const caps = faceAt(currentFaceIndex(label)).caps;
+  const ascent = label.style.getTextMetrics().ascent;
+  return label.setY(Math.round(capsTop - (ascent - caps) + label.displayOriginY));
+}
+
+/** The height of a text's capitals in pixels. */
+export function capsHeight(label: Phaser.GameObjects.Text): number {
+  return faceAt(currentFaceIndex(label)).caps;
+}
+
+/**
  * Steps a text down through the crisp faces until it fits inside
  * `maxWidth` × `maxHeight` or reaches the face for `minSize`. Word-wrapped
  * text keeps its wrap width, so only the height matters for it.

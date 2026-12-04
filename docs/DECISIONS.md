@@ -978,3 +978,9 @@ The font itself stays Pixel Operator (the user's choice in 6.3); only its colour
 **Decision:** the type tag on a card's art ("ATTACK", "SKILL", "POWER") uses the crisp small face (Pixel Operator 8 at 8 px) in capitals instead of 16 px body text, and is placed on whole pixels in the middle of its 54×16 box.
 
 **Reason:** the user found the tag text cramped: the 16 px face filled the box edge to edge, and its lowercase letters sat off-centre. Capitals at 8 px have no descenders, so they centre evenly with 3–6 px around them, read like a label and stay sharp at ×1 and in the ×2 previews.
+
+## 2026-12-05: A type ribbon over the art
+
+**Decision:** the type tag became a ribbon across the art's lower edge: a 60×15 banner in the group's banner colour with a lit top row and a shaded bottom row, over two darker folded tails with a notch cut in their ends, all outlined. It is its own texture (`TEXTURE_KEYS.typeRibbon(group)`), laid over the art. The word is bold body text ("Attack", "Skill", "Power"), with its capitals centred on the ribbon (`placeCapsTop` in `src/game/ui/text.ts`) rather than its line box. This replaces the small capitals tried just before.
+
+**Reason:** the user still found the tag poor. The real fault was that the art, drawn over the card frame, hid the top half of the tag, so the word never sat inside its box. The small capitals were also too faint at normal size.

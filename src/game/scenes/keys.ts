@@ -22,6 +22,7 @@ export const SCENE_KEYS = {
 export const TEXTURE_KEYS = {
   cardBack: 'card-back',
   cardFrame: (group: CardGroup) => `card-frame-${group}`,
+  typeRibbon: (group: CardGroup) => `card-type-ribbon-${group}`,
   cardArt: (artKey: string) => `card-art-${artKey}`,
   /** A neutral portrait keeps its old key; the other moods add theirs. */
   portrait: (who: string, mood: PortraitMood = 'neutral') => (mood === 'neutral' ? `portrait-${who}` : `portrait-${who}-${mood}`),

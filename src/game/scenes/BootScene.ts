@@ -14,6 +14,12 @@ import { PLAYER_PORTRAIT, SCENE_KEYS, TEXTURE_KEYS } from './keys';
 
 const GROUPS: readonly CardGroup[] = ['neutral', 'poison', 'fortress', 'spellcasting'];
 
+/** A colour with each channel multiplied by `factor` (below 1 darkens). */
+function shade(color: number, factor: number): number {
+  const channel = (shift: number): number => Math.min(255, Math.round(((color >> shift) & 0xff) * factor)) << shift;
+  return channel(16) | channel(8) | channel(0);
+}
+
 /**
  * Generates placeholder textures, then opens the title screen (or, with
  * `?seed=` in the URL, goes straight to that match). Real art will later be
@@ -63,7 +69,7 @@ export class BootScene extends Phaser.Scene {
       g.fillStyle(colors.face);
       g.fillRect(6, 6, CARD_WIDTH - 12, CARD_HEIGHT - 12);
       // Name banner (the cost circle overlaps its left end), with a lit top edge.
-      const { banner, art, tag, rules } = CARD_LAYOUT;
+      const { banner, art, rules } = CARD_LAYOUT;
       g.fillStyle(COLORS.cardEdge);
       g.fillRect(banner.x - 1, banner.y - 1, banner.width + 2, banner.height + 2);
       g.fillStyle(colors.banner);
@@ -78,15 +84,48 @@ export class BootScene extends Phaser.Scene {
       g.fillRect(rules.x - 1, rules.y - 1, rules.width + 2, rules.height + 2);
       g.fillStyle(COLORS.cardEdge);
       g.fillRect(rules.x, rules.y, rules.width, rules.height);
-      // Type tag on the art's lower edge.
-      const tagX = (CARD_WIDTH - tag.width) / 2;
-      g.fillStyle(COLORS.cardEdge);
-      g.fillRect(tagX - 1, tag.y - 1, tag.width + 2, tag.height + 2);
-      g.fillStyle(colors.banner);
-      g.fillRect(tagX, tag.y, tag.width, tag.height);
-      g.fillStyle(colors.accent);
-      g.fillRect(tagX, tag.y, tag.width, 1);
     });
+    // The ribbon is its own texture, laid over the card's art (which covers the frame).
+    this.draw(TEXTURE_KEYS.typeRibbon(group), CARD_WIDTH, CARD_HEIGHT, (g) => {
+      this.paintTypeRibbon(g, colors);
+    });
+  }
+
+  /**
+   * The type ribbon across the art's lower edge (CARD_LAYOUT.tag): a banner
+   * with a lit top and a shaded bottom row, over two darker folded tails with
+   * a notch cut in their outer ends. Outlined one pixel wide, edge to edge.
+   */
+  private paintTypeRibbon(g: Phaser.GameObjects.Graphics, colors: (typeof GROUP_COLORS)[CardGroup]): void {
+    const { tag } = CARD_LAYOUT;
+    const left = (CARD_WIDTH - tag.width) / 2;
+    const right = left + tag.width;
+    const tailTop = tag.y + tag.tailDrop;
+    const tailRows = tag.height - 2;
+    const middle = (tailRows - 1) / 2;
+    const NOTCH = 3;
+    // One span per tail row: [y, from x, to x) for the left and the right tail, each tucked one pixel under the body.
+    const spans: [number, number, number][] = [];
+    for (let row = 0; row < tailRows; row++) {
+      const notch = Math.max(0, NOTCH - Math.abs(row - middle));
+      spans.push([tailTop + row, left - tag.tail + notch, left + 1]);
+      spans.push([tailTop + row, right - 1, right + tag.tail - notch]);
+    }
+    g.fillStyle(COLORS.cardEdge);
+    for (const [y, from, to] of spans) {
+      g.fillRect(from - 1, y, to - from + 2, 1);
+      g.fillRect(from, y - 1, to - from, 3);
+    }
+    g.fillStyle(shade(colors.banner, 0.6));
+    for (const [y, from, to] of spans) g.fillRect(from, y, to - from, 1);
+    g.fillStyle(COLORS.cardEdge);
+    g.fillRect(left - 1, tag.y - 1, tag.width + 2, tag.height + 2);
+    g.fillStyle(colors.banner);
+    g.fillRect(left, tag.y, tag.width, tag.height);
+    g.fillStyle(colors.accent);
+    g.fillRect(left, tag.y, tag.width, 1);
+    g.fillStyle(shade(colors.banner, 0.75));
+    g.fillRect(left, tag.y + tag.height - 1, tag.width, 1);
   }
 
   private makeCardBack(): void {
