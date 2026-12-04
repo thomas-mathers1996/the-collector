@@ -165,7 +165,7 @@ export class DeckbuilderScene extends Phaser.Scene {
       this.setStatus('Unsaved changes. Press Esc again to leave without saving, or S to save.', COLORS.warning);
       return;
     }
-    if (this.fromRoom) this.scene.start(SCENE_KEYS.room);
+    if (this.fromRoom) this.scene.start(SCENE_KEYS.room, {});
     else this.scene.start(SCENE_KEYS.menu, this.menuData);
   }
 

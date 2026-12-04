@@ -188,7 +188,7 @@ export class BinderScene extends Phaser.Scene {
   }
 
   private back(): void {
-    if (this.fromRoom) this.scene.start(SCENE_KEYS.room);
+    if (this.fromRoom) this.scene.start(SCENE_KEYS.room, {});
     else this.scene.start(SCENE_KEYS.menu, this.menuData);
   }
 }

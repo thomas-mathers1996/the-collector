@@ -244,7 +244,7 @@ export class MenuScene extends Phaser.Scene {
         this.openShop();
         return;
       case 'Escape':
-        this.scene.start(SCENE_KEYS.room);
+        this.scene.start(SCENE_KEYS.room, {});
         return;
       case 'ArrowUp':
         this.playerDeck = cycle(this.playerDecks, this.playerDeck, -1);

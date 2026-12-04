@@ -70,6 +70,11 @@ export class RoomScene extends Phaser.Scene {
     super(SCENE_KEYS.room);
   }
 
+  /**
+   * Always start this scene with data, `{}` at least: Phaser keeps the data
+   * of the previous start when none is given, so a bare start after a duel
+   * would put the player back at the computer.
+   */
   init(data: RoomSceneData): void {
     const spot = data.spot === undefined ? savedSpot() : spotFor(data.spot);
     this.feet = { x: spot.x, y: spot.y };

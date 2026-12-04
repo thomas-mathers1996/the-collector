@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { CARDS } from '../../content/cards';
 import type { RivalDefinition } from '../../content/rivals';
-import { activeDeckProblems, describePlayerDeckProblem, ECONOMY, rivalLadder, type LadderStep } from '../../meta';
+import { activeDeckProblems, describePlayerDeckProblem, ECONOMY, isChampionDefeated, rivalLadder, type LadderStep } from '../../meta';
 import { COLORS, FONT_FAMILY, PORTRAIT_SIZE } from '../layout';
 import { getProfile } from '../profileStore';
 import { Button } from '../ui/Button';
@@ -43,15 +43,26 @@ export class RivalsApp implements ComputerApp {
     private readonly startDuel: (rival: RivalDefinition) => void,
   ) {
     const ladder = rivalLadder(getProfile());
-    // Start on the rival asked for, else the newest unlocked one: the next challenge.
+    // Start on a newly unlocked rival not played yet (the next challenge), else the one picked last, else the newest unlocked.
     const unlocked = ladder.filter((s) => s.unlocked);
-    const first = unlocked.find((s) => s.rival.id === pickedId) ?? unlocked[unlocked.length - 1] ?? ladder[0];
+    const unplayed = unlocked.find((s) => s.record.wins + s.record.losses === 0);
+    const first = unplayed ?? unlocked.find((s) => s.rival.id === pickedId) ?? unlocked[unlocked.length - 1] ?? ladder[0];
     if (first === undefined) throw new Error('No rivals');
     this.picked = first.rival;
 
     ladder.forEach((step, i) => {
       this.rows.push(this.addRow(step, area.x + PAD, area.y + PAD + i * (ROW.height + ROW.gap)));
     });
+    // GDD §6, §11: beating the champion is a moment, and play continues.
+    if (isChampionDefeated(getProfile())) {
+      addText(scene, area.x + PAD, area.y + PAD + ladder.length * (ROW.height + ROW.gap), 'You beat the champion!\nKeep collecting and duelling.', {
+        fontFamily: FONT_FAMILY,
+        fontSize: '14px',
+        color: COLORS.gold,
+        fontStyle: 'bold',
+        lineSpacing: 4,
+      });
+    }
 
     const left = area.x + PAD + ROW.width + 24;
     const width = area.x + area.width - PAD - left;

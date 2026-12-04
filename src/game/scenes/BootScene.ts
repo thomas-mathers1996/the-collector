@@ -38,7 +38,7 @@ export class BootScene extends Phaser.Scene {
 
     // GDD §3: the game starts in the bedroom.
     const fromUrl = setupFromUrl(window.location.search);
-    if (fromUrl === null) this.scene.start(SCENE_KEYS.room);
+    if (fromUrl === null) this.scene.start(SCENE_KEYS.room, {});
     else this.scene.start(SCENE_KEYS.battle, fromUrl);
   }
 

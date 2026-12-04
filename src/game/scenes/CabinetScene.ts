@@ -187,7 +187,7 @@ export class CabinetScene extends Phaser.Scene {
     this.leaving = true;
     this.cameras.main.fadeOut(FADE_MS);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start(SCENE_KEYS.room);
+      this.scene.start(SCENE_KEYS.room, {});
     });
   }
 }

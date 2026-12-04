@@ -767,3 +767,41 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 - **Sleeping** stays inside the room (no new scene): the screen fades to dark, "Day N" appears, the next day is saved, and the room fades back with the player beside the bed. Movement and use are ignored while it plays. The day is still for show only.
 **Checked in the browser** (save backed up and restored): putting six cards up, the seventh refused, removing one closes the gap, Esc back in front of the cabinet, the tiny cards on the room's cabinet, and sleeping (day 1 to 2, the status line updated, the player able to walk afterwards).
 **Reason:** Phase 5 plan, milestone 5.5.
+
+## 2026-12-04: Milestone 5.6: playtest of the room loop and the GDD §11 checklist
+
+**How it was tested:** a fresh save in the browser pane (the user's save backed up and restored), played only through the room with keyboard input: walking between furniture, the desk, the computer's Rivals and Shop apps, the deckbuilder from the desk, the cabinet and the bed. Duels were played by a script through the battle controller (the same calls as clicking a card or End turn): first a naive "most expensive affordable card" player, then the Violet AI as the player's stand-in. After each set of boosters the deck was rebuilt from owned cards (a dev shortcut for the career run only; editing the deck in the deckbuilder from the desk was checked separately).
+**The career (real matches only, through the room):**
+
+| Matches | What happened |
+| --- | --- |
+| 1–6 | Lost to Max (5 with the naive player). Each loss paid 10 coins once; the 5th loss bought the first booster. |
+| 7 | Beat Max (+75 with the first-win bonus); Oliver unlocked, and the Rivals app opened on him. |
+| 8–9 | Lost to and then beat Oliver; Luna unlocked. |
+| 10–11 | Lost to and then beat Luna; Violet unlocked. |
+| 12 | Beat Violet: "Champion!" on the results screen. |
+| 13 | Played on (lost to Violet); the Rivals app now says "You beat the champion! Keep collecting and duelling." |
+
+The champion fell in real match 12 with 20 of 24 cards. That is close to the economy sim (median 7–9 with a stand-in that never plays as badly as the naive script). Every duel returned to the room in front of the computer, and no screen got stuck.
+**Problems found and fixed:**
+1. **The room put the player back at the computer** after the binder, deckbuilder, shop, cabinet or dev menu if a duel had been played earlier: Phaser keeps a scene's previous start data when `scene.start` gets none, so the room reused `{ spot: 'computer' }`. Every start of the room now passes data. Earlier milestone checks missed it because they restarted the room at the same spot they tested.
+2. **The Rivals app reopened on the last rival picked**, so after beating Max it still showed Max instead of the newly unlocked Oliver. It now opens on an unlocked rival not played yet, else the last pick, else the newest unlocked.
+3. **Nothing in the room said the champion was beaten** after the results screen (only the dev menu had a banner). The Rivals app now shows it below the ladder.
+**Checked and fine:** the greeting on a fresh save ("You have a booster to open at your desk", shown for 5 seconds), the free booster at the desk, deck editing at the desk (a refused 4th copy, an unfinished deck saved and then refused by Rivals, then fixed), the cabinet and sleeping, and a reload keeping the collection, deck, coins, boosters, unlocks, records, favourites and the day (the player starts beside the bed).
+
+**GDD §11 acceptance checklist:**
+
+| Criterion | Status |
+| --- | --- |
+| A new player can enter the room and use each functional object | Met: computer, desk, bookshelf, cabinet and bed, each reached on foot from a fresh save |
+| The player can duel all four rivals as they unlock | Met: Max → Oliver → Luna → Violet in real matches |
+| Both sides play legal decks under the same rules; the AI cannot cheat | Met: one engine for both sides, decks validated before a duel, AI reads only redacted views (fairness test) |
+| Meaningful combinations across at least three strategies | Met: Poison, Fortress and Spellcasting, with combo tests (Phase 2) |
+| Results pay currency exactly once, spent on and opening a pack | Met: `settleMatch` pays once (tested); every match in the run paid once; coins bought and opened boosters |
+| Owned cards can be inspected and added to a valid deck | Met: binder at the bookshelf, deckbuilder at the desk |
+| Win, unlock the champion, defeat the champion and continue playing | Met: champion beaten in match 12, then match 13 |
+| Collection, deck, currency, unlocks and display survive a reload | Met: compared field by field before and after a reload |
+| No crash or softlock in normal play, including empty draw piles and defeated players | Met in this run and in the engine's fuzz and invariant tests |
+| A playtester can spend about 30 minutes playing, opening packs and trying decks, with a reason to continue | **Not judged:** this needs a human. By the economy sim the champion falls after 7–9 real matches (roughly an hour of play), but whether it is fun is for the user's own playtest |
+
+**Reason:** Phase 5 plan, milestone 5.6.
