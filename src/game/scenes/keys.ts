@@ -1,4 +1,5 @@
 import type { CardGroup } from '../../engine';
+import type { PortraitMood } from '../layout';
 
 export const SCENE_KEYS = {
   boot: 'boot',
@@ -22,7 +23,10 @@ export const TEXTURE_KEYS = {
   cardBack: 'card-back',
   cardFrame: (group: CardGroup) => `card-frame-${group}`,
   cardArt: (artKey: string) => `card-art-${artKey}`,
-  portrait: (who: string) => `portrait-${who}`,
+  /** A neutral portrait keeps its old key; the other moods add theirs. */
+  portrait: (who: string, mood: PortraitMood = 'neutral') => (mood === 'neutral' ? `portrait-${who}` : `portrait-${who}-${mood}`),
+  sparkle: 'fx-sparkle',
+  roomArrow: 'room-arrow',
   roomBase: 'room-base',
   furniture: (id: string) => `furniture-${id}`,
   player: (facing: string, frame: number) => `player-${facing}-${String(frame)}`,

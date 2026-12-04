@@ -68,4 +68,7 @@ export const RIVAL_LOOKS: Readonly<Record<string, { face: number; feature: Portr
   luna: { face: 0x8c6bc8, feature: 'moon', detail: 0xf2ead3 },
   violet: { face: 0xb0487f, feature: 'crown', detail: 0xf2c14e },
 };
-export const DEFAULT_RIVAL_LOOK = RIVAL_LOOKS.max ?? { face: 0xc0504d, feature: 'spikes', detail: 0x7a2e2c };
+/** Portrait expressions for duels (Phase 6): neutral, pleased, in pain, and worried at low health. */
+export type PortraitMood = 'neutral' | 'happy' | 'hurt' | 'worried';
+export const PORTRAIT_MOODS: readonly PortraitMood[] = ['neutral', 'happy', 'hurt', 'worried'];
+export const DEFAULT_RIVAL_LOOK =RIVAL_LOOKS.max ?? { face: 0xc0504d, feature: 'spikes', detail: 0x7a2e2c };

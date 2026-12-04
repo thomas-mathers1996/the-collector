@@ -2,10 +2,11 @@ import Phaser from 'phaser';
 import { assertNever, type CardGroup } from '../../engine';
 import { CARDS } from '../../content/cards';
 import { RIVALS } from '../../content/rivals';
-import { CARD_HEIGHT, CARD_WIDTH, COLORS, DEFAULT_RIVAL_LOOK, GROUP_COLORS, PORTRAIT_SIZE, RIVAL_LOOKS, type PortraitFeature } from '../layout';
+import { CARD_HEIGHT, CARD_WIDTH, COLORS, DEFAULT_RIVAL_LOOK, GROUP_COLORS, PORTRAIT_MOODS, PORTRAIT_SIZE, RIVAL_LOOKS, type PortraitFeature, type PortraitMood } from '../layout';
 import { setupFromUrl } from '../battle/matchSetup';
 import { makeComputerTextures } from '../computer/computerArt';
 import { makeRoomTextures } from '../room/roomArt';
+import { makeFxTextures } from '../ui/fx';
 import { makeStatusIconTextures } from '../ui/statusIcons';
 import { PLAYER_PORTRAIT, SCENE_KEYS, TEXTURE_KEYS } from './keys';
 
@@ -35,6 +36,7 @@ export class BootScene extends Phaser.Scene {
     }
 
     makeStatusIconTextures(this);
+    makeFxTextures(this);
     makeRoomTextures(this);
     makeComputerTextures(this);
 
@@ -104,50 +106,115 @@ export class BootScene extends Phaser.Scene {
     });
   }
 
-  /** A square face: the player smiles; each rival frowns and has one distinguishing feature. */
+  /**
+   * A square face in each mood (PORTRAIT_MOODS): the player looks calm and
+   * each rival smirks, with one distinguishing feature. Happy squints and
+   * grins, hurt winces with an open mouth, worried has a wobbly mouth and a
+   * drop of sweat.
+   */
   private makePortrait(who: string, fill: number, feature: PortraitFeature | null, detail: number): void {
+    for (const mood of PORTRAIT_MOODS) {
+      this.draw(TEXTURE_KEYS.portrait(who, mood), PORTRAIT_SIZE, PORTRAIT_SIZE, (g) => {
+        this.paintFace(g, fill, feature === null, mood);
+        if (feature !== null) this.paintFeature(g, fill, feature, detail);
+      });
+    }
+  }
+
+  private paintFace(g: Phaser.GameObjects.Graphics, fill: number, isPlayer: boolean, mood: PortraitMood): void {
     const s = PORTRAIT_SIZE;
-    this.draw(TEXTURE_KEYS.portrait(who), s, s, (g) => {
-      g.fillStyle(COLORS.panelEdge);
-      g.fillRect(0, 0, s, s);
-      g.fillStyle(fill);
-      g.fillRect(4, 4, s - 8, s - 8);
-      g.fillStyle(COLORS.background);
-      g.fillRect(22, 28, 9, 9);
-      g.fillRect(49, 28, 9, 9);
-      if (feature === null) {
-        g.fillRect(28, 54, 24, 5);
-        return;
-      }
-      g.fillRect(26, 56, 28, 5);
-      g.fillRect(24, 52, 4, 4);
-      g.fillRect(52, 52, 4, 4);
-      g.fillStyle(detail);
-      switch (feature) {
-        case 'spikes':
-          for (let x = 8; x < s - 8; x += 12) g.fillTriangle(x, 12, x + 6, 2, x + 12, 12);
+    g.fillStyle(COLORS.panelEdge);
+    g.fillRect(0, 0, s, s);
+    g.fillStyle(fill);
+    g.fillRect(4, 4, s - 8, s - 8);
+    g.fillStyle(COLORS.background);
+    for (const eyeX of [22, 49]) {
+      switch (mood) {
+        case 'neutral':
+        case 'worried':
+          g.fillRect(eyeX, 28, 9, 9);
           break;
-        case 'glasses':
-          g.fillRect(4, 4, s - 8, 10);
-          g.lineStyle(3, detail);
-          g.strokeRect(17, 23, 19, 19);
-          g.strokeRect(44, 23, 19, 19);
-          g.fillRect(36, 30, 8, 3);
+        case 'happy':
+          // ^ ^
+          g.fillRect(eyeX, 33, 3, 3);
+          g.fillRect(eyeX + 3, 30, 3, 3);
+          g.fillRect(eyeX + 6, 33, 3, 3);
           break;
-        case 'moon':
-          g.fillCircle(s - 18, 17, 9);
-          g.fillStyle(fill);
-          g.fillCircle(s - 14, 14, 8);
+        case 'hurt': {
+          // > <, pointing in
+          const inward = eyeX < s / 2 ? 1 : -1;
+          const tip = eyeX + 3 + inward * 3;
+          g.fillRect(tip - inward * 3, 27, 3, 3);
+          g.fillRect(tip, 30, 3, 3);
+          g.fillRect(tip - inward * 3, 33, 3, 3);
           break;
-        case 'crown':
-          g.fillRect(18, 10, 44, 6);
-          g.fillTriangle(18, 10, 24, 1, 30, 10);
-          g.fillTriangle(34, 10, 40, 1, 46, 10);
-          g.fillTriangle(50, 10, 56, 1, 62, 10);
-          break;
+        }
         default:
-          assertNever(feature, 'portrait feature');
+          assertNever(mood, 'portrait mood');
       }
-    });
+    }
+    switch (mood) {
+      case 'neutral':
+        if (isPlayer) g.fillRect(28, 54, 24, 5);
+        else {
+          g.fillRect(26, 56, 28, 5);
+          g.fillRect(24, 52, 4, 4);
+          g.fillRect(52, 52, 4, 4);
+        }
+        break;
+      case 'happy':
+        g.fillRect(24, 50, 4, 4);
+        g.fillRect(52, 50, 4, 4);
+        g.fillRect(27, 53, 26, 8);
+        g.fillStyle(0xff8f8f);
+        g.fillRect(33, 57, 14, 4);
+        break;
+      case 'hurt':
+        g.fillRect(33, 51, 14, 11);
+        g.fillStyle(0xff8f8f);
+        g.fillRect(36, 57, 8, 5);
+        break;
+      case 'worried':
+        for (let i = 0; i < 6; i++) g.fillRect(25 + i * 5, i % 2 === 0 ? 56 : 53, 5, 4);
+        // A drop of sweat on the cheek, clear of every rival's feature.
+        g.fillStyle(0xaedfe4);
+        g.fillRect(9, 40, 4, 4);
+        g.fillRect(8, 44, 6, 6);
+        g.fillStyle(0xfffdf4);
+        g.fillRect(9, 45, 2, 2);
+        break;
+      default:
+        assertNever(mood, 'portrait mood');
+    }
+  }
+
+  private paintFeature(g: Phaser.GameObjects.Graphics, fill: number, feature: PortraitFeature, detail: number): void {
+    const s = PORTRAIT_SIZE;
+    g.fillStyle(detail);
+    switch (feature) {
+      case 'spikes':
+        for (let x = 8; x < s - 8; x += 12) g.fillTriangle(x, 12, x + 6, 2, x + 12, 12);
+        break;
+      case 'glasses':
+        g.fillRect(4, 4, s - 8, 10);
+        g.lineStyle(3, detail);
+        g.strokeRect(17, 23, 19, 19);
+        g.strokeRect(44, 23, 19, 19);
+        g.fillRect(36, 30, 8, 3);
+        break;
+      case 'moon':
+        g.fillCircle(s - 18, 17, 9);
+        g.fillStyle(fill);
+        g.fillCircle(s - 14, 14, 8);
+        break;
+      case 'crown':
+        g.fillRect(18, 10, 44, 6);
+        g.fillTriangle(18, 10, 24, 1, 30, 10);
+        g.fillTriangle(34, 10, 40, 1, 46, 10);
+        g.fillTriangle(50, 10, 56, 1, 62, 10);
+        break;
+      default:
+        assertNever(feature, 'portrait feature');
+    }
   }
 }

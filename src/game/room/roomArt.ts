@@ -42,6 +42,9 @@ const P = ROOM_PALETTE;
 export const PLAYER_FRAMES = [0, 1, 2] as const;
 export const PLAYER_SIZE = { width: 16, height: 32 } as const;
 
+/** A small down arrow: ink outline (o) around coin gold (f). */
+export const ARROW_ROWS = ['ooooooo', 'offfffo', '.offfo.', '..ofo..', '...o...'] as const;
+
 type Paint = (g: Phaser.GameObjects.Graphics) => void;
 
 function draw(scene: Phaser.Scene, key: string, width: number, height: number, paint: Paint): void {
@@ -74,6 +77,17 @@ export function makeRoomTextures(scene: Phaser.Scene): void {
       });
     }
   }
+  // The arrow that bobs over the piece the player faces.
+  draw(scene, TEXTURE_KEYS.roomArrow, ARROW_ROWS[0].length, ARROW_ROWS.length, (g) => {
+    ARROW_ROWS.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        const c = row.charAt(x);
+        if (c === '.') continue;
+        g.fillStyle(c === 'o' ? P.ink : P.coin);
+        g.fillRect(x, y, 1, 1);
+      }
+    });
+  });
   draw(scene, TEXTURE_KEYS.shadow, 12, 4, (g) => {
     g.fillStyle(P.ink, 0.35);
     g.fillRect(1, 0, 10, 4);

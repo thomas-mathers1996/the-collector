@@ -24,12 +24,13 @@ import { CardView } from '../ui/CardView';
 import { CombatLog } from '../ui/CombatLog';
 import { PlayerPanel, type SideModel } from '../ui/PlayerPanel';
 import { PowersRow } from '../ui/PowersRow';
+import { confetti, hexColor, sparkleRing } from '../ui/fx';
 import { tweenAsync, waitAsync } from '../ui/tween';
 import { getSettings, setSettings } from '../settingsStore';
 import { playSfx } from '../audio/sound';
 import type { MenuSceneData } from './MenuScene';
 import type { RoomSceneData } from './RoomScene';
-import { PLAYER_PORTRAIT, SCENE_KEYS, TEXTURE_KEYS } from './keys';
+import { PLAYER_PORTRAIT, SCENE_KEYS } from './keys';
 
 const CARD_DEFINITIONS: Readonly<Record<CardId, CardDefinition>> = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 const FAST_SPEED = 0.3;
@@ -104,10 +105,11 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
       discardCount: 0,
       powersCount: 0,
     });
+    const speed = (): number => this.speed;
     this.models = { p1: startModel(setup.playerDeck.cards.length), p2: startModel(setup.rivalDeck.cards.length) };
     this.panels = {
-      p2: new PlayerPanel(this, BATTLE_LAYOUT.rivalPanel, setup.rival.name, TEXTURE_KEYS.portrait(setup.rival.id), COLORS.rival),
-      p1: new PlayerPanel(this, BATTLE_LAYOUT.playerPanel, 'You', TEXTURE_KEYS.portrait(PLAYER_PORTRAIT), COLORS.player),
+      p2: new PlayerPanel(this, BATTLE_LAYOUT.rivalPanel, setup.rival.name, setup.rival.id, COLORS.rival, speed),
+      p1: new PlayerPanel(this, BATTLE_LAYOUT.playerPanel, 'You', PLAYER_PORTRAIT, COLORS.player, speed),
     };
     const lookup = (cardId: string) => CARD_DEFINITIONS[cardId];
     this.powerRows = {
@@ -175,6 +177,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         this.models[event.player].shield = event.shield;
         this.renderPanels();
         this.panels[event.player].float(`-${event.amount} shield`, COLORS.shield);
+        if (event.shield === 0) this.panels[event.player].shieldBroken();
         this.addLog(line, COLORS.mutedText);
         playSfx('shieldDown');
         return this.pause(250);
@@ -188,6 +191,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         this.models[event.player].energy = event.energy;
         this.renderPanels();
         this.panels[event.player].float(`+${event.amount} energy`, COLORS.gold);
+        this.panels[event.player].energized();
         this.addLog(line, COLORS.gold);
         playSfx('energy');
         return this.pause(300);
@@ -244,11 +248,20 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         m.health = event.health;
         this.renderPanels();
         const panel = this.panels[event.target];
-        if (event.absorbed > 0) panel.float(`-${event.absorbed} shield`, COLORS.shield);
-        playSfx(event.healthLost >= BIG_HIT ? 'bigHit' : event.healthLost > 0 ? 'hit' : 'block');
+        const big = event.healthLost >= BIG_HIT;
+        if (event.absorbed > 0) {
+          panel.float(`-${event.absorbed} shield`, COLORS.shield);
+          panel.blocked();
+        }
+        playSfx(big ? 'bigHit' : event.healthLost > 0 ? 'hit' : 'block');
         if (event.healthLost > 0) {
-          panel.float(`-${event.healthLost}`, COLORS.damage, event.absorbed > 0 ? 1 : 0);
-          panel.shake();
+          panel.float(`-${event.healthLost}`, COLORS.damage, event.absorbed > 0 ? 1 : 0, big ? 'big' : 'damage');
+          panel.hit(big);
+          // The attacker is pleased with a heavy hit, and the whole screen jolts.
+          if (big) {
+            this.panels[event.target === 'p1' ? 'p2' : 'p1'].react('happy', 800);
+            this.cameras.main.shake(170 * this.speed, 0.005);
+          }
         }
         this.addLog(line, event.target === HUMAN ? COLORS.damage : COLORS.text);
         return this.pause(450);
@@ -258,6 +271,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         this.models[event.player].shield = event.shield;
         this.renderPanels();
         this.panels[event.player].float(`+${event.amount} shield`, COLORS.shield);
+        this.panels[event.player].shieldUp();
         this.addLog(line, COLORS.shield);
         playSfx('shieldUp');
         return this.pause(300);
@@ -265,7 +279,8 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
       case 'healed':
         this.models[event.player].health = event.health;
         this.renderPanels();
-        this.panels[event.player].float(`+${event.amount}`, COLORS.heal);
+        this.panels[event.player].float(`+${event.amount}`, COLORS.heal, 0, 'damage');
+        this.panels[event.player].healed();
         this.addLog(line, COLORS.heal);
         playSfx('heal');
         return this.pause(300);
@@ -274,6 +289,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         this.models[event.target].poison = event.poison;
         this.renderPanels();
         this.panels[event.target].float(`+${event.amount} poison`, COLORS.poison);
+        this.panels[event.target].poisonedBy();
         this.addLog(line, COLORS.poison);
         playSfx('poison');
         return this.pause(300);
@@ -283,8 +299,8 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         m.health = event.health;
         m.poison = event.poison;
         this.renderPanels();
-        this.panels[event.player].float(`-${event.damage} poison`, COLORS.poison);
-        this.panels[event.player].shake();
+        this.panels[event.player].float(`-${event.damage} poison`, COLORS.poison, 0, 'damage');
+        this.panels[event.player].poisonTick();
         this.addLog(line, COLORS.poison);
         playSfx('poisonTick');
         return this.pause(500);
@@ -613,6 +629,27 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
     this.layoutHand(false);
   }
 
+  /** A won duel pops its title in under confetti (the champion gets sparkles too); a loss sinks in. */
+  private animateResult(heading: Phaser.GameObjects.Text, won: boolean, champion: boolean, depth: number): void {
+    const { y } = heading;
+    if (!won) {
+      heading.setAlpha(0).setY(y - 24);
+      this.tweens.add({ targets: heading, alpha: 1, y, duration: 600, ease: 'Bounce.easeOut' });
+      return;
+    }
+    heading.setScale(0.3);
+    this.tweens.add({ targets: heading, scale: 1, duration: 420, ease: 'Back.easeOut' });
+    const colors = [hexColor(COLORS.gold), hexColor(COLORS.heal), hexColor(COLORS.shield), hexColor(COLORS.poison), hexColor(COLORS.damage)];
+    confetti(this, GAME_WIDTH, GAME_HEIGHT, { color: colors, count: champion ? 90 : 50, depth: depth + 0.5 });
+    const gold = hexColor(COLORS.gold);
+    sparkleRing(this, heading.x, heading.y, heading.width + 40, heading.height + 24, { color: gold, count: champion ? 14 : 8, scale: champion ? 4 : 3, delay: 250, depth: depth + 3 });
+    if (champion) {
+      this.time.delayedCall(900, () => {
+        sparkleRing(this, heading.x, heading.y, heading.width + 90, heading.height + 60, { color: 0xffffff, count: 16, scale: 3, depth: depth + 3 });
+      });
+    }
+  }
+
   private showResult(result: BattleResult): void {
     this.resultShown = true;
     this.lock();
@@ -621,6 +658,15 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
     // Coins land after the jingle.
     if (reward !== null && reward.coins > 0) this.time.delayedCall(900, () => { playSfx('coin'); });
     const title = reward?.championDefeated === true ? 'Champion!' : result.kind === 'draw' ? 'Draw' : result.winner === HUMAN ? 'Victory!' : 'Defeat';
+    const won = result.kind === 'victory' && result.winner === HUMAN;
+    // The portraits keep the result on their faces: the winner beams, the loser winces.
+    if (result.kind === 'draw') {
+      this.panels.p1.lockMood('worried');
+      this.panels.p2.lockMood('worried');
+    } else {
+      this.panels[result.winner].lockMood('happy');
+      this.panels[result.winner === 'p1' ? 'p2' : 'p1'].lockMood('hurt');
+    }
     const detail =
       result.kind === 'draw'
         ? 'Nobody won this one.'
@@ -631,9 +677,10 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.overlay, 0.75).setOrigin(0, 0).setDepth(depth).setInteractive();
     // A solid panel keeps the result and reward lines readable over the board.
     this.add.rectangle(GAME_WIDTH / 2, 345, 840, 400, COLORS.background, 0.97).setStrokeStyle(2, COLORS.panel).setDepth(depth);
-    addText(this, GAME_WIDTH / 2, 200, title, { fontFamily: FONT_FAMILY, fontSize: '56px', color: COLORS.gold, fontStyle: 'bold' })
+    const heading = addText(this, GAME_WIDTH / 2, 200, title, { fontFamily: FONT_FAMILY, fontSize: '56px', color: COLORS.gold, fontStyle: 'bold' })
       .setOrigin(0.5, 0.5)
       .setDepth(depth + 1);
+    this.animateResult(heading, won, reward?.championDefeated === true, depth);
     addText(this, GAME_WIDTH / 2, 262, `${detail}\nTurn ${this.turn} · Seed ${this.setup.seed}`, {
         fontFamily: FONT_FAMILY,
         fontSize: '18px',

@@ -6,6 +6,7 @@ import { COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH, GROUP_COLORS } from '../l
 import { getProfile, lastLoad, saveBlocked, setProfile } from '../profileStore';
 import { ROOM_PALETTE } from '../room/roomArt';
 import { firstVisit, rememberSpot, savedSpot } from '../room/roomState';
+import { RoomTouches } from '../room/roomTouches';
 import { addText, setTextSize } from '../ui/text';
 import type { BinderSceneData } from './BinderScene';
 import type { ComputerSceneData } from './ComputerScene';
@@ -68,6 +69,7 @@ export class RoomScene extends Phaser.Scene {
   private messageTimer: Phaser.Time.TimerEvent | null = null;
   private lastFrame = 0;
   private lastFeet: Point = { x: 0, y: 0 };
+  private touches!: RoomTouches;
 
   constructor() {
     super(SCENE_KEYS.room);
@@ -112,6 +114,7 @@ export class RoomScene extends Phaser.Scene {
     this.drawFavorites();
     this.shadow = this.add.image(0, 0, TEXTURE_KEYS.shadow).setScale(ROOM_SCALE).setDepth(-0.5);
     this.player = this.add.image(0, 0, TEXTURE_KEYS.player(this.facing, 0)).setOrigin(0.5, 1).setScale(ROOM_SCALE);
+    this.touches = new RoomTouches(this, ROOM_ORIGIN, ROOM_SCALE, getProfile().unopenedPacks > 0);
 
     this.addStatusLine();
     this.promptBox = this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT - 32, 520, 40, COLORS.panel, 0.95).setStrokeStyle(2, COLORS.activeEdge).setDepth(1000);
@@ -342,13 +345,17 @@ export class RoomScene extends Phaser.Scene {
     const frame = moving ? WALK_CYCLE[Math.floor(this.walkMs / STEP_MS) % WALK_CYCLE.length] ?? 0 : 0;
     // A soft footstep each time a foot comes down, only while the player really moves (not against a wall).
     const moved = this.feet.x !== this.lastFeet.x || this.feet.y !== this.lastFeet.y;
-    if (moved && frame !== 0 && frame !== this.lastFrame) playSfx('step');
+    if (moved && frame !== 0 && frame !== this.lastFrame) {
+      playSfx('step');
+      this.touches.footstep(this.feet);
+    }
     this.lastFrame = frame;
     this.lastFeet = { x: this.feet.x, y: this.feet.y };
     this.player.setTexture(TEXTURE_KEYS.player(this.facing, frame)).setPosition(x, y).setDepth(this.feet.y);
     this.shadow.setPosition(x, y);
 
     const target = this.leaving ? null : facingTarget(this.feet, this.facing);
+    this.touches.point(target);
     const prompt = target === null ? null : this.promptFor(target);
     const text = this.message !== '' ? this.message : prompt === null ? '' : `E   ${prompt}`;
     this.promptText.setText(text).setColor(this.message !== '' ? this.messageColor : COLORS.text);

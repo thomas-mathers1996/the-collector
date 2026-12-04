@@ -6,11 +6,13 @@ import { CARD_HEIGHT, CARD_WIDTH, COLORS, FONT_FAMILY } from '../layout';
 import { getProfile } from '../profileStore';
 import { TEXTURE_KEYS } from '../scenes/keys';
 import { CardView } from './CardView';
+import { burst, hexColor, sparkleRing, twinkle } from './fx';
 import { RARITY_COLOR, RARITY_LABEL } from './labels';
 import { addText } from './text';
 
 const SLOT_GAP = 36;
 const FLIP_MS = 140;
+const GOLD = hexColor(COLORS.gold);
 
 /** One face-down card of the booster being revealed. Its container's origin is the card's centre, so it flips in place. */
 interface Slot {
@@ -145,8 +147,28 @@ export class PackReveal {
     holder.add([flipping, rarity, ownedText]);
     if (card.isNew) holder.add(this.newBadge());
     scene.tweens.add({ targets: flipping, scaleX: 1, duration: FLIP_MS, ease: 'Quad.easeOut' });
-    // A rare card gets a little extra: the whole slot pops.
-    if (card.rarity === 'rare') scene.tweens.add({ targets: holder, scale: 1.08, duration: 160, delay: FLIP_MS, yoyo: true, ease: 'Quad.easeOut' });
+    if (card.rarity === 'rare') this.celebrateRare(holder, rarityColor);
+    else if (card.isNew) {
+      // A card the player did not own before: a small burst of gold.
+      scene.time.delayedCall(FLIP_MS, () => {
+        if (holder.active) burst(scene, 0, 0, { color: [GOLD, 0xffffff], count: 12, distance: CARD_WIDTH * 0.8, size: 6, parent: holder });
+      });
+    }
+  }
+
+  /**
+   * A rare gets more: the slot pops, a ring of stars bursts around it, and
+   * stars keep twinkling on its edge for as long as it is shown.
+   */
+  private celebrateRare(holder: Phaser.GameObjects.Container, color: number): void {
+    const { scene } = this;
+    scene.tweens.add({ targets: holder, scale: 1.08, duration: 160, delay: FLIP_MS, yoyo: true, ease: 'Quad.easeOut' });
+    scene.time.delayedCall(FLIP_MS, () => {
+      if (!holder.active) return;
+      burst(scene, 0, 0, { color: [color, GOLD, 0xffffff], count: 18, distance: CARD_WIDTH, size: 6, parent: holder });
+      sparkleRing(scene, 0, 0, CARD_WIDTH + 24, CARD_HEIGHT + 24, { color: GOLD, count: 12, scale: 3, parent: holder });
+      twinkle(scene, 0, 0, CARD_WIDTH + 14, CARD_HEIGHT + 14, { color: 0xffffff, everyMs: 260, scale: 2, duration: 520, parent: holder });
+    });
   }
 
   private newBadge(): Phaser.GameObjects.Container {
