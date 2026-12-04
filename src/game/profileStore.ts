@@ -1,3 +1,4 @@
+import { CARDS } from '../content/cards';
 import { loadProfile, presetProfile, serializeProfile, type CollectionPreset, type LoadResult, type Profile } from '../meta';
 
 /**
@@ -30,10 +31,17 @@ function writeStorage(key: string, value: string): boolean {
   }
 }
 
+/** A new profile's booster RNG gets a random seed; the pure layer cannot pick one itself. */
+function newPackSeed(): number {
+  return Math.floor(Math.random() * 0x100000000);
+}
+
 function initialLoad(): LoadResult {
   const text = readStorage(SAVE_KEY);
-  const result = loadProfile(text);
+  const result = loadProfile(text, CARDS, newPackSeed());
   if (result.status === 'unreadable' && text !== null) writeStorage(UNREADABLE_SAVE_KEY, text);
+  // Write an upgraded save straight away, so it is upgraded (and its free booster given) only once.
+  if (result.status === 'upgraded') writeStorage(SAVE_KEY, serializeProfile(result.profile));
   if (result.status === 'repaired' || result.status === 'unreadable') console.warn(`Save ${result.status}:`, result.notes);
   return result;
 }
@@ -56,8 +64,9 @@ export function setProfile(next: Profile): boolean {
   return writeStorage(SAVE_KEY, serializeProfile(next));
 }
 
+/** Replaces the collection (dev aid); coins, boosters, unlocks and records stay. */
 export function applyPreset(preset: CollectionPreset, seed: number): void {
-  setProfile(presetProfile(preset, seed));
+  setProfile(presetProfile(preset, seed, CARDS, current));
 }
 
 // Development aid: `profile.get()`, `profile.preset('all')` and `profile.reset()` in the browser console.
@@ -69,7 +78,7 @@ if (import.meta.env.DEV) {
       applyPreset(preset, seed);
     },
     reset: () => {
-      applyPreset('starter', 1);
+      setProfile(loadProfile(null, CARDS, newPackSeed()).profile);
     },
   };
 }

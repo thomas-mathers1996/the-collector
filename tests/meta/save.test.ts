@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
+import { seedRng } from '../../src/engine';
 import { CARDS } from '../../src/content/cards';
 import { STARTER_DECK } from '../../src/content/decks';
 import {
   activeDeckProblems,
   collectionOf,
   distinctOwned,
+  ECONOMY,
   grantCards,
+  isRivalUnlocked,
   loadProfile,
   ownedCount,
   presetProfile,
   PRESET_RANDOM_CARDS,
+  rivalRecord,
   SAVE_VERSION,
   serializeProfile,
   startingProfile,
@@ -18,22 +22,78 @@ import {
 } from '../../src/meta';
 import { deepFreeze } from '../engine/helpers';
 
-const saveText = (profile: unknown, version: unknown = SAVE_VERSION): string => JSON.stringify({ version, profile });
+/** A version 2 save of `fields` on top of a new player's profile. */
+const saveText = (fields: Record<string, unknown>, version: unknown = SAVE_VERSION): string =>
+  JSON.stringify({ version, profile: { ...(JSON.parse(serializeProfile(startingProfile())) as { profile: object }).profile, ...fields } });
+
+/** A version 1 (Phase 3) save. */
+const v1Text = (collection: unknown, activeDeck: unknown): string => JSON.stringify({ version: 1, profile: { collection, activeDeck } });
+
+/** A player some way into the game, for round trips. */
+const PLAYED: Profile = deepFreeze({
+  ...grantCards(startingProfile(42), ['spark', 'spark', 'resonance']),
+  coins: 135,
+  unopenedPacks: 2,
+  unlockedRivals: ['max', 'oliver'],
+  rivalRecords: { max: { wins: 3, losses: 1 }, oliver: { wins: 0, losses: 2 } },
+  packRng: 123456789,
+  nextMatchId: 7,
+});
+
+describe('starting profile (GDD §7)', () => {
+  it('has the starter cards and deck, zero coins, one free booster and the first rival', () => {
+    const profile = startingProfile(9);
+    expect(profile.collection).toEqual(collectionOf(STARTER_DECK.cards));
+    expect(profile.activeDeck).toEqual(STARTER_DECK.cards);
+    expect(profile).toMatchObject({ coins: 0, unopenedPacks: 1, unlockedRivals: ['max'], rivalRecords: {}, nextMatchId: 1, openMatch: null });
+    expect(profile.packRng).toBe(seedRng(9));
+    expect(ECONOMY).toMatchObject({ startingCoins: 0, startingPacks: 1 });
+  });
+
+  it('answers unlock and record questions', () => {
+    expect(isRivalUnlocked(PLAYED, 'oliver')).toBe(true);
+    expect(isRivalUnlocked(PLAYED, 'luna')).toBe(false);
+    expect(rivalRecord(PLAYED, 'max')).toEqual({ wins: 3, losses: 1 });
+    expect(rivalRecord(PLAYED, 'violet')).toEqual({ wins: 0, losses: 0 });
+  });
+});
 
 describe('save', () => {
   it('round-trips a profile exactly', () => {
-    const profile = deepFreeze(grantCards(startingProfile(), ['spark', 'spark', 'resonance']));
-    const result = loadProfile(serializeProfile(profile));
-    expect(result).toEqual({ profile, status: 'loaded', notes: [] });
+    expect(loadProfile(serializeProfile(PLAYED))).toEqual({ profile: PLAYED, status: 'loaded', notes: [], upgradedFrom: null });
   });
 
   it('writes a versioned, plain JSON file', () => {
-    const parsed: unknown = JSON.parse(serializeProfile(startingProfile()));
-    expect(parsed).toEqual({ version: 1, profile: { collection: startingProfile().collection, activeDeck: STARTER_DECK.cards } });
+    const parsed: unknown = JSON.parse(serializeProfile(startingProfile(5)));
+    expect(parsed).toEqual({
+      version: 2,
+      profile: {
+        collection: startingProfile().collection,
+        activeDeck: STARTER_DECK.cards,
+        coins: 0,
+        unopenedPacks: 1,
+        unlockedRivals: ['max'],
+        rivalRecords: {},
+        packRng: 5,
+        nextMatchId: 1,
+        openMatch: null,
+      },
+    });
   });
 
-  it('starts a new profile when there is no save', () => {
-    for (const text of [null, '']) expect(loadProfile(text)).toEqual({ profile: startingProfile(), status: 'new', notes: [] });
+  it('never saves an unsettled match: leaving by reloading earns nothing', () => {
+    const playing: Profile = { ...PLAYED, openMatch: { id: 6, rivalId: 'oliver' } };
+    const result = loadProfile(serializeProfile(playing));
+    expect(result.status).toBe('loaded');
+    expect(result.profile).toEqual(PLAYED);
+    // A hand-edited save with an open match loads without it too.
+    expect(loadProfile(saveText({ openMatch: { id: 3, rivalId: 'max' } })).profile.openMatch).toBeNull();
+  });
+
+  it('starts a new profile when there is no save, seeding the booster RNG', () => {
+    for (const text of [null, '']) {
+      expect(loadProfile(text, CARDS, 77)).toEqual({ profile: startingProfile(77), status: 'new', notes: [], upgradedFrom: null });
+    }
   });
 
   it('refuses unreadable saves and starts fresh, saying why', () => {
@@ -41,23 +101,23 @@ describe('save', () => {
       ['{not json', 'not valid JSON'],
       ['[1,2]', 'not an object'],
       ['"hello"', 'not an object'],
-      [saveText(startingProfile(), 99), 'Unknown save version 99'],
+      [saveText({}, 99), 'Unknown save version 99'],
+      [saveText({}, 3), 'Unknown save version 3'],
       [JSON.stringify({ profile: startingProfile() }), 'Unknown save version undefined'],
-      [saveText({ collection: {} }), 'no collection or active deck'],
-      [saveText({ collection: [], activeDeck: [] }), 'no collection or active deck'],
-      [saveText(null), 'no collection or active deck'],
+      [JSON.stringify({ version: 2, profile: { collection: {} } }), 'no collection or active deck'],
+      [JSON.stringify({ version: 2, profile: { collection: [], activeDeck: [] } }), 'no collection or active deck'],
+      [JSON.stringify({ version: 2, profile: null }), 'no collection or active deck'],
     ];
     for (const [text, note] of cases) {
-      const result = loadProfile(text);
+      const result = loadProfile(text, CARDS, 4);
       expect(result.status, text).toBe('unreadable');
-      expect(result.profile, text).toEqual(startingProfile());
+      expect(result.profile, text).toEqual(startingProfile(4));
       expect(result.notes.join(' '), text).toContain(note);
     }
   });
 
   it('repairs unknown cards and bad counts in the collection', () => {
-    const text = saveText({ collection: { quick_jab: 2, renamed_card: 3, spark: -1, guard_up: 1.5, venom_needle: 'x' }, activeDeck: [] });
-    const result = loadProfile(text);
+    const result = loadProfile(saveText({ collection: { quick_jab: 2, renamed_card: 3, spark: -1, guard_up: 1.5, venom_needle: 'x' }, activeDeck: [] }));
     expect(result.status).toBe('repaired');
     expect(result.profile.collection).toEqual({ quick_jab: 2 });
     expect(result.notes).toHaveLength(4);
@@ -66,12 +126,12 @@ describe('save', () => {
 
   it('drops a zero count without calling it a repair', () => {
     const result = loadProfile(saveText({ collection: { quick_jab: 1, spark: 0 }, activeDeck: ['quick_jab'] }));
-    expect(result).toEqual({ profile: { collection: { quick_jab: 1 }, activeDeck: ['quick_jab'] }, status: 'loaded', notes: [] });
+    expect(result.status).toBe('loaded');
+    expect(result.profile).toMatchObject({ collection: { quick_jab: 1 }, activeDeck: ['quick_jab'] });
   });
 
   it('repairs an active deck with unknown cards or unowned copies, keeping the order', () => {
-    const text = saveText({ collection: { quick_jab: 2, spark: 1 }, activeDeck: ['spark', 'mystery', 'quick_jab', 7, 'quick_jab', 'quick_jab', 'spark'] });
-    const result = loadProfile(text);
+    const result = loadProfile(saveText({ collection: { quick_jab: 2, spark: 1 }, activeDeck: ['spark', 'mystery', 'quick_jab', 7, 'quick_jab', 'quick_jab', 'spark'] }));
     expect(result.status).toBe('repaired');
     expect(result.profile.activeDeck).toEqual(['spark', 'quick_jab', 'quick_jab']);
     expect(result.notes).toEqual([
@@ -82,16 +142,77 @@ describe('save', () => {
     ]);
   });
 
+  it('resets bad coins, boosters, match counter and RNG to a new player\'s values', () => {
+    const result = loadProfile(saveText({ coins: -5, unopenedPacks: 'two', nextMatchId: 0, packRng: 2 ** 32 }), CARDS, 31);
+    expect(result.status).toBe('repaired');
+    expect(result.profile).toMatchObject({ coins: 0, unopenedPacks: 1, nextMatchId: 1, packRng: seedRng(31) });
+    expect(result.notes).toEqual([
+      'Reset a bad value for coins.',
+      'Reset a bad value for unopenedPacks.',
+      'Reset a bad value for nextMatchId.',
+      'Reset the booster RNG.',
+    ]);
+    // Missing fields count as bad too.
+    expect(loadProfile(JSON.stringify({ version: 2, profile: { collection: {}, activeDeck: [] } })).status).toBe('repaired');
+  });
+
+  it('keeps known unlocked rivals in ladder order, always with the first rival', () => {
+    const result = loadProfile(saveText({ unlockedRivals: ['luna', 'ghost', 'luna', 'oliver'] }));
+    expect(result.profile.unlockedRivals).toEqual(['max', 'oliver', 'luna']);
+    expect(result.notes).toEqual(['Dropped unknown rival "ghost" from the unlocks.']);
+    expect(loadProfile(saveText({ unlockedRivals: [] })).profile.unlockedRivals).toEqual(['max']);
+    const broken = loadProfile(saveText({ unlockedRivals: 'all' }));
+    expect(broken.profile.unlockedRivals).toEqual(['max']);
+    expect(broken.notes).toEqual(['Reset the unlocked rivals.']);
+  });
+
+  it('keeps valid rival records in ladder order and drops the rest', () => {
+    const records = { violet: { wins: 1, losses: 0 }, ghost: { wins: 1, losses: 1 }, max: { wins: 2, losses: 3 }, luna: { wins: -1, losses: 0 }, oliver: { wins: 0, losses: 0 } };
+    const result = loadProfile(saveText({ rivalRecords: records }));
+    expect(result.profile.rivalRecords).toEqual({ max: { wins: 2, losses: 3 }, violet: { wins: 1, losses: 0 } });
+    expect(Object.keys(result.profile.rivalRecords)).toEqual(['max', 'violet']);
+    expect(result.notes).toEqual(['Dropped the record of unknown rival "ghost".', 'Dropped a bad record for "luna".']);
+    expect(loadProfile(saveText({ rivalRecords: [] })).notes).toEqual(['Reset the rival records.']);
+  });
+
   it('a repaired profile always round-trips cleanly', () => {
-    const repaired = loadProfile(saveText({ collection: { quick_jab: 1, gone: 1 }, activeDeck: ['quick_jab', 'quick_jab'] })).profile;
-    expect(loadProfile(serializeProfile(repaired))).toEqual({ profile: repaired, status: 'loaded', notes: [] });
+    const repaired = loadProfile(saveText({ collection: { quick_jab: 1, gone: 1 }, activeDeck: ['quick_jab', 'quick_jab'], coins: 'lots', unlockedRivals: ['x'] })).profile;
+    expect(loadProfile(serializeProfile(repaired))).toEqual({ profile: repaired, status: 'loaded', notes: [], upgradedFrom: null });
   });
 
   it('keeps an unfinished deck: the duel check refuses it, not the loader', () => {
-    const profile: Profile = { collection: collectionOf(STARTER_DECK.cards), activeDeck: STARTER_DECK.cards.slice(0, 10) };
+    const profile: Profile = { ...startingProfile(), activeDeck: STARTER_DECK.cards.slice(0, 10) };
     const result = loadProfile(serializeProfile(profile));
     expect(result.status).toBe('loaded');
     expect(activeDeckProblems(result.profile).map((p) => p.kind)).toEqual(['wrong_size']);
+  });
+});
+
+describe('save: version 1 (Phase 3) upgrade', () => {
+  it('keeps the cards and deck and adds a new player\'s coins, free booster and unlocks', () => {
+    const collection = { ...collectionOf(STARTER_DECK.cards), spark: 3 };
+    const deck = [...STARTER_DECK.cards.slice(0, 12), 'spark', 'spark', 'spark'];
+    const result = loadProfile(v1Text(collection, deck), CARDS, 12);
+    expect(result).toEqual({
+      profile: { ...startingProfile(12), collection, activeDeck: deck },
+      status: 'upgraded',
+      notes: [],
+      upgradedFrom: 1,
+    });
+    // Saving writes version 2, which then loads as it is.
+    expect(loadProfile(serializeProfile(result.profile), CARDS, 99).status).toBe('loaded');
+  });
+
+  it('ignores version 2 fields in a version 1 file', () => {
+    const text = JSON.stringify({ version: 1, profile: { collection: { quick_jab: 1 }, activeDeck: [], coins: 9999, unlockedRivals: ['violet'] } });
+    expect(loadProfile(text).profile).toMatchObject({ coins: 0, unlockedRivals: ['max'] });
+  });
+
+  it('reports repairs when an upgraded save also needed them', () => {
+    const result = loadProfile(v1Text({ quick_jab: 1, gone: 2 }, ['quick_jab']));
+    expect(result.status).toBe('repaired');
+    expect(result.upgradedFrom).toBe(1);
+    expect(result.notes).toEqual(['Dropped unknown card "gone" from the collection.']);
   });
 });
 
@@ -120,5 +241,19 @@ describe('dev collection presets', () => {
       expect(profile.activeDeck).toEqual(STARTER_DECK.cards);
       expect(activeDeckProblems(profile)).toEqual([]);
     }
+  });
+
+  it('replaces only the collection and deck: coins, boosters, unlocks and records stay', () => {
+    const profile = presetProfile('all', 1, CARDS, PLAYED);
+    expect(profile).toMatchObject({
+      coins: PLAYED.coins,
+      unopenedPacks: PLAYED.unopenedPacks,
+      unlockedRivals: PLAYED.unlockedRivals,
+      rivalRecords: PLAYED.rivalRecords,
+      packRng: PLAYED.packRng,
+      nextMatchId: PLAYED.nextMatchId,
+    });
+    expect(ownedCount(profile.collection, 'resonance')).toBe(3);
+    expect(presetProfile('starter', 1, CARDS, PLAYED).collection).toEqual(startingProfile().collection);
   });
 });

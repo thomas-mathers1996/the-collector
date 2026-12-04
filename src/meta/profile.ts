@@ -1,22 +1,65 @@
-import { RULES, type CardDefinition, type CardId, type Rules } from '../engine';
+import { RULES, seedRng, type CardDefinition, type CardId, type RngState, type Rules } from '../engine';
 import { CARDS } from '../content/cards';
 import { STARTER_DECK } from '../content/decks';
+import { RIVALS, type RivalDefinition } from '../content/rivals';
 import { addCards, collectionOf, type Collection } from './collection';
 import { isSaveBlocking, validatePlayerDeck, type PlayerDeckProblem } from './deck';
+import { ECONOMY, type Economy } from './economy';
+
+/** Wins and losses against one rival, counted from real matches only. */
+export interface RivalRecord {
+  wins: number;
+  losses: number;
+}
+
+/** A real match that has started and not been settled yet (milestone 4.2 settles it exactly once). */
+export interface OpenMatch {
+  id: number;
+  rivalId: string;
+}
 
 /**
- * The player's progress outside a duel. Phase 3 holds the collection and the
- * one active deck (GDD §5: "saving one active deck"); coins, unlocks and
- * stats join it in later phases. Plain JSON, never changed in place.
+ * The player's progress outside a duel, as plain JSON that is never changed
+ * in place. GDD §5 and §7: the collection, one active deck, coins, unopened
+ * boosters, rival unlocks and stats.
+ *
+ * - `unlockedRivals` lists rival ids in ladder order. The first rival is
+ *   always unlocked; beating a rival unlocks the next (GDD §6).
+ * - `rivalRecords` has an entry only for rivals that have a result.
+ * - `packRng` is the seeded RNG for opening boosters. It lives in the save,
+ *   so reloading the page cannot reroll a pack.
+ * - `openMatch` is never kept across a reload: a match left unfinished earns
+ *   nothing and records no loss.
  */
 export interface Profile {
   collection: Collection;
   activeDeck: readonly CardId[];
+  coins: number;
+  unopenedPacks: number;
+  unlockedRivals: readonly string[];
+  rivalRecords: Readonly<Record<string, RivalRecord>>;
+  packRng: RngState;
+  nextMatchId: number;
+  openMatch: OpenMatch | null;
 }
 
-/** GDD §7: a new player owns the starter deck's cards, and that deck is active. */
-export function startingProfile(): Profile {
-  return { collection: collectionOf(STARTER_DECK.cards), activeDeck: [...STARTER_DECK.cards] };
+/**
+ * GDD §7: a new player owns the starter deck's cards with that deck active,
+ * zero coins and one free booster, and can challenge the first rival.
+ * `packSeed` seeds the booster RNG; the game layer passes a random one.
+ */
+export function startingProfile(packSeed = 1, rivals: readonly RivalDefinition[] = RIVALS, economy: Economy = ECONOMY): Profile {
+  return {
+    collection: collectionOf(STARTER_DECK.cards),
+    activeDeck: [...STARTER_DECK.cards],
+    coins: economy.startingCoins,
+    unopenedPacks: economy.startingPacks,
+    unlockedRivals: rivals.slice(0, 1).map((r) => r.id),
+    rivalRecords: {},
+    packRng: seedRng(packSeed),
+    nextMatchId: 1,
+    openMatch: null,
+  };
 }
 
 export function grantCards(profile: Profile, cards: readonly CardId[]): Profile {
@@ -38,4 +81,12 @@ export function saveActiveDeck(profile: Profile, deck: readonly CardId[], catalo
 /** Everything stopping the active deck from going into a duel (GDD §5: "reject incomplete or illegal decks"). */
 export function activeDeckProblems(profile: Profile, catalog: readonly CardDefinition[] = CARDS, rules: Rules = RULES): PlayerDeckProblem[] {
   return validatePlayerDeck(profile.activeDeck, profile.collection, catalog, rules);
+}
+
+export function isRivalUnlocked(profile: Profile, rivalId: string): boolean {
+  return profile.unlockedRivals.includes(rivalId);
+}
+
+export function rivalRecord(profile: Profile, rivalId: string): RivalRecord {
+  return profile.rivalRecords[rivalId] ?? { wins: 0, losses: 0 };
 }

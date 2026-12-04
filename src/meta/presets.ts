@@ -4,22 +4,25 @@ import { grantCards, startingProfile, type Profile } from './profile';
 
 /**
  * Dev collection presets (Phase 3 plan), for testing the binder and
- * deckbuilder before packs exist (Phase 4). Each gives a fresh profile with
- * the starter cards and the starter deck active, so the active deck is
- * always legal afterwards.
+ * deckbuilder. Each replaces the collection of `base` with the starter cards
+ * plus the preset's cards and makes the starter deck active, so the active
+ * deck is always legal afterwards. Coins, boosters, unlocks and records are
+ * kept from `base`.
  */
 export type CollectionPreset = 'starter' | 'all' | 'random';
 
 export const PRESET_RANDOM_CARDS = 30;
 
-export function presetProfile(preset: CollectionPreset, seed = 1, catalog: readonly CardDefinition[] = CARDS): Profile {
+export function presetProfile(preset: CollectionPreset, seed = 1, catalog: readonly CardDefinition[] = CARDS, base: Profile = startingProfile()): Profile {
+  const starter = startingProfile();
+  const start: Profile = { ...base, collection: starter.collection, activeDeck: starter.activeDeck };
   switch (preset) {
     case 'starter':
-      return startingProfile();
+      return start;
     case 'all':
-      return grantCards(startingProfile(), catalog.flatMap((c) => [c.id, c.id, c.id]));
+      return grantCards(start, catalog.flatMap((c) => [c.id, c.id, c.id]));
     case 'random':
-      return grantCards(startingProfile(), randomCards(PRESET_RANDOM_CARDS, seed, catalog));
+      return grantCards(start, randomCards(PRESET_RANDOM_CARDS, seed, catalog));
     default: {
       const unknown: never = preset;
       throw new Error(`Unknown preset ${String(unknown)}`);

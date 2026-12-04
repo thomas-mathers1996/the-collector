@@ -613,3 +613,20 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 
 **Decision:** The user playtested and closed Phase 3. The player has a collection and one active deck (`src/meta/`), a binder, a deckbuilder, "My deck" in the menu, dev collection presets and a versioned local save. Decks stay at 15 cards with at most 3 copies. Playtesting led to two balance changes: card numbers scaled down by about 0.7, and Catalytic Burst at 3 energy (entries above).
 **Reason:** Phase 3's goal (GDD §9: owned quantities, the starter deck, the catalogue and deck validation, plus the §5 deckbuilder) is met and playable. Still open: going first (66% in the Starter mirror; ramping energy with extra health for the second player is the measured option), shield decks being the strongest group, and a stalemate rule for when two player-built decks can meet.
+
+## 2026-12-04: Phase 4 plan approved
+
+**Decision:** The user approved the Phase 4 plan (economy and packs): profile v2 and save migration, economy rules in `src/meta/economy.ts`, battle rewards, a shop and pack-opening scene, menu progression, and an economy sim. Numbers start at the GDD §7 suggestions (50 per win, 10 per loss, 25 first-win bonus, 50 per booster, 3 common + 1 uncommon + 1 rare-or-uncommon slot at 20%). Defaults: only real matches pay (My deck against the rival's own deck on a fresh seed; dev decks, same-seed rematches and `?seed=` URLs are practice); locked rivals cannot be picked; extra copies stay in the collection; the rival ladder is unchanged.
+**Reason:** GDD §9 Phase 4 ("rewards, shop, purchase, five-card pack opening, unlocks and progression; make purchase/reward actions atomic and prevent duplicate claims"). Practice matches pay nothing so a known winning seed cannot be farmed for coins.
+
+## 2026-12-04: Milestone 4.1: profile v2 and save version 2
+
+**Decision:** The profile gains `coins`, `unopenedPacks`, `unlockedRivals`, `rivalRecords`, `packRng`, `nextMatchId` and `openMatch`, and the save moves to version 2. The economy's numbers live in one `ECONOMY` object (`src/meta/economy.ts`), like the duel's `RULES`.
+- **New players** start with the starter deck, 0 coins, one free booster and Max unlocked (GDD §7).
+- **Version 1 saves** keep their collection and deck and get a new player's coins, free booster and unlocks. The upgraded save is written back at once, so the free booster is given only once.
+- **Repairs field by field:** a bad or missing value falls back to a new player's value with a note; unknown rivals are dropped; unlocks are kept in ladder order and always include the first rival; all-zero records are left out.
+- **Unlocks are stored, not worked out from wins,** so the dev "unlock all" button (4.5) can set them.
+- **The booster RNG lives in the save** (seeded randomly by the game layer for a new profile), so reloading cannot reroll a pack.
+- **An open match is never saved:** a match left by reloading earns nothing and records no loss.
+- **Dev presets** now replace only the collection and deck; coins, boosters, unlocks and records stay.
+**Reason:** GDD §7 (starting state, tracking wins and losses and unlocks) and §8 (versioned save, safe with missing or invalid data). Everything the economy rules in 4.2 need is in one save version, so the format does not change again within Phase 4.
