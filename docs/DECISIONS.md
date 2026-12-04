@@ -873,3 +873,58 @@ The champion fell in real match 12 with 20 of 24 cards. That is close to the eco
 - **Room touches:** a gold arrow bobs over the piece the player faces, the computer screen has a blinking cursor, gold twinkles show over the desk's boosters while some wait to be opened, dust drifts in the window light, and each footstep raises two puffs. They move one room pixel at a time, so the art stays on its ×4 grid.
 - **Checked in the browser:** every mood of every portrait, each duel reaction, a whole duel played through with no errors and no display drift, victory and defeat, a booster with a new card and a rare, and the room touches. Phaser tweens time themselves with `Date.now()`, so frame-by-frame checks drive a fake clock.
 **Reason:** Phase 6 plan, milestone 6.5 (GDD §9.6).
+
+## 2026-12-05: Going first: kept as it is (user)
+
+**Measurements** (milestone 6.6; Max's AI on both sides; the first player's win rate in the Starter mirror from 3,600 games, across all 8 decks from 10,800, and the rival ladder against the Starter deck from 400 games each). The second player keeps +1 card and +1 energy on their first turn in every row.
+
+| Option | Starter mirror | All decks | Rival ladder (Max, Oliver, Luna, Violet) |
+| --- | --- | --- | --- |
+| Now | 68% | 57% | 58, 71, 82, 88 (in order) |
+| Second player +1 health | 58% | 53% | 57, 72, 83, 89 (in order) |
+| Second player +2 health | 52% | 48% | 57, 72, 83, 88 (in order) |
+| Second player +3 health | 41% | 43% | 55, 74, 84, 88 (in order) |
+| Second player +4 health | 34% | 39% | — |
+| Ramping energy (1, +1 a turn, up to 5) | 79% | 65% | — |
+| Ramping energy and second player +4 health | — | — | 60, 86, 79, 83 (Oliver hardest) |
+| Ramping energy (2 to 4) and second player +3 health | — | — | 66, 90, 81, 85 (Oliver hardest) |
+
+- A little extra health for the second player is the gentlest lever: +2 evens both the mirror and the deck field and leaves the rival ladder in order. It barely lengthens matches (7.9 → 8.2 turns in the mirror).
+- Ramping energy makes going first worse on its own, because the first player reaches every energy step first. With health added it is roughly even, but Oliver's shield deck becomes the hardest rival, so the rivals would need retuning.
+- The rules used for these measurements (`secondPlayerExtraHealth`, `energyRamp`, `rampStartEnergy`) were added only for the measurement and then removed.
+
+**Decision (user):** keep going first as it is for the MVP: the second player gets +1 card and +1 energy on their first turn, and the first player wins about 68% of Starter mirrors and 57% across all decks. If it is revisited after the MVP (for example when higher-cost cards arrive), +2 starting health for the second player is the measured one-number option.
+
+## 2026-12-05: Milestone 6.6: final tune and playtest
+
+**Economy re-checked** (`npm run sim -- --economy`, 20 careers per policy): unchanged from milestone 4.6, since no card, rule or reward has changed since. The champion falls after a median of 9 real matches (10th–90th: 6–13) when pushing ahead and 13 (6–17) when grinding unlocked rivals first, with about 6–9 boosters opened. Every card takes a median of 41 matches and a full playset 57–63. A booster gives 3.3 new cards at first, about 2 in boosters 2–5 and under 1 from the 6th on. The economy keeps its numbers.
+
+**The full loop from a fresh save, in the browser** (the user's save backed up and restored exactly): everything went through the real screens with keyboard input. The title's New game took both confirmations, the room greeted with the free booster, and the desk opened it with the reveal. The computer's Rivals app started each duel and the Shop app bought boosters. The deckbuilder at the desk saved each new deck, and the cabinet, the bed and a reload followed. Duels were played by the Violet AI as the player's stand-in, through the same controller calls as clicks. After each set of boosters the deck was rebuilt from owned cards by a script, which then saved it through the deckbuilder's own save (a dev shortcut, as in 5.6).
+
+| Real match | Result |
+| --- | --- |
+| 1 | Beat Max (+75 with the first-win bonus); Oliver unlocked. Bought a booster (a rare: Iron Memory) and rebuilt the deck. |
+| 2 | Beat Oliver; Luna unlocked. Bought two boosters. |
+| 3–4 | Lost to Luna twice (10 coins each). |
+| 5 | Beat Luna; Violet unlocked. Bought a booster. |
+| 6 | Beat Violet: "Champion!", with 16 of 24 cards. |
+| 7 | Played on and lost to Violet. The Rivals app says "You beat the champion! Keep collecting and duelling." |
+
+Then the cabinet took two favourites, the bed moved the day to 2, and after a reload the title said "Day 2, 16 of 24 cards, Record 4W 3L, Champion defeated". The collection, deck, coins, boosters, unlocks, records, favourites and day were identical before and after. Every duel returned to the room in front of the computer. There were no console errors, no display drift warnings and no stuck screens. The stand-in plays better than a new player, so the champion fell sooner than the sim's median.
+
+**GDD §11 acceptance checklist:**
+
+| Criterion | Status |
+| --- | --- |
+| A new player can enter the room and use each functional object | Met: title, room, computer, desk, bookshelf (5.6), cabinet and bed from a fresh save |
+| The player can duel all four rivals as they unlock | Met: Max → Oliver → Luna → Violet in real matches |
+| Both sides play legal decks under the same rules; the AI cannot cheat | Met: one engine for both sides, decks validated before a duel, the AI reads only redacted views (fairness test) |
+| Meaningful combinations across at least three strategies | Met: Poison, Fortress and Spellcasting, with combo tests |
+| Results pay currency exactly once, spent on and opening a pack | Met: every match paid once; coins bought and opened boosters |
+| Owned cards can be inspected and added to a valid deck | Met: binder at the bookshelf, deckbuilder at the desk |
+| Win, unlock the champion, defeat the champion and continue playing | Met: champion beaten in match 6, then match 7 |
+| Collection, deck, currency, unlocks and display survive a reload | Met: compared field by field |
+| No crash or softlock in normal play, including empty draw piles and defeated players | Met in this run, in 5.6, and in the engine's fuzz and invariant tests |
+| A playtester can spend about 30 minutes playing, opening packs and trying decks, with a reason to continue | **Waiting for the user's own playtest.** It is the one criterion a script cannot judge |
+
+**Reason:** Phase 6 plan, milestone 6.6.
