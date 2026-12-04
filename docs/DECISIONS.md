@@ -630,3 +630,13 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 - **An open match is never saved:** a match left by reloading earns nothing and records no loss.
 - **Dev presets** now replace only the collection and deck; coins, boosters, unlocks and records stay.
 **Reason:** GDD §7 (starting state, tracking wins and losses and unlocks) and §8 (versioned save, safe with missing or invalid data). Everything the economy rules in 4.2 need is in one save version, so the format does not change again within Phase 4.
+
+## 2026-12-04: Milestone 4.2: economy rules
+
+**Decision:** The economy rules are pure functions in `src/meta`: `matches.ts` (`beginMatch`, `settleMatch`, `unlockAllRivals`) and `packs.ts` (`buyPack`, `openPack`, `grantCoins`, `grantPacks`). The numbers stay in `ECONOMY` (`economy.ts`); keeping the rules in their own files avoids an import cycle with `profile.ts`.
+- **Exactly-once payment:** `beginMatch` stores the open match's id; `settleMatch` pays only for that id and clears it. Settling twice, settling an earlier match after a new one began, or settling after a reload (the open match is never saved) pays nothing and changes nothing.
+- **Rewards:** win 50, plus a 25 first-win bonus per rival; loss 10. A draw (only the simulation turn cap makes one) pays like a loss and is recorded as neither a win nor a loss.
+- **Unlocks:** a win unlocks the next rival on the ladder if it is not unlocked yet; the first win against the last rival reports `championDefeated` once.
+- **Boosters:** slots in a fixed order (three commons, one uncommon, then the rare-or-uncommon slot), each card of a rarity equally likely. The rare roll comes first from the profile's RNG, then the five draws, so the same save always opens the same cards.
+- **"New" cards:** the first copy in a booster of a card the player did not own before.
+**Tests:** every reward and refusal, double claims, the ladder from Max to Violet, buying with too few coins, opening with no booster, pack contents over 200 seeds, odds over 20,000 boosters (rare slot about 20%, each common within 5% of its share), and a 50-seed fuzz test that checks coins, boosters and copies always add up and survive a save.

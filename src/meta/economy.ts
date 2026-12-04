@@ -1,7 +1,8 @@
 /**
  * Every tuning number of the economy (GDD §7 suggestions, to tune with
  * `npm run sim -- --economy` and playtests). Like the duel's `RULES`, one
- * object holds them all. The rules that use them arrive in milestone 4.2.
+ * object holds them all. The rules that use them are in `matches.ts`
+ * (rewards and unlocks) and `packs.ts` (the shop and booster opening).
  */
 export interface Economy {
   /** A new player's coins and unopened boosters (GDD §7: "zero coins and one free booster"). */
