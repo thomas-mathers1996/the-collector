@@ -608,3 +608,8 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 | Catalytic Burst 3 + Cultivate 2 | Poison 34 (weakest again) | unchanged | 57, 87, 27, 41 | none |
 
 **Decision:** only Catalytic Burst goes up, to 3. Ramplate stays at 1: it is the shield decks' only real attack, and at 2 they collapse and stall. Cultivate stays at 1, since Poison falls back to the weakest group otherwise. Final run: Violet 66, Fortress 65, Oliver 64, Luna 52, Poison 42, Max 39, Spellcasting 38, Starter 34; first player 57%; average 8.8 turns, no turn-limit draws; rival ladder 58, 72, 83, 87. The deckbuilder's energy curve now runs from 0 to 3.
+
+## 2026-12-04: Phase 3 complete
+
+**Decision:** The user playtested and closed Phase 3. The player has a collection and one active deck (`src/meta/`), a binder, a deckbuilder, "My deck" in the menu, dev collection presets and a versioned local save. Decks stay at 15 cards with at most 3 copies. Playtesting led to two balance changes: card numbers scaled down by about 0.7, and Catalytic Burst at 3 energy (entries above).
+**Reason:** Phase 3's goal (GDD §9: owned quantities, the starter deck, the catalogue and deck validation, plus the §5 deckbuilder) is met and playable. Still open: going first (66% in the Starter mirror; ramping energy with extra health for the second player is the measured option), shield decks being the strongest group, and a stalemate rule for when two player-built decks can meet.
