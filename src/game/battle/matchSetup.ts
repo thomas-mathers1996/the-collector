@@ -27,6 +27,8 @@ export interface MatchSetup {
   rival: RivalDefinition;
   rivalDeck: DeckDefinition;
   mode: MatchMode;
+  /** Started from the computer in the room: leaving the duel goes back to the room, next to the computer. Otherwise to the dev menu. */
+  fromRoom?: boolean;
 }
 
 /**
@@ -48,7 +50,7 @@ export function matchMode(
 }
 
 /** A new duel on a fresh random seed. */
-export function newMatch(base: Pick<MatchSetup, 'playerDeck' | 'rival' | 'rivalDeck'>): MatchSetup {
+export function newMatch(base: Pick<MatchSetup, 'playerDeck' | 'rival' | 'rivalDeck' | 'fromRoom'>): MatchSetup {
   return { ...base, seed: randomSeed(), mode: matchMode(base, true) };
 }
 

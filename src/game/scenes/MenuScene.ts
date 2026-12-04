@@ -21,6 +21,7 @@ import { findDeck, findPlayerDeck, MY_DECK_ID, myDeck, newMatch, randomSeed, typ
 import { COLORS, FONT_FAMILY, GAME_WIDTH, PORTRAIT_SIZE } from '../layout';
 import { applyPreset, getProfile, lastLoad, setProfile } from '../profileStore';
 import { Button } from '../ui/Button';
+import { DIFFICULTY_LABEL } from '../ui/labels';
 import { addText, fitText } from '../ui/text';
 import type { BinderSceneData } from './BinderScene';
 import type { DeckbuilderSceneData } from './DeckbuilderScene';
@@ -34,8 +35,6 @@ export interface MenuSceneData {
   /** A message to show when the menu opens (after a preset, for example). */
   notice?: { text: string; color: string };
 }
-
-const DIFFICULTY_LABEL = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', champion: 'Champion' } as const;
 
 const LEFT = 60;
 const COLUMN_WIDTH = 290;
@@ -56,7 +55,7 @@ const PRESETS: readonly { preset: CollectionPreset; label: string }[] = [
 ];
 
 /**
- * The menu until the room arrives in Phase 5: pick a rival, your deck and the
+ * The dev menu (backtick in the room; it was the main menu until Phase 5): pick a rival, your deck and the
  * rival's deck, then start a duel. "My deck" is the saved deck from the
  * deckbuilder, and is refused if it is not ready. A stats bar shows coins,
  * boosters, the collection and the record; rivals unlock in ladder order

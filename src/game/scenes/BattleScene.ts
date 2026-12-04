@@ -26,6 +26,7 @@ import { PlayerPanel, type SideModel } from '../ui/PlayerPanel';
 import { PowersRow } from '../ui/PowersRow';
 import { tweenAsync, waitAsync } from '../ui/tween';
 import type { MenuSceneData } from './MenuScene';
+import type { RoomSceneData } from './RoomScene';
 import { PLAYER_PORTRAIT, SCENE_KEYS, TEXTURE_KEYS } from './keys';
 
 const CARD_DEFINITIONS: Readonly<Record<CardId, CardDefinition>> = Object.fromEntries(CARDS.map((c) => [c.id, c]));
@@ -120,7 +121,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
     addText(this, 
       info.x,
       info.y + 24,
-      `${this.modeLine()} · Seed ${setup.seed}\nYou: ${setup.playerDeck.name}  vs  ${setup.rival.name}: ${setup.rivalDeck.name}\nC copy replay · F fast · Esc menu`,
+      `${this.modeLine()} · Seed ${setup.seed}\nYou: ${setup.playerDeck.name}  vs  ${setup.rival.name}: ${setup.rivalDeck.name}\nC copy replay · F fast · Esc ${setup.fromRoom === true ? 'room' : 'menu'}`,
       { fontFamily: FONT_FAMILY, fontSize: '12px', color: COLORS.mutedText, lineSpacing: 3 },
     );
     addText(this, BATTLE_LAYOUT.hand.left, GAME_HEIGHT - 6, 'Click a card (or press 1-9) to play it. Space ends your turn.', {
@@ -326,7 +327,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
     if (this.resultShown) {
       if (key === 'r' || key === 'enter' || key === ' ') this.rematch(randomSeed(), true);
       else if (key === 's') this.rematch(this.setup.seed, false);
-      else if (key === 'm' || key === 'escape') this.toMenu();
+      else if (key === 'm' || key === 'escape') this.leave();
       return;
     }
     if (key === ' ' || key === 'enter') {
@@ -341,7 +342,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
       this.speed = this.speed === 1 ? FAST_SPEED : 1;
       this.addLog(this.speed === 1 ? 'Normal speed.' : 'Fast animations.', COLORS.mutedText);
     } else if (key === 'escape') {
-      this.toMenu();
+      this.leave();
     }
   }
 
@@ -405,11 +406,18 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
       const name = RIVALS.find((r) => r.id === reward.unlocked)?.name ?? reward.unlocked;
       lines.push({ text: `${name} is now unlocked.`, color: COLORS.heal });
     }
-    if (getProfile().coins >= ECONOMY.packPrice) lines.push({ text: `Enough coins for a booster (${ECONOMY.packPrice}): S in the menu opens the shop.`, color: COLORS.mutedText });
+    const shop = this.setup.fromRoom === true ? "buy one in the computer's Shop" : 'S in the menu opens the shop';
+    if (getProfile().coins >= ECONOMY.packPrice) lines.push({ text: `Enough coins for a booster (${ECONOMY.packPrice}): ${shop}.`, color: COLORS.mutedText });
     return lines;
   }
 
-  private toMenu(): void {
+  /** Back to the room next to the computer for a duel started there, otherwise to the dev menu with its choices. */
+  private leave(): void {
+    if (this.setup.fromRoom === true) {
+      const data: RoomSceneData = { spot: 'computer' };
+      this.scene.start(SCENE_KEYS.room, data);
+      return;
+    }
     const data: MenuSceneData = { playerDeckId: this.setup.playerDeck.id, rivalId: this.setup.rival.id, rivalDeckId: this.setup.rivalDeck.id };
     this.scene.start(SCENE_KEYS.menu, data);
   }
@@ -627,8 +635,8 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
     addText(this, GAME_WIDTH / 2, y + 64, 'A same-seed rematch is practice: no rewards.', { fontFamily: FONT_FAMILY, fontSize: '12px', color: COLORS.mutedText })
       .setOrigin(0.5, 0)
       .setDepth(depth + 1);
-    new Button(this, { x: GAME_WIDTH / 2 + 130, y, width: 200, height: 56 }, 'Decks (M)', () => {
-      this.toMenu();
+    new Button(this, { x: GAME_WIDTH / 2 + 130, y, width: 200, height: 56 }, this.setup.fromRoom === true ? 'Back to room (M)' : 'Decks (M)', () => {
+      this.leave();
     }).setDepth(depth + 2);
   }
 }

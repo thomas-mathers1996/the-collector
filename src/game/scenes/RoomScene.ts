@@ -8,6 +8,7 @@ import { ROOM_PALETTE } from '../room/roomArt';
 import { rememberSpot, savedSpot } from '../room/roomState';
 import { addText } from '../ui/text';
 import type { BinderSceneData } from './BinderScene';
+import type { ComputerSceneData } from './ComputerScene';
 import type { DeckbuilderSceneData } from './DeckbuilderScene';
 import type { MenuSceneData } from './MenuScene';
 import { SCENE_KEYS, TEXTURE_KEYS } from './keys';
@@ -183,12 +184,12 @@ export class RoomScene extends Phaser.Scene {
     if (direction !== undefined) this.held = this.held.filter((d) => d !== direction);
   }
 
-  /** GDD §3: each piece of furniture has one job. The computer, cabinet and bed get their own screens in milestones 5.3 and 5.5. */
+  /** GDD §3: each piece of furniture has one job. The cabinet and bed get theirs in milestone 5.5. */
   private use(target: InteractableId): void {
     switch (target) {
       case 'computer': {
-        const data: MenuSceneData = {};
-        this.leave(SCENE_KEYS.menu, data);
+        const data: ComputerSceneData = {};
+        this.leave(SCENE_KEYS.computer, data);
         return;
       }
       case 'desk': {

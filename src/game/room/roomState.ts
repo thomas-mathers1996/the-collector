@@ -14,3 +14,14 @@ export function rememberSpot(spot: Spot): void {
 export function savedSpot(): Spot {
   return lastSpot;
 }
+
+/** The rival last picked in the computer's Rivals app, for this session only. */
+let lastRivalId: string | null = null;
+
+export function rememberRival(rivalId: string): void {
+  lastRivalId = rivalId;
+}
+
+export function savedRival(): string | null {
+  return lastRivalId;
+}

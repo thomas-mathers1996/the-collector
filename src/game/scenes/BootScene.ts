@@ -4,6 +4,7 @@ import { CARDS } from '../../content/cards';
 import { RIVALS } from '../../content/rivals';
 import { CARD_HEIGHT, CARD_WIDTH, COLORS, DEFAULT_RIVAL_LOOK, GROUP_COLORS, PORTRAIT_SIZE, RIVAL_LOOKS, type PortraitFeature } from '../layout';
 import { setupFromUrl } from '../battle/matchSetup';
+import { makeComputerTextures } from '../computer/computerArt';
 import { makeRoomTextures } from '../room/roomArt';
 import { PLAYER_PORTRAIT, SCENE_KEYS, TEXTURE_KEYS } from './keys';
 
@@ -33,6 +34,7 @@ export class BootScene extends Phaser.Scene {
     }
 
     makeRoomTextures(this);
+    makeComputerTextures(this);
 
     // GDD §3: the game starts in the bedroom.
     const fromUrl = setupFromUrl(window.location.search);

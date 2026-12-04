@@ -8,6 +8,7 @@ export const SCENE_KEYS = {
   deckbuilder: 'deckbuilder',
   shop: 'shop',
   room: 'room',
+  computer: 'computer',
 } as const;
 
 /**
@@ -23,6 +24,8 @@ export const TEXTURE_KEYS = {
   furniture: (id: string) => `furniture-${id}`,
   player: (facing: string, frame: number) => `player-${facing}-${String(frame)}`,
   shadow: 'shadow',
+  desktopIcon: (app: string) => `desktop-icon-${app}`,
+  booster: 'booster',
 } as const;
 
 export const PLAYER_PORTRAIT = 'player';

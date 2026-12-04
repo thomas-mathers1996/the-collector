@@ -737,3 +737,14 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 - **Messages and prompts share one box** at the bottom of the screen, so nothing overlaps the room's frame.
 **Checked in the browser:** the game boots into the room next to the bed; walls and furniture stop the player flush; each usable piece shows its prompt when faced; the desk, bookshelf, computer and backtick open their screens and Esc returns to the same spot; the cabinet and bed messages show in the prompt box.
 **Reason:** Phase 5 plan, milestone 5.2.
+
+## 2026-12-04: Milestone 5.3: the computer
+
+**Decision:**
+- **The computer is its own scene** (`ComputerScene`): a cream monitor bezel around a blue-grey desktop with two icons, a taskbar (Back to room, a button per app, and the day, coins and boosters) and one window at a time with a blue title bar and a close button (STYLE_GUIDE.md §6.2). Keys: 1 Rivals, 2 Shop, Esc closes the window and then leaves. Placeholder art drawn in code in the style guide's OS colours.
+- **Rivals app:** the whole ladder is listed, locked rivals greyed with "Locked: beat X", so the player sees what is ahead; only unlocked rivals can be picked. It opens on the newest unlocked rival (the next challenge) or the one picked last this session. It shows the introduction, the record, the rewards (with the first-win bonus until the first win), the rival's deck description (not its card list) and whether My deck is ready. Start duel is always a real match: My deck against the rival's own deck on a fresh seed. An unready deck is refused with a pointer to the desk.
+- **Shop app:** one booster tile; buying asks for a second click, then buys and opens the booster in one step, saved before the reveal. Boosters already owned stay for the desk (5.4), as the plan says; the shop's header counts them.
+- **Shared reveal:** the booster reveal moved out of `ShopScene` into the `PackReveal` widget, used by the shop, the computer and (in 5.4) the desk.
+- **Duels return to the room** in front of the computer, after a result (the results panel says "Back to room (M)") or Esc mid-match (which still abandons a real match). `MatchSetup.fromRoom` carries this through rematches; dev-menu duels still return to the dev menu.
+**Checked in the browser** (save backed up and restored): the desktop, both apps, a real match against Oliver started from Rivals, the results panel and M back to the computer spot, Esc mid-match back to the room with no record change, buying and opening a booster (50 coins spent, five cards added, unopened count unchanged), Esc cancelling a purchase, closing the window and leaving, and the dev-menu shop still opening boosters.
+**Reason:** Phase 5 plan, milestone 5.3.
