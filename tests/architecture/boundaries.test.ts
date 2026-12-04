@@ -25,24 +25,30 @@ const cases: { layer: string; file: string; allowed: string[]; forbidden: string
     layer: 'engine',
     file: 'src/engine/__probe__.ts',
     allowed: ['./assertNever'],
-    forbidden: ['../content/cards', '../ai/scoring', '../meta/collection', '../game/layout', 'phaser'],
+    forbidden: ['../content/cards', '../ai/scoring', '../meta/collection', '../world/room', '../game/layout', 'phaser'],
   },
   {
     layer: 'content',
     file: 'src/content/__probe__.ts',
     allowed: ['../engine/assertNever'],
-    forbidden: ['../ai/scoring', '../meta/collection', '../game/layout', 'phaser'],
+    forbidden: ['../ai/scoring', '../meta/collection', '../world/room', '../game/layout', 'phaser'],
   },
   {
     layer: 'ai',
     file: 'src/ai/__probe__.ts',
     allowed: ['../engine/assertNever', '../content/cards'],
-    forbidden: ['../meta/collection', '../game/layout', 'phaser'],
+    forbidden: ['../meta/collection', '../world/room', '../game/layout', 'phaser'],
   },
   {
     layer: 'meta',
     file: 'src/meta/__probe__.ts',
     allowed: ['../engine/assertNever', '../content/cards'],
+    forbidden: ['../ai/scoring', '../world/room', '../game/layout', 'phaser'],
+  },
+  {
+    layer: 'world',
+    file: 'src/world/__probe__.ts',
+    allowed: ['../engine/assertNever', '../content/cards', '../meta/collection'],
     forbidden: ['../ai/scoring', '../game/layout', 'phaser'],
   },
   {
@@ -54,7 +60,7 @@ const cases: { layer: string; file: string; allowed: string[]; forbidden: string
   {
     layer: 'game',
     file: 'src/game/__probe__.ts',
-    allowed: ['phaser', '../engine/assertNever', '../content/cards', '../ai/scoring', '../meta/collection'],
+    allowed: ['phaser', '../engine/assertNever', '../content/cards', '../ai/scoring', '../meta/collection', '../world/room'],
     forbidden: [],
   },
 ];
@@ -74,7 +80,7 @@ describe('architecture boundaries', () => {
   }
 
   it('the pure layers may not use Math.random or Date', async () => {
-    for (const layer of ['engine', 'content', 'ai', 'meta']) {
+    for (const layer of ['engine', 'content', 'ai', 'meta', 'world']) {
       const found = await violations(
         `src/${layer}/__probe__.ts`,
         'export const roll = (): number => Math.random();\nexport const now = (): number => Date.now();\n',

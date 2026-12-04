@@ -709,3 +709,19 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 **Decision:** The user chose option 1 after milestone 4.6: keep the planned economy (win 50, loss 10, first-win bonus 25, booster 50 with three commons, one uncommon and a 20% rare slot). Phase 4 is complete.
 **Left for later (recorded, not scheduled):** making Violet the hardest rival for decks built from boosters (Luna is now the wall), a larger loss reward to soften losing streaks, and duplicate protection for late boosters. The economy sim (`npm run sim -- --economy`) measures any of them.
 **Reason:** The champion falls in roughly an hour of play and needs cards from boosters, which is what the Phase 4 plan wanted; the remaining issues are about the late game and rival order, which the user prefers to revisit with later content.
+
+## 2026-12-04: Phase 5 plan approved
+
+**Decision:** Phase 5 builds the bedroom (GDD §3, §9.5) in six milestones (5.1–5.6, listed in CLAUDE.md): save v3 and pure room rules, the room scene, the computer (Rivals and Shop apps), the desk and bookshelf, the display cabinet and bed, then a playtest against GDD §11. Defaults: smooth four-directional movement, 6 display slots, a day counter for show only, boosters opened at the computer after buying and at the desk, placeholder art drawn in code in the style guide's palette. The current menu becomes a dev menu behind a key.
+**Reason:** Approved by the user. The room is the last missing piece of the MVP loop (GDD §11: "a new player can enter the room and interact with each functional object").
+
+## 2026-12-04: Milestone 5.1: save version 3 and the room's rules
+
+**Decision:**
+- **Favourites and the day** live in the profile (`favorites`, `day`) with pure functions in `src/meta/display.ts`. The cabinet holds 6 distinct owned cards in shelf order; adding refuses unknown, unowned or repeated cards and a full cabinet. The day starts at 1 and only the bed changes it.
+- **Save version 3.** A version 2 save keeps everything and gets an empty cabinet on day 1, with no notes; the menu says the save was updated, and mentions a free booster only for a version 1 save. Favourites are repaired one by one (unknown, unowned, repeated or past the 6th are dropped with a note); a bad day resets to 1. Dev presets drop favourites the new collection does not own.
+- **`src/world/`**, a new pure folder with the same rules as `meta` (no Phaser, randomness, clock, timers or DOM; checked by ESLint and `tsconfig.pure.json`). It may import `engine`, `content` and `meta`; only `game` may import it. It holds the room layout (14×9 tiles of 16 pixels; bed, desk, computer, bookshelf, cabinet, plus a plant and a rug), collision and the facing rule.
+- **Movement model:** the position is the player's feet with a 10×6 hitbox; moving is along one axis and stops flush against the first wall or footprint, so the player slides up to furniture. Using something needs facing it, with the point 6 pixels ahead inside its footprint plus 2 pixels.
+**Tests:** display rules and refusals, the day, save v3 repairs and the version 2 upgrade, presets dropping unowned favourites; the room layout (no overlapping footprints, everything inside the room), every usable piece's spot is free and faces it, 40 random walks of 500 steps never end inside anything, and a search on foot from the start reaches every spot. The architecture test covers `world`.
+**Checked in the browser:** the dev server's reload upgraded the save in the browser pane from version 2 to 3, keeping coins and records, with an empty cabinet on day 1.
+**Reason:** Tests can't import `src/game`, so putting the room's rules in a pure folder lets movement and interaction be tested without a browser, the same way the engine and `meta` are.

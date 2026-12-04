@@ -30,6 +30,9 @@ export interface OpenMatch {
  *   so reloading the page cannot reroll a pack.
  * - `openMatch` is never kept across a reload: a match left unfinished earns
  *   nothing and records no loss.
+ * - `favorites` are the owned cards on the display cabinet's shelves, in
+ *   shelf order, each at most once (GDD §3).
+ * - `day` is the day counter, starting at 1; the bed advances it (GDD §3).
  */
 export interface Profile {
   collection: Collection;
@@ -41,6 +44,8 @@ export interface Profile {
   packRng: RngState;
   nextMatchId: number;
   openMatch: OpenMatch | null;
+  favorites: readonly CardId[];
+  day: number;
 }
 
 /**
@@ -59,6 +64,8 @@ export function startingProfile(packSeed = 1, rivals: readonly RivalDefinition[]
     packRng: seedRng(packSeed),
     nextMatchId: 1,
     openMatch: null,
+    favorites: [],
+    day: 1,
   };
 }
 

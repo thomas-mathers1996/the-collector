@@ -191,7 +191,10 @@ export class MenuScene extends Phaser.Scene {
     });
 
     const load = lastLoad();
-    if (load.status === 'upgraded') this.setNotice('Your save was updated for this version. You have a free booster to open.', COLORS.gold);
+    if (load.status === 'upgraded') {
+      // Only a Phase 3 (version 1) save gets the new player's free booster.
+      this.setNotice(`Your save was updated for this version.${load.upgradedFrom === 1 ? ' You have a free booster to open.' : ''}`, COLORS.gold);
+    }
     if (load.status === 'repaired') this.setNotice('Your save had cards this version does not know; they were removed.', COLORS.warning);
     if (load.status === 'unreadable') this.setNotice('Your save could not be read, so you start fresh. A copy of it was kept.', COLORS.damage);
     if (this.openingNotice !== undefined) this.setNotice(this.openingNotice.text, this.openingNotice.color);

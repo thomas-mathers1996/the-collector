@@ -3,6 +3,7 @@ import { CARDS } from '../content/cards';
 import { RIVALS, type RivalDefinition } from '../content/rivals';
 import { collectionOf, ownedCount, type Collection } from './collection';
 import { deckCounts } from './deck';
+import { DISPLAY_SLOTS } from './display';
 import { startingProfile, type Profile, type RivalRecord } from './profile';
 
 /**
@@ -15,11 +16,13 @@ import { startingProfile, type Profile, type RivalRecord } from './profile';
  * - 2 (Phase 4): adds coins, unopened boosters, rival unlocks and records,
  *   the booster RNG and the match counter. A version 1 save keeps its cards
  *   and deck and gets a new player's coins, booster and unlocks.
+ * - 3 (Phase 5): adds the display cabinet's favourites and the day counter.
+ *   A version 2 save keeps everything, with an empty cabinet on day 1.
  */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
-export interface SaveFileV2 {
-  version: 2;
+export interface SaveFileV3 {
+  version: 3;
   profile: Profile;
 }
 
@@ -46,7 +49,7 @@ export interface LoadResult {
 
 /** An unsettled match is never saved: leaving a duel by reloading earns nothing and records no loss. */
 export function serializeProfile(profile: Profile): string {
-  const file: SaveFileV2 = {
+  const file: SaveFileV3 = {
     version: SAVE_VERSION,
     profile: {
       collection: profile.collection,
@@ -58,6 +61,8 @@ export function serializeProfile(profile: Profile): string {
       packRng: profile.packRng,
       nextMatchId: profile.nextMatchId,
       openMatch: null,
+      favorites: [...profile.favorites],
+      day: profile.day,
     },
   };
   return JSON.stringify(file);
@@ -85,7 +90,7 @@ export function loadProfile(
   }
   if (!isRecord(data)) return unreadable('The save is not an object.');
   const version = data.version;
-  if (version !== 1 && version !== SAVE_VERSION) return unreadable(`Unknown save version ${String(version)}.`);
+  if (version !== 1 && version !== 2 && version !== SAVE_VERSION) return unreadable(`Unknown save version ${String(version)}.`);
   const saved = data.profile;
   if (!isRecord(saved) || !isRecord(saved.collection) || !Array.isArray(saved.activeDeck)) {
     return unreadable('The save has no collection or active deck.');
@@ -96,7 +101,8 @@ export function loadProfile(
   const collection = repairCollection(saved.collection, known, notes);
   const activeDeck = repairDeck(saved.activeDeck, collection, known, notes);
   const progress = version === 1 ? fresh : repairProgress(saved, fresh, rivals, notes);
-  const profile: Profile = { ...progress, collection, activeDeck, openMatch: null };
+  const room = version === SAVE_VERSION ? repairRoom(saved, collection, known, fresh, notes) : { favorites: fresh.favorites, day: fresh.day };
+  const profile: Profile = { ...progress, ...room, collection, activeDeck, openMatch: null };
 
   const upgradedFrom = version === SAVE_VERSION ? null : version;
   const status: LoadStatus = notes.length > 0 ? 'repaired' : upgradedFrom !== null ? 'upgraded' : 'loaded';
@@ -154,6 +160,32 @@ function repairProgress(saved: Record<string, unknown>, fresh: Profile, rivals: 
   if (!validRng) notes.push('Reset the booster RNG.');
 
   return { ...fresh, coins, unopenedPacks, unlockedRivals, rivalRecords, packRng: validRng ? packRng : fresh.packRng, nextMatchId };
+}
+
+/** The version 3 fields: owned, known, distinct favourites up to the cabinet's size, and a day of at least 1. */
+function repairRoom(
+  saved: Record<string, unknown>,
+  collection: Collection,
+  known: ReadonlySet<string>,
+  fresh: Profile,
+  notes: string[],
+): Pick<Profile, 'favorites' | 'day'> {
+  const favorites: CardId[] = [];
+  if (!Array.isArray(saved.favorites)) {
+    notes.push('Reset the display cabinet.');
+  } else {
+    for (const entry of saved.favorites as unknown[]) {
+      if (typeof entry !== 'string' || !known.has(entry)) notes.push(`Dropped unknown card "${String(entry)}" from the display.`);
+      else if (ownedCount(collection, entry) === 0) notes.push(`Dropped unowned card "${entry}" from the display.`);
+      else if (favorites.includes(entry)) notes.push(`Dropped a second "${entry}" from the display.`);
+      else if (favorites.length >= DISPLAY_SLOTS) notes.push(`Dropped "${entry}" from the display: it holds ${DISPLAY_SLOTS} cards.`);
+      else favorites.push(entry);
+    }
+  }
+  const day = saved.day;
+  const validDay = isCount(day) && day >= 1;
+  if (!validDay) notes.push('Reset a bad value for day.');
+  return { favorites, day: validDay ? day : fresh.day };
 }
 
 /** Known rival ids, in ladder order, always including the first rival. */

@@ -10,7 +10,8 @@ import tseslint from 'typescript-eslint';
  *   engine   imports nothing from content, ai, meta or game
  *   content  may import engine
  *   ai       may import engine and content
- *   meta     may import engine and content (collection, decks; later economy and progression)
+ *   meta     may import engine and content (collection, decks, economy and progression)
+ *   world    may import engine, content and meta (the bedroom's layout and movement rules)
  *   game     may import anything, and is the only folder (with main.ts) that may import Phaser
  *
  * Each import path is matched by folder name, so both `../content/cards` and
@@ -92,10 +93,11 @@ export default defineConfig(
 
   // Boundaries. Default for everything outside src/game: no Phaser.
   { files: ['**/*.ts'], rules: boundary([]) },
-  { files: ['src/engine/**/*.ts'], rules: { ...boundary(['content', 'ai', 'meta', 'game']), ...determinism } },
-  { files: ['src/content/**/*.ts'], rules: { ...boundary(['ai', 'meta', 'game']), ...determinism } },
-  { files: ['src/ai/**/*.ts'], rules: { ...boundary(['meta', 'game']), ...determinism } },
-  { files: ['src/meta/**/*.ts'], rules: { ...boundary(['ai', 'game']), ...determinism } },
+  { files: ['src/engine/**/*.ts'], rules: { ...boundary(['content', 'ai', 'meta', 'world', 'game']), ...determinism } },
+  { files: ['src/content/**/*.ts'], rules: { ...boundary(['ai', 'meta', 'world', 'game']), ...determinism } },
+  { files: ['src/ai/**/*.ts'], rules: { ...boundary(['meta', 'world', 'game']), ...determinism } },
+  { files: ['src/meta/**/*.ts'], rules: { ...boundary(['ai', 'world', 'game']), ...determinism } },
+  { files: ['src/world/**/*.ts'], rules: { ...boundary(['ai', 'game']), ...determinism } },
   { files: ['tests/**/*.ts', 'scripts/**/*.ts'], rules: boundary(['game']) },
   { files: ['src/game/**/*.ts', 'src/main.ts'], rules: { 'no-restricted-imports': 'off' } },
 

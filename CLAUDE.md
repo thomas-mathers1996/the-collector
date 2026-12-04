@@ -17,6 +17,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 - **Phase 2: Cards and rivals (complete 2026-12-04).** All milestones, 2.1 to 2.6, are done: all 24 GDD cards are playable, the battle screen shows Powers in play, the AI values Powers and has a search budget, and all four rivals (Max, Oliver, Luna, Violet) can be picked from the menu. The sim reports health checks; the findings and the balance problems left for new mechanics are in `docs/DECISIONS.md`. No cards were nerfed (user's choice).
 - **Phase 3: Collection and deckbuilder (complete 2026-12-04).** All milestones, 3.1 to 3.6, are done: the collection model in `src/meta/`, the binder (B from the menu), the deckbuilder (D from the menu), "My deck", dev collection presets and a versioned local save. Decks stay at 15 cards with at most 3 copies. After playtesting, card numbers were scaled down by about 0.7 and Catalytic Burst costs 3 (`docs/DECISIONS.md`). 
 - **Phase 4: Economy and packs (complete 2026-12-04).** All milestones, 4.1 to 4.6, are done: profile v2 and a version 2 save, real matches that pay coins once and unlock rivals in ladder order, the shop and booster reveal, the menu's stats, locks and champion banner, dev progress aids, and `npm run sim -- --economy`. The economy numbers stay as planned (user's choice after 4.6): the champion falls after about 7–9 real matches and the full collection takes 40–65. Next step: draft the Phase 5 plan (the room hub, display cabinet and day counter) for the user's approval.
+- **Phase 5: Bedroom (in progress).** The plan was approved on 2026-12-04. Milestone 5.1 is done: favourites and the day counter in `src/meta/display.ts`, save version 3 (version 2 saves keep everything), and the pure room rules in the new `src/world/` (layout, collision, which furniture the player faces). Next step: milestone 5.2 (the room scene).
 - Update this section whenever a milestone or phase is finished.
 
 ### Phase 1 scope (approved 2026-12-03)
@@ -106,6 +107,29 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 - [x] 4.5 (done 2026-12-04) Menu and progression: locked rivals, stats panel, champion banner, dev buttons.
 - [x] 4.6 (done 2026-12-04) Simulate, playtest and tune: the economy sim, the full loop from a fresh save, findings in `docs/DECISIONS.md`, options to the user.
 
+### Phase 5 scope (approved 2026-12-04)
+
+- One bedroom (GDD §3, STYLE_GUIDE.md §4): top-down three-quarter view, 16-pixel tiles at ×4, about 14×9 tiles; a player character about 16×32 pixels with four facings and a short walk cycle; furniture collision; an interaction prompt ("E: Use the computer"); WASD or arrows to move, E or Space to use, Esc to close; no movement while a screen is open; a status line with coins, boosters and the day.
+- Computer: a retro desktop in a monitor frame with a taskbar (day, coins) and two apps: **Rivals** (unlocked rivals with portraits, introductions and records, My deck's problems, Start duel; real matches only) and **Shop** (buy, then open straight away).
+- Desk: open unopened boosters (the same reveal) or edit the deck. Bookshelf: the binder. Display cabinet: choose up to 6 owned favourite cards and view them on lit shelves; the cabinet in the room shows them. Bed: sleep, fade, "Day N", the day counter goes up.
+- Every screen returns the player to where they stood; a duel returns them next to the computer, and the results panel's "Decks (M)" becomes "Back to room". Short fades between screens.
+- Save version 3: favourites and the day. Version 2 saves keep everything. The position in the room is not saved; a reload starts next to the bed.
+- The current menu becomes a dev menu behind a key in the room (dev decks, practice, presets, dev progress, `?seed=` URLs).
+- A new pure folder `src/world/` for the room's layout, collision and interaction rules, testable without Phaser.
+
+**Not in Phase 5:** the reset-save screen, sound and polish (Phase 6), a title screen, more rooms, redecorating, pets or other characters, time of day, card or economy changes, and the GDD §10a ideas.
+
+**Defaults agreed with the plan:** smooth four-directional movement (no diagonals, not tile steps); 6 display slots; the day counter is for show only; boosters can be opened at the computer right after buying and at the desk; placeholder art drawn in code in the style guide's palette, with hand-drawn sprites later.
+
+### Phase 5 milestones
+
+- [x] 5.1 (done 2026-12-04) Save v3 and room rules: favourites (add, remove, at most 6, owned only), the day counter, save version 3 with the version 2 upgrade and repairs, `src/world/` (layout, collision, facing target, spots), boundary rules and tests (random walks never end inside furniture, every object reachable).
+- [ ] 5.2 Room scene: placeholder room and character art, movement and collision, the interaction prompt, the status line, the game starts in the room, the menu moves behind a dev key.
+- [ ] 5.3 Computer: desktop and taskbar, the Rivals app, the Shop app, duels return to the room.
+- [ ] 5.4 Desk and bookshelf: open boosters or edit the deck at the desk, the binder at the bookshelf, Esc back to where the player stood.
+- [ ] 5.5 Display cabinet and bed: the favourites picker and shelf view, favourites on the room's cabinet, sleeping with a fade and "Day N".
+- [ ] 5.6 Playtest and tune: the full loop from a fresh save using only the room, the GDD §11 acceptance checklist (including about 30 minutes of play), findings in `docs/DECISIONS.md`.
+
 ## Working rules
 
 1. Build one phase at a time (GDD §9). Do not build later-phase features without the user's explicit approval.
@@ -146,6 +170,7 @@ src/
   content/   Data: card definitions, decks, rivals and AI profiles.
   ai/        Pure TypeScript opponent AI. Reads a PlayerView and returns an Action.
   meta/      Pure TypeScript for everything outside a duel: collection and active deck (later economy and progression).
+  world/     Pure TypeScript for the bedroom: layout, collision and which furniture the player can use.
   game/      Phaser layer: scenes, UI widgets, BattleController.
   main.ts    Phaser bootstrap.
 tests/       Vitest tests that mirror src/ (engine, content, ai, meta), plus architecture/ for the boundary rules.
@@ -156,9 +181,9 @@ docs/        DECISIONS.md and other design notes.
 Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.js`, tested in `tests/architecture/boundaries.test.ts`):
 
 - `engine` imports nothing from the other folders.
-- `content` may import `engine` types. `ai` may import `engine` and `content`. `meta` may import `engine` and `content`; `engine`, `content` and `ai` may not import `meta`.
+- `content` may import `engine` types. `ai` may import `engine` and `content`. `meta` may import `engine` and `content`; `engine`, `content` and `ai` may not import `meta`. `world` may import `engine`, `content` and `meta`; only `game` may import `world`.
 - Only `game` and `main.ts` may import Phaser.
-- `engine`, `content`, `ai` and `meta` may not use `Math.random`, `Date`, timers, `window` or `document`. `tsconfig.pure.json` also type-checks them with no DOM or Node types.
+- `engine`, `content`, `ai`, `meta` and `world` may not use `Math.random`, `Date`, timers, `window` or `document`. `tsconfig.pure.json` also type-checks them with no DOM or Node types.
 
 ### Engine contract
 
@@ -203,8 +228,16 @@ Dependency rules, enforced by ESLint (`no-restricted-imports` in `eslint.config.
 - `deckStats` gives the size, energy curve (cards per cost), average cost, groups and types for the deckbuilder.
 - Matches (`src/meta/matches.ts`, GDD §6–7): `beginMatch(profile, rivalId)` opens a real match against an unlocked rival and returns its id (a match still open is abandoned). `settleMatch(profile, matchId, outcome)` pays only if that id is the open match, so a result is paid exactly once: a win pays `winReward`, plus `firstWinBonus` the first time that rival is beaten, and unlocks the next rival; a loss pays `lossReward`; a draw pays like a loss and records nothing. The `MatchReward` it returns says what was paid, what was unlocked and whether the champion was beaten for the first time. `unlockAllRivals` is a dev aid.
 - Boosters (`src/meta/packs.ts`, GDD §7): `buyPack` turns `packPrice` coins into an unopened booster; `openPack` draws `commonSlots` commons, one uncommon and one rare-or-uncommon slot (`rareChance`) from the profile's `packRng`, every card of a rarity equally likely, and marks the first copy of a card not owned before as `isNew`. Each returns the whole new profile or a refusal that changes nothing. `grantCoins` and `grantPacks` are dev aids.
-- `loadProfile(text, catalog, newSeed)` and `serializeProfile` (`src/meta/save.ts`) turn a profile into a versioned save (`{ version: 2, profile }`) and back. Every field is repaired on its own (bad values fall back to a new player's, with a note). A version 1 (Phase 3) save keeps its cards and deck and gets a new player's coins, free booster and unlocks (status `upgraded`). `presetProfile(preset, seed, catalog, base)` (`src/meta/presets.ts`) replaces only the collection of `base` with a dev collection (starter cards plus the preset's) and makes the starter deck active; coins, boosters, unlocks and records stay.
+- `loadProfile(text, catalog, newSeed)` and `serializeProfile` (`src/meta/save.ts`) turn a profile into a versioned save (`{ version: 3, profile }`) and back. Every field is repaired on its own (bad values fall back to a new player's, with a note). A version 1 (Phase 3) save keeps its cards and deck and gets a new player's coins, free booster and unlocks; a version 2 (Phase 4) save keeps everything and gets an empty cabinet on day 1 (both status `upgraded`, with `upgradedFrom`). `presetProfile(preset, seed, catalog, base)` (`src/meta/presets.ts`) replaces only the collection of `base` with a dev collection (starter cards plus the preset's) and makes the starter deck active; coins, boosters, unlocks and records stay.
+- Display and day (`src/meta/display.ts`, GDD §3): `favorites` are owned cards on the cabinet's shelves, in order, each once, at most `DISPLAY_SLOTS` (6). `addFavorite` refuses unknown, unowned, repeated cards and a full cabinet; `removeFavorite` closes the gap; `keepOwnedFavorites` drops cards no longer owned (presets use it). `day` starts at 1 and `sleep` adds one; nothing depends on it yet.
 - Code outside `src/meta` imports it through `src/meta/index.ts`.
+
+### The bedroom (`src/world`)
+
+- Pure layout data and rules, in room pixels (16-pixel tiles, 14×9 tiles, origin at the room's top-left; the game layer scales by a whole number). `ROOM.floor` is the walkable area; `FURNITURE` lists each piece with its sprite rectangle, its floor footprint (`collision`, null for the rug) and, for usable pieces, a prompt and the spot (feet position and facing) where the player stands after using it. `START_SPOT` is beside the bed.
+- The player is a position at their feet with a 10×6 hitbox, so the head may overlap furniture against the wall. `move(feet, facing, distance)` moves along one axis and stops flush against walls and furniture; starting free always ends free. `facingTarget(feet, facing)` is the usable piece whose footprint (plus a 2-pixel margin) contains the point `REACH` pixels in front of the feet.
+- Tests: every usable piece's spot is free and faces it, random walks never end inside anything, and every spot is reachable on foot from the start.
+- Code outside `src/world` imports it through `src/world/index.ts`.
 
 ### Presentation (Phaser)
 

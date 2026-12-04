@@ -1,5 +1,5 @@
 {
-  // Type-checks the pure layers (engine, content, ai, meta) with no DOM, Node or Vite
+  // Type-checks the pure layers (engine, content, ai, meta, world) with no DOM, Node or Vite
   // types, so browser globals, timers and Node APIs are compile errors there.
   // Math.random and Date are part of ES itself, so ESLint bans those instead.
   "extends": "./tsconfig.json",
@@ -7,5 +7,5 @@
     "lib": ["ES2022"],
     "types": []
   },
-  "include": ["src/engine", "src/content", "src/ai", "src/meta"]
+  "include": ["src/engine", "src/content", "src/ai", "src/meta", "src/world"]
 }

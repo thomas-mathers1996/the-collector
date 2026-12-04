@@ -22,7 +22,7 @@ import {
 } from '../../src/meta';
 import { deepFreeze } from '../engine/helpers';
 
-/** A version 2 save of `fields` on top of a new player's profile. */
+/** A current-version save of `fields` on top of a new player's profile. */
 const saveText = (fields: Record<string, unknown>, version: unknown = SAVE_VERSION): string =>
   JSON.stringify({ version, profile: { ...(JSON.parse(serializeProfile(startingProfile())) as { profile: object }).profile, ...fields } });
 
@@ -38,14 +38,22 @@ const PLAYED: Profile = deepFreeze({
   rivalRecords: { max: { wins: 3, losses: 1 }, oliver: { wins: 0, losses: 2 } },
   packRng: 123456789,
   nextMatchId: 7,
+  favorites: ['resonance', 'quick_jab', 'spark'],
+  day: 5,
 });
+
+/** PLAYED as a version 2 (Phase 4) save: no favourites or day. */
+const v2Text = (): string => {
+  const { favorites: _favorites, day: _day, ...rest } = (JSON.parse(serializeProfile(PLAYED)) as { profile: Profile }).profile;
+  return JSON.stringify({ version: 2, profile: rest });
+};
 
 describe('starting profile (GDD §7)', () => {
   it('has the starter cards and deck, zero coins, one free booster and the first rival', () => {
     const profile = startingProfile(9);
     expect(profile.collection).toEqual(collectionOf(STARTER_DECK.cards));
     expect(profile.activeDeck).toEqual(STARTER_DECK.cards);
-    expect(profile).toMatchObject({ coins: 0, unopenedPacks: 1, unlockedRivals: ['max'], rivalRecords: {}, nextMatchId: 1, openMatch: null });
+    expect(profile).toMatchObject({ coins: 0, unopenedPacks: 1, unlockedRivals: ['max'], rivalRecords: {}, nextMatchId: 1, openMatch: null, favorites: [], day: 1 });
     expect(profile.packRng).toBe(seedRng(9));
     expect(ECONOMY).toMatchObject({ startingCoins: 0, startingPacks: 1 });
   });
@@ -66,7 +74,7 @@ describe('save', () => {
   it('writes a versioned, plain JSON file', () => {
     const parsed: unknown = JSON.parse(serializeProfile(startingProfile(5)));
     expect(parsed).toEqual({
-      version: 2,
+      version: 3,
       profile: {
         collection: startingProfile().collection,
         activeDeck: STARTER_DECK.cards,
@@ -77,6 +85,8 @@ describe('save', () => {
         packRng: 5,
         nextMatchId: 1,
         openMatch: null,
+        favorites: [],
+        day: 1,
       },
     });
   });
@@ -102,7 +112,7 @@ describe('save', () => {
       ['[1,2]', 'not an object'],
       ['"hello"', 'not an object'],
       [saveText({}, 99), 'Unknown save version 99'],
-      [saveText({}, 3), 'Unknown save version 3'],
+      [saveText({}, 4), 'Unknown save version 4'],
       [JSON.stringify({ profile: startingProfile() }), 'Unknown save version undefined'],
       [JSON.stringify({ version: 2, profile: { collection: {} } }), 'no collection or active deck'],
       [JSON.stringify({ version: 2, profile: { collection: [], activeDeck: [] } }), 'no collection or active deck'],
@@ -188,6 +198,43 @@ describe('save', () => {
   });
 });
 
+describe('save: display cabinet and day counter (version 3)', () => {
+  it('keeps owned, known, distinct favourites in order, up to the cabinet size', () => {
+    const collection = { quick_jab: 1, spark: 2, guard_up: 1, heavy_swing: 1, venom_needle: 1, resonance: 1, counterpoint: 1 };
+    const favorites = ['spark', 'ghost', 'flicker', 'spark', 'quick_jab', 'guard_up', 'heavy_swing', 'venom_needle', 'resonance', 'counterpoint', 3];
+    const result = loadProfile(saveText({ collection, activeDeck: [], favorites }));
+    expect(result.status).toBe('repaired');
+    expect(result.profile.favorites).toEqual(['spark', 'quick_jab', 'guard_up', 'heavy_swing', 'venom_needle', 'resonance']);
+    expect(result.notes).toEqual([
+      'Dropped unknown card "ghost" from the display.',
+      'Dropped unowned card "flicker" from the display.',
+      'Dropped a second "spark" from the display.',
+      'Dropped "counterpoint" from the display: it holds 6 cards.',
+      'Dropped unknown card "3" from the display.',
+    ]);
+  });
+
+  it('resets a missing or broken cabinet and day', () => {
+    const result = loadProfile(saveText({ favorites: 'all', day: 0 }));
+    expect(result.profile).toMatchObject({ favorites: [], day: 1 });
+    expect(result.notes).toEqual(['Reset the display cabinet.', 'Reset a bad value for day.']);
+    expect(loadProfile(saveText({ day: 2.5 })).notes).toEqual(['Reset a bad value for day.']);
+  });
+});
+
+describe('save: version 2 (Phase 4) upgrade', () => {
+  it('keeps everything and adds an empty cabinet on day 1', () => {
+    const result = loadProfile(v2Text(), CARDS, 99);
+    expect(result).toEqual({ profile: { ...PLAYED, favorites: [], day: 1 }, status: 'upgraded', notes: [], upgradedFrom: 2 });
+    expect(loadProfile(serializeProfile(result.profile)).status).toBe('loaded');
+  });
+
+  it('ignores version 3 fields in a version 2 file', () => {
+    const text = JSON.stringify({ ...(JSON.parse(v2Text()) as object), version: 2 }).replace('"nextMatchId":7', '"nextMatchId":7,"favorites":["spark"],"day":40');
+    expect(loadProfile(text).profile).toMatchObject({ favorites: [], day: 1 });
+  });
+});
+
 describe('save: version 1 (Phase 3) upgrade', () => {
   it('keeps the cards and deck and adds a new player\'s coins, free booster and unlocks', () => {
     const collection = { ...collectionOf(STARTER_DECK.cards), spark: 3 };
@@ -199,7 +246,7 @@ describe('save: version 1 (Phase 3) upgrade', () => {
       notes: [],
       upgradedFrom: 1,
     });
-    // Saving writes version 2, which then loads as it is.
+    // Saving writes the current version, which then loads as it is.
     expect(loadProfile(serializeProfile(result.profile), CARDS, 99).status).toBe('loaded');
   });
 
@@ -252,8 +299,14 @@ describe('dev collection presets', () => {
       rivalRecords: PLAYED.rivalRecords,
       packRng: PLAYED.packRng,
       nextMatchId: PLAYED.nextMatchId,
+      favorites: PLAYED.favorites,
+      day: PLAYED.day,
     });
     expect(ownedCount(profile.collection, 'resonance')).toBe(3);
     expect(presetProfile('starter', 1, CARDS, PLAYED).collection).toEqual(startingProfile().collection);
+  });
+
+  it('takes cards the new collection does not own off the display', () => {
+    expect(presetProfile('starter', 1, CARDS, PLAYED).favorites).toEqual(['quick_jab']);
   });
 });
