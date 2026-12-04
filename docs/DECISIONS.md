@@ -591,3 +591,20 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 - Some small numbers round to 1 (Spark, Brace, Arcane Note's damage, Shield Tap's and Noxious Guard's second number). Hand-tune them if they feel weak in play.
 
 **Also measured, not adopted (options for the user):** ramping energy (start at 1, +1 per own turn, up to 5) with these card numbers gives matches of about 9 turns but makes going first worse (79% in the Starter mirror), because the first player reaches every energy step first. Keeping the second player's +1 card and +1 energy and adding extra starting health for the second player evens it: +4 health gives 55% (all decks 49%), +5 gives 48% (46%), +10 overshoots (17%). Extra cards, a starting shield, or the first player drawing fewer barely helped (73–79%). The user does not want a +2 energy bonus. With flat energy, +4 health for the second player overshoots (33%). With ramping energy Oliver rises to about 85% against the Starter deck, so the rivals would need retuning.
+
+## 2026-12-04: Catalytic Burst costs 3 (was 2)
+
+**Request (user):** raise the costs of the strongest cards, up to 3 for now; which cards was left to Claude.
+
+**How strength was judged:** after the 0.7 scaling, 1 energy buys about 4 damage, 4–5 shield or 3 poison. Three cards clearly beat that: Ramplate (1 energy for damage equal to your shield, up to 11, keeping the shield), Catalytic Burst (damage equal to the opponent's poison, often 7–10 or more) and Cultivate (+50% poison; a stack of n deals n(n+1)/2 over time, so +3 poison is worth far more than 1 energy). Everything else is near the rate or below it.
+
+**Measured** (deck pairings, 150 games each; rival ladder against Starter, 300 games; player-built decks against the rivals, 200 games):
+
+| Change | Deck win rates (mirrors excluded) | Rival ladder | Player-built poison control vs Max, Oliver, Luna, Violet | Stalls |
+| --- | --- | --- | --- | --- |
+| None | Poison 60, shield decks 62–63 | 58, 72, 83, 87 | 89, 99, 54, 72 | none |
+| Ramplate 2 | Fortress 18, Oliver 18 | 58, **4**, 83, 76 | — | 34 turn-limit draws |
+| **Catalytic Burst 3** | **Poison 43**, others 34–66 | unchanged | **74, 94, 34, 55** | none |
+| Catalytic Burst 3 + Cultivate 2 | Poison 34 (weakest again) | unchanged | 57, 87, 27, 41 | none |
+
+**Decision:** only Catalytic Burst goes up, to 3. Ramplate stays at 1: it is the shield decks' only real attack, and at 2 they collapse and stall. Cultivate stays at 1, since Poison falls back to the weakest group otherwise. Final run: Violet 66, Fortress 65, Oliver 64, Luna 52, Poison 42, Max 39, Spellcasting 38, Starter 34; first player 57%; average 8.8 turns, no turn-limit draws; rival ladder 58, 72, 83, 87. The deckbuilder's energy curve now runs from 0 to 3.

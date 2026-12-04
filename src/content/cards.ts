@@ -131,7 +131,7 @@ export const CARDS: readonly CardDefinition[] = [
   {
     id: 'catalytic_burst',
     name: 'Catalytic Burst',
-    cost: 2,
+    cost: 3,
     type: 'attack',
     group: 'poison',
     rarity: 'uncommon',

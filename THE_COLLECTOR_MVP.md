@@ -91,7 +91,7 @@ The following card concepts are a proposed first-pass content list for implement
 | Bitter Brew | Poison | 1 | Skill | Apply 3 poison | C |
 | Noxious Guard | Poison | 1 | Skill | Gain 3 shield and apply 1 poison | C |
 | Cultivate | Poison | 1 | Skill | Increase opposing poison by 50%, rounded down | U |
-| Catalytic Burst | Poison | 2 | Attack | Deal damage equal to opposing poison | U |
+| Catalytic Burst | Poison | 3 | Attack | Deal damage equal to opposing poison | U |
 | Spore Engine | Poison | 2 | Power | Apply 1 poison after each Attack you play | R |
 | Stonewall | Fortress | 1 | Skill | Gain 5 shield | C |
 | Shield Tap | Fortress | 1 | Attack | Deal 3 damage and gain 1 shield | C |

@@ -236,14 +236,14 @@ describe('cards', () => {
 
   it('combo (GDD §5): Venom Needle, Bitter Brew, Cultivate, then Catalytic Burst', () => {
     // 1 damage + 2 poison, +3 poison (5), +50% rounded down (7), then 7 damage.
-    const state = playAll(['venom_needle', 'bitter_brew', 'cultivate', 'catalytic_burst'], { energy: 5 });
+    const state = playAll(['venom_needle', 'bitter_brew', 'cultivate', 'catalytic_burst'], { energy: 6 });
     expect(state.players.p2.poison).toBe(7);
     expect(state.players.p2.health).toBe(32);
     expect(state.players.p1.energy).toBe(0);
   });
 
   it('combo: Spore Engine turns every Attack into poison for Catalytic Burst', () => {
-    const state = playAll(['venom_needle', 'quick_jab', 'catalytic_burst'], { energy: 4, powers: ['spore_engine'] });
+    const state = playAll(['venom_needle', 'quick_jab', 'catalytic_burst'], { energy: 5, powers: ['spore_engine'] });
     // Needle 2 + 1, Jab +1, Burst +1 after it resolves (it reads 4 first).
     expect(state.players.p2.health).toBe(40 - 1 - 4 - 4);
     expect(state.players.p2.poison).toBe(5);

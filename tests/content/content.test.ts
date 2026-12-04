@@ -52,7 +52,7 @@ describe('card data', () => {
       counterpoint: '1 attack uncommon',
       venom_needle: '1 attack common',
       bitter_brew: '1 skill common',
-      catalytic_burst: '2 attack uncommon',
+      catalytic_burst: '3 attack uncommon',
       stonewall: '1 skill common',
       reinforce: '1 skill common',
       noxious_guard: '1 skill common',
