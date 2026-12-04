@@ -10,6 +10,7 @@ import { Button } from '../ui/Button';
 import { addText, fitText } from '../ui/text';
 import type { BinderSceneData } from './BinderScene';
 import type { DeckbuilderSceneData } from './DeckbuilderScene';
+import type { ShopSceneData } from './ShopScene';
 import { SCENE_KEYS, TEXTURE_KEYS } from './keys';
 
 export interface MenuSceneData {
@@ -141,16 +142,19 @@ export class MenuScene extends Phaser.Scene {
     });
     this.notice = addText(this, LEFT, 593, '', { fontFamily: FONT_FAMILY, fontSize: '13px', color: COLORS.warning });
 
-    new Button(this, { x: LEFT, y: 612, width: 300, height: 60 }, 'Start duel  (Enter)', () => {
+    new Button(this, { x: LEFT, y: 612, width: 255, height: 60 }, 'Start duel  (Enter)', () => {
       this.startDuel();
     }, 22);
-    new Button(this, { x: LEFT + 310, y: 612, width: 145, height: 60 }, 'Deck  (D)', () => {
+    new Button(this, { x: LEFT + 265, y: 612, width: 110, height: 60 }, 'Deck (D)', () => {
       this.openDeckbuilder();
     }, 18);
-    new Button(this, { x: LEFT + 465, y: 612, width: 145, height: 60 }, 'Binder  (B)', () => {
+    new Button(this, { x: LEFT + 385, y: 612, width: 110, height: 60 }, 'Binder (B)', () => {
       this.openBinder();
     }, 18);
-    addText(this, PANEL.x, 606, '1-4: rival   Up/Down: your deck   Left/Right: rival\'s deck\nD: deckbuilder   B: binder   ?seed=123 in the URL replays a seed.', {
+    new Button(this, { x: LEFT + 505, y: 612, width: 110, height: 60 }, 'Shop (S)', () => {
+      this.openShop();
+    }, 18);
+    addText(this, PANEL.x, 606, '1-4: rival   Up/Down: your deck   Left/Right: rival\'s deck\nD: deckbuilder   B: binder   S: shop   ?seed=123 in the URL replays a seed.', {
       fontFamily: FONT_FAMILY,
       fontSize: '13px',
       color: COLORS.mutedText,
@@ -187,6 +191,10 @@ export class MenuScene extends Phaser.Scene {
       case 'd':
       case 'D':
         this.openDeckbuilder();
+        return;
+      case 's':
+      case 'S':
+        this.openShop();
         return;
       case 'ArrowUp':
         this.playerDeck = cycle(this.playerDecks, this.playerDeck, -1);
@@ -283,6 +291,11 @@ export class MenuScene extends Phaser.Scene {
   private openDeckbuilder(): void {
     const data: DeckbuilderSceneData = { menu: this.choices() };
     this.scene.start(SCENE_KEYS.deckbuilder, data);
+  }
+
+  private openShop(): void {
+    const data: ShopSceneData = { menu: this.choices() };
+    this.scene.start(SCENE_KEYS.shop, data);
   }
 
   /** GDD §5: an incomplete or illegal deck is refused before the duel starts. */

@@ -579,7 +579,7 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 | Echo Pulse | 3 per other card, cap 18 | 2, cap 12 |
 | Resonance | 3 damage | 2 |
 
-**Why all of them, not only damage:** cutting only damage (×0.7) let shield outgrow it: 160 of 3,600 deck-pairing games hit the turn limit at ×0.6, and Oliver beat the Starter deck 93% at ×0.7. Scaling every number keeps the groups in proportion. It is close to raising health to about 57, but it leaves room above the numbers for the planned higher-cost cards.
+**Why all of them, not only damage:** cutting only damage (×0.7) let shield outgrow it: 160 of 3,600 deck-pairing games hit the turn limit at ×0.6, and at ×0.7 the rival ladder broke (against the Starter deck Oliver won only 7%, Luna 38% and Violet 48%). Corrected 2026-12-04: an earlier version of this entry said Oliver won 93%, misreading the sim's column. Scaling every number keeps the groups in proportion. It is close to raising health to about 57, but it leaves room above the numbers for the planned higher-cost cards.
 
 **Results** (`npm run sim`, 200 games per pairing; `--rivals`, 300 games; before → after):
 
@@ -649,3 +649,13 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 - **Results panel:** the coins earned and why (win or loss, first-win bonus), the new total, an unlocked rival, a "Champion!" title and line the first time Violet is beaten, and a hint when a booster is affordable. A solid panel now sits behind the results so the lines stay readable over the board.
 **Checked in the browser:** from a new profile, losses paid 10 each and were recorded once; a win paid 75 (50 + 25 first-win bonus) and unlocked Oliver; a reload during a real match recorded nothing; a `?seed=` match with My deck paid nothing and said "the seed was chosen".
 **Reason:** Phase 4 plan defaults ("only real matches pay", "leaving mid-match earns nothing and records no loss"). Practice on a chosen seed pays nothing, so a known winning seed cannot be farmed.
+
+## 2026-12-04: Milestone 4.4: shop and booster opening
+
+**Decision:** A shop scene (S from the menu) buys and opens boosters.
+- **Buying asks twice:** the first click (or B) shows "Spend 50 of your N coins on a booster?"; the second buys, Esc or any other action cancels. With too few coins the button is disabled and the shop says how many more are needed.
+- **Opening saves first:** `openPack` runs and the profile is saved before the first card is turned over, so leaving or reloading mid-reveal keeps the cards. The header's collection count waits until the last card is shown, so it does not spoil the reveal.
+- **The reveal:** five face-down cards are dealt in slot order (commons, uncommon, then the rare-or-uncommon slot). Click a card or press Space to flip the next; A reveals all. Each card shows its rarity in colour (common muted, uncommon blue, rare gold with a glow and a small pop), a "NEW" badge for a card not owned before, and the owned count. A summary line follows (new cards, any rare), then "Open next (O)" while boosters remain.
+- **Menu:** a Shop (S) button joins Deck and Binder; the battle results' booster hint points to it.
+**Checked in the browser:** a new profile opened its free booster (4 new cards, header 6 → 10 of 24); buying with 30 coins was refused, with 120 asked first and then paid 50 once; a booster with a rare showed the gold rare; cards were saved with only one card turned over, and a reload kept coins, boosters and cards.
+**Reason:** Phase 4 plan (GDD §3 shop, §7 boosters). The confirm guards against spending by accident; saving before the reveal keeps opening atomic, matching `openPack`.
