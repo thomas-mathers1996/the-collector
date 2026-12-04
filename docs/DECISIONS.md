@@ -659,3 +659,15 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 - **Menu:** a Shop (S) button joins Deck and Binder; the battle results' booster hint points to it.
 **Checked in the browser:** a new profile opened its free booster (4 new cards, header 6 → 10 of 24); buying with 30 coins was refused, with 120 asked first and then paid 50 once; a booster with a rare showed the gold rare; cards were saved with only one card turned over, and a reload kept coins, boosters and cards.
 **Reason:** Phase 4 plan (GDD §3 shop, §7 boosters). The confirm guards against spending by accident; saving before the reveal keeps opening atomic, matching `openPack`.
+
+## 2026-12-04: Milestone 4.5: menu and progression
+
+**Decision:** The menu shows progress and enforces the ladder.
+- **Stats bar** under the title: coins, unopened boosters, distinct cards out of 24 with total copies, and the total record (real matches only). It replaces the "Phase 3 prototype" subtitle.
+- **Rival buttons** show each rival's record. A locked rival's button is disabled and says "Locked: beat X"; picking it from the keyboard explains how to unlock it, and a locked rival handed back by another scene falls back to Max. The rival panel shows the record and whether the first-win bonus is still available.
+- **Champion banner:** "Champion defeated!" in gold once Violet has a real win. It is read from the records, so it stays after later losses; unlocking every rival does not trigger it.
+- **Booster reminder:** when the menu opens with boosters waiting (and no other notice), it says so and points to the shop.
+- **Dev progress buttons** (top right, next to the dev collection presets): +500 coins, +5 boosters, unlock all. They apply at once, since none of them takes anything away.
+- **Pure summaries** in `src/meta/progress.ts` (`rivalLadder`, `isChampionDefeated`, `profileStats`), with tests.
+**Checked in the browser:** a new profile shows Max open and the others locked with the rival to beat; a keyboard pick of Luna was refused with the reason; after a scripted ladder run (6 real matches, 320 coins) every button showed its record and the banner appeared; the dev buttons gave 500 coins, 6 boosters and all four rivals, and the save kept them.
+**Reason:** Phase 4 plan (GDD §6 unlock order, §7 tracking wins and losses, §9 "champion defeated").

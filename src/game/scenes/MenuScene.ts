@@ -2,10 +2,24 @@ import Phaser from 'phaser';
 import { CARD_BY_ID, CARDS } from '../../content/cards';
 import { DECKS, type DeckDefinition } from '../../content/decks';
 import { MAX, RIVALS, type RivalDefinition } from '../../content/rivals';
-import { activeDeckProblems, describePlayerDeckProblem, distinctOwned, PRESET_RANDOM_CARDS, type CollectionPreset } from '../../meta';
+import {
+  activeDeckProblems,
+  describePlayerDeckProblem,
+  ECONOMY,
+  grantCoins,
+  grantPacks,
+  isChampionDefeated,
+  isRivalUnlocked,
+  PRESET_RANDOM_CARDS,
+  profileStats,
+  rivalLadder,
+  unlockAllRivals,
+  type CollectionPreset,
+  type Profile,
+} from '../../meta';
 import { findDeck, findPlayerDeck, MY_DECK_ID, myDeck, newMatch, randomSeed, type MatchSetup } from '../battle/matchSetup';
 import { COLORS, FONT_FAMILY, GAME_WIDTH, PORTRAIT_SIZE } from '../layout';
-import { applyPreset, getProfile, lastLoad } from '../profileStore';
+import { applyPreset, getProfile, lastLoad, setProfile } from '../profileStore';
 import { Button } from '../ui/Button';
 import { addText, fitText } from '../ui/text';
 import type { BinderSceneData } from './BinderScene';
@@ -31,6 +45,10 @@ const DECK_TOP = 252;
 const DECK_STEP = 38;
 const DECK_BUTTON_HEIGHT = 34;
 
+const DEV_COINS = 500;
+const DEV_PACKS = 5;
+const DEV_BUTTON = { width: 104, height: 28, step: 112 } as const;
+
 const PRESETS: readonly { preset: CollectionPreset; label: string }[] = [
   { preset: 'starter', label: 'Starter' },
   { preset: 'all', label: 'All ×3' },
@@ -38,10 +56,13 @@ const PRESETS: readonly { preset: CollectionPreset; label: string }[] = [
 ];
 
 /**
- * Dev menu: pick a rival, your deck and the rival's deck, then start a duel.
- * "My deck" is the saved deck from the deckbuilder, and is refused if it is
- * not ready. The dev collection presets stand in for packs until Phase 4.
- * Every rival is open; unlocks and the room hub come later (GDD §9).
+ * The menu until the room arrives in Phase 5: pick a rival, your deck and the
+ * rival's deck, then start a duel. "My deck" is the saved deck from the
+ * deckbuilder, and is refused if it is not ready. A stats bar shows coins,
+ * boosters, the collection and the record; rivals unlock in ladder order
+ * (GDD §6) and a locked rival cannot be picked, even for practice. Beating
+ * the champion shows a banner, and play continues. Dev buttons along the top
+ * set the collection, add coins and boosters, and unlock every rival.
  */
 export class MenuScene extends Phaser.Scene {
   private playerDecks: DeckDefinition[] = [];
@@ -55,7 +76,8 @@ export class MenuScene extends Phaser.Scene {
   private rivalDeckButtons: Button[] = [];
   private presetButtons: Button[] = [];
   private rivalDeckHeading!: Phaser.GameObjects.Text;
-  private collectionText!: Phaser.GameObjects.Text;
+  private statsText!: Phaser.GameObjects.Text;
+  private championBanner!: Phaser.GameObjects.Text;
   private portrait!: Phaser.GameObjects.Image;
   private intro!: Phaser.GameObjects.Text;
   private details!: Phaser.GameObjects.Text;
@@ -68,7 +90,9 @@ export class MenuScene extends Phaser.Scene {
   init(data: MenuSceneData): void {
     this.playerDecks = [myDeck(), ...DECKS];
     this.playerDeck = this.findOwnDeck(data.playerDeckId ?? MY_DECK_ID);
-    this.rival = RIVALS.find((r) => r.id === data.rivalId) ?? MAX;
+    const asked = RIVALS.find((r) => r.id === data.rivalId);
+    // A locked rival cannot be picked, even when handed back by another scene.
+    this.rival = asked !== undefined && isRivalUnlocked(getProfile(), asked.id) ? asked : MAX;
     this.rivalDeck = findDeck(data.rivalDeckId ?? null, this.rival.deck);
     this.pendingPreset = null;
     this.openingNotice = data.notice;
@@ -82,25 +106,26 @@ export class MenuScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(COLORS.background);
     addText(this, GAME_WIDTH / 2, 30, 'The Collector', { fontFamily: FONT_FAMILY, fontSize: '40px', color: COLORS.gold, fontStyle: 'bold' })
       .setOrigin(0.5, 0);
-    addText(this, GAME_WIDTH / 2, 80, 'Phase 3 prototype: build your deck, pick a rival, then duel.', { fontFamily: FONT_FAMILY, fontSize: '16px', color: COLORS.mutedText })
-      .setOrigin(0.5, 0);
+    this.statsText = addText(this, GAME_WIDTH / 2, 80, '', { fontFamily: FONT_FAMILY, fontSize: '16px', color: COLORS.text }).setOrigin(0.5, 0);
+    this.championBanner = addText(this, GAME_WIDTH / 2, 104, '', { fontFamily: FONT_FAMILY, fontSize: '15px', color: COLORS.gold, fontStyle: 'bold' }).setOrigin(0.5, 0);
 
-    this.collectionText = addText(this, LEFT, 16, '', { fontFamily: FONT_FAMILY, fontSize: '13px', color: COLORS.mutedText });
+    addText(this, LEFT, 16, 'Dev collection (replaces your cards)', { fontFamily: FONT_FAMILY, fontSize: '13px', color: COLORS.mutedText });
     PRESETS.forEach(({ preset, label }, i) => {
       this.presetButtons.push(
-        new Button(this, { x: LEFT + i * 112, y: 38, width: 104, height: 28 }, label, () => {
+        new Button(this, { x: LEFT + i * DEV_BUTTON.step, y: 38, width: DEV_BUTTON.width, height: DEV_BUTTON.height }, label, () => {
           this.pickPreset(preset);
         }, 13),
       );
     });
+    this.addDevProgressButtons();
 
     this.heading(LEFT, 128, 'Rival');
     const rivalWidth = (2 * COLUMN_WIDTH + COLUMN_GAP - (RIVALS.length - 1) * 10) / RIVALS.length;
     RIVALS.forEach((rival, i) => {
       this.rivalButtons.push(
-        new Button(this, { x: LEFT + i * (rivalWidth + 10), y: 156, width: rivalWidth, height: 52 }, `${rival.name}\n${DIFFICULTY_LABEL[rival.difficulty]}`, () => {
+        new Button(this, { x: LEFT + i * (rivalWidth + 10), y: 156, width: rivalWidth, height: 52 }, rival.name, () => {
           this.pickRival(rival);
-        }, 15),
+        }, 14),
       );
     });
 
@@ -170,7 +195,27 @@ export class MenuScene extends Phaser.Scene {
     if (load.status === 'repaired') this.setNotice('Your save had cards this version does not know; they were removed.', COLORS.warning);
     if (load.status === 'unreadable') this.setNotice('Your save could not be read, so you start fresh. A copy of it was kept.', COLORS.damage);
     if (this.openingNotice !== undefined) this.setNotice(this.openingNotice.text, this.openingNotice.color);
+    else if (load.status === 'loaded' || load.status === 'new') this.remindBoosters();
     this.refresh();
+  }
+
+  /** Dev aids (Phase 4 plan): coins, boosters and every rival, for testing the economy. */
+  private addDevProgressButtons(): void {
+    const left = GAME_WIDTH - LEFT - 2 * DEV_BUTTON.step - DEV_BUTTON.width;
+    addText(this, left, 16, 'Dev progress', { fontFamily: FONT_FAMILY, fontSize: '13px', color: COLORS.mutedText });
+    const actions: readonly { label: string; apply: (profile: Profile) => Profile; notice: string }[] = [
+      { label: `+${DEV_COINS} coins`, apply: (p) => grantCoins(p, DEV_COINS), notice: `Added ${DEV_COINS} coins (dev).` },
+      { label: `+${DEV_PACKS} boosters`, apply: (p) => grantPacks(p, DEV_PACKS), notice: `Added ${DEV_PACKS} boosters (dev). Press S to open them.` },
+      { label: 'Unlock all', apply: (p) => unlockAllRivals(p), notice: 'Every rival is unlocked (dev).' },
+    ];
+    actions.forEach(({ label, apply, notice }, i) => {
+      new Button(this, { x: left + i * DEV_BUTTON.step, y: 38, width: DEV_BUTTON.width, height: DEV_BUTTON.height }, label, () => {
+        setProfile(apply(getProfile()));
+        this.pendingPreset = null;
+        this.setNotice(notice, COLORS.heal);
+        this.refresh();
+      }, 13);
+    });
   }
 
   private onKey(key: string): void {
@@ -222,8 +267,13 @@ export class MenuScene extends Phaser.Scene {
     return this.playerDecks.find((d) => d.id === id) ?? findPlayerDeck(id, myDeck());
   }
 
-  /** Picking a rival also gives them their own deck; the deck column can still override it. */
+  /** Picking a rival also gives them their own deck; the deck column can still override it. A locked rival is refused. */
   private pickRival(rival: RivalDefinition): void {
+    const step = rivalLadder(getProfile()).find((s) => s.rival.id === rival.id);
+    if (step !== undefined && !step.unlocked) {
+      this.setNotice(`${rival.name} is locked. Beat ${step.unlockedBy?.name ?? 'the rival before them'} in a real match (My deck against their own deck) to unlock them.`, COLORS.warning);
+      return;
+    }
     this.rival = rival;
     this.rivalDeck = rival.deck;
     this.refresh();
@@ -246,6 +296,11 @@ export class MenuScene extends Phaser.Scene {
     this.scene.restart(data);
   }
 
+  private remindBoosters(): void {
+    const packs = getProfile().unopenedPacks;
+    if (packs > 0) this.setNotice(`You have ${packs === 1 ? 'a booster' : `${packs} boosters`} to open. Press S for the shop.`, COLORS.gold);
+  }
+
   private setNotice(text: string, color: string): void {
     this.notice.setText(text).setColor(color);
   }
@@ -255,10 +310,20 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private refresh(): void {
-    const { collection } = getProfile();
-    this.collectionText.setText(`Dev collection: you own ${distinctOwned(collection, CARDS)} of ${CARDS.length} cards`);
+    const profile = getProfile();
+    const stats = profileStats(profile);
+    this.statsText.setText(
+      `Coins ${stats.coins}   ·   Boosters ${stats.unopenedPacks}   ·   Cards ${stats.distinctCards} of ${stats.catalogSize} (${stats.totalCopies} copies)   ·   Record ${stats.wins}W ${stats.losses}L`,
+    );
+    this.championBanner.setText(isChampionDefeated(profile) ? `Champion defeated! You beat ${RIVALS[RIVALS.length - 1]?.name ?? 'the champion'}. Keep collecting and duelling.` : '');
     PRESETS.forEach(({ preset }, i) => this.presetButtons[i]?.setSelected(preset === this.pendingPreset));
-    RIVALS.forEach((rival, i) => this.rivalButtons[i]?.setSelected(rival === this.rival));
+    rivalLadder(profile).forEach(({ rival, unlocked, record, unlockedBy }, i) => {
+      const button = this.rivalButtons[i];
+      const played = record.wins + record.losses > 0 ? `  ${record.wins}W ${record.losses}L` : '';
+      const second = unlocked ? `${DIFFICULTY_LABEL[rival.difficulty]}${played}` : `Locked: beat ${unlockedBy?.name ?? '?'}`;
+      button?.setText(`${rival.name}\n${second}`);
+      button?.setEnabled(unlocked).setSelected(rival === this.rival);
+    });
     const myProblems = this.myDeckProblems();
     this.playerDecks.forEach((deck, i) => {
       const button = this.playerDeckButtons[i];
@@ -268,7 +333,9 @@ export class MenuScene extends Phaser.Scene {
     DECKS.forEach((deck, i) => this.rivalDeckButtons[i]?.setSelected(deck === this.rivalDeck));
     this.rivalDeckHeading.setText(`${this.rival.name}'s deck`);
     this.portrait.setTexture(TEXTURE_KEYS.portrait(this.rival.id));
-    this.intro.setText(`${this.rival.name}  (${DIFFICULTY_LABEL[this.rival.difficulty]})\n${this.rival.intro}`);
+    const record = rivalLadder(profile).find((s) => s.rival.id === this.rival.id)?.record ?? { wins: 0, losses: 0 };
+    const bonus = record.wins === 0 ? `  First win: +${ECONOMY.firstWinBonus} bonus.` : '';
+    this.intro.setText(`${this.rival.name}  (${DIFFICULTY_LABEL[this.rival.difficulty]})   Record ${record.wins}W ${record.losses}L.${bonus}\n${this.rival.intro}`);
 
     const yours = describeDeck('You', this.playerDeck);
     if (this.playerDeck.id === MY_DECK_ID && myProblems.length > 0) yours.splice(1, 0, ...myProblems.map((p) => `  Not ready: ${p}`));

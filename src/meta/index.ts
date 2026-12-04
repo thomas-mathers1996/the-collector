@@ -27,6 +27,8 @@ export { beginMatch, settleMatch, unlockAllRivals } from './matches';
 export type { BeginMatchResult, MatchOutcome, MatchReward, SettleMatchResult } from './matches';
 export { buyPack, grantCoins, grantPacks, openPack } from './packs';
 export type { BuyPackResult, OpenPackResult, PackCard } from './packs';
+export { isChampionDefeated, profileStats, rivalLadder } from './progress';
+export type { LadderStep, ProfileStats } from './progress';
 export { PRESET_RANDOM_CARDS, presetProfile } from './presets';
 export type { CollectionPreset } from './presets';
 export { loadProfile, SAVE_VERSION, serializeProfile } from './save';
