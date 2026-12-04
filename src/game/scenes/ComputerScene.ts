@@ -5,10 +5,11 @@ import type { ComputerApp } from '../computer/apps';
 import { ICON_SIZE, OS_PALETTE, UI_SCALE, type DesktopApp } from '../computer/computerArt';
 import { OsButton } from '../computer/osButton';
 import { RivalsApp } from '../computer/RivalsApp';
+import { SettingsApp } from '../computer/SettingsApp';
 import { ShopApp } from '../computer/ShopApp';
 import { COLORS, FONT_FAMILY } from '../layout';
-import { getProfile } from '../profileStore';
-import { rememberRival, savedRival } from '../room/roomState';
+import { getProfile, resetProfile } from '../profileStore';
+import { rememberRival, resetRoomState, savedRival } from '../room/roomState';
 import { addText } from '../ui/text';
 import type { RoomSceneData } from './RoomScene';
 import { SCENE_KEYS, TEXTURE_KEYS } from './keys';
@@ -35,11 +36,12 @@ const WINDOW = { x: 168, y: 48, width: 1048, height: 568, titleHeight: 30 } as c
 const APPS: readonly { app: DesktopApp; title: string; key: string }[] = [
   { app: 'rivals', title: 'Rivals', key: '1' },
   { app: 'shop', title: 'Shop', key: '2' },
+  { app: 'settings', title: 'Settings', key: '3' },
 ];
 
 /**
  * The computer (GDD §3): a retro desktop in a monitor frame, with a taskbar
- * (the day, coins and boosters) and two apps, Rivals and Shop, each in a
+ * (the day, coins and boosters) and three apps, Rivals, Shop and Settings, each in a
  * single window with a title bar and a close button. Esc closes the window,
  * then leaves the computer; the player is back in the room in front of it.
  * Duels started here return to the room too.
@@ -71,7 +73,7 @@ export class ComputerScene extends Phaser.Scene {
     this.drawTaskbar();
     if (this.appId !== null) this.openWindow(this.appId);
     else {
-      addText(this, SCREEN.x + SCREEN.width / 2 + 60, SCREEN.y + SCREEN.height / 2 - 20, 'Click an icon, or press 1 for Rivals and 2 for the Shop.\nEsc: back to the room', {
+      addText(this, SCREEN.x + SCREEN.width / 2 + 60, SCREEN.y + SCREEN.height / 2 - 20, 'Click an icon, or press 1 for Rivals, 2 for the Shop or 3 for Settings.\nEsc: back to the room', {
         fontFamily: FONT_FAMILY,
         fontSize: '18px',
         color: HIGHLIGHT,
@@ -197,6 +199,11 @@ export class ComputerScene extends Phaser.Scene {
           this.refreshStatus();
         });
         return;
+      case 'settings':
+        this.app = new SettingsApp(this, body, () => {
+          this.startNewGame();
+        });
+        return;
       default: {
         const unknown: never = app;
         throw new Error(`Unknown app ${String(unknown)}`);
@@ -209,6 +216,14 @@ export class ComputerScene extends Phaser.Scene {
     rememberRival(rival.id);
     const setup: MatchSetup = newMatch({ playerDeck: myDeck(), rival, rivalDeck: rival.deck, fromRoom: true });
     this.leave(SCENE_KEYS.battle, setup);
+  }
+
+  /** After the Settings app's second confirmation: a new save, and the room starts over beside the bed. */
+  private startNewGame(): void {
+    resetProfile();
+    resetRoomState();
+    const data: RoomSceneData = {};
+    this.leave(SCENE_KEYS.room, data);
   }
 
   private leaveToRoom(): void {

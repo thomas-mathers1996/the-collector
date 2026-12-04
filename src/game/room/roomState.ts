@@ -25,6 +25,13 @@ export function firstVisit(): boolean {
   return first;
 }
 
+/** After a reset: the new game starts beside the bed, greeted again, with no remembered rival. */
+export function resetRoomState(): void {
+  lastSpot = START_SPOT;
+  greeted = false;
+  lastRivalId = null;
+}
+
 /** The rival last picked in the computer's Rivals app, for this session only. */
 let lastRivalId: string | null = null;
 

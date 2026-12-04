@@ -811,3 +811,8 @@ The champion fell in real match 12 with 20 of 24 cards. That is close to the eco
 **Decision:** The user closed Phase 5 after milestone 5.6. The MVP's whole loop now runs from the room: walk, duel rivals at the computer, buy and open boosters, build the deck at the desk, browse the binder, show favourites in the cabinet and sleep to the next day.
 **Open:** the GDD §11 item about 30 minutes of enjoyable play needs a human playtest; the user decides when it is met. The open design questions (going first, stalemates, shield against poison) carry over to Phase 6.
 **Reason:** Approved by the user.
+
+## 2026-12-04: Phase 6 plan approved
+
+**Decision:** Phase 6 (saves and polish, GDD §9.6) has six milestones, listed in CLAUDE.md: save safety and settings, a title screen, readability (a pixel font), synthesised sound effects, animations and feel, and a final tune and playtest including the going-first decision. Defaults: improve code-drawn art only where it hurts readability, no music, no stalemate rule, no new cards or mechanics.
+**Reason:** Approved by the user.

@@ -3,7 +3,7 @@ import { CARD_BY_ID, CARDS } from '../../content/cards';
 import { DISPLAY_SLOTS, profileStats, sleep } from '../../meta';
 import { facingTarget, furniture, FURNITURE, move, ROOM, spotFor, type Facing, type InteractableId, type Point } from '../../world';
 import { COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH, GROUP_COLORS } from '../layout';
-import { getProfile, lastLoad, setProfile } from '../profileStore';
+import { getProfile, lastLoad, saveBlocked, setProfile } from '../profileStore';
 import { ROOM_PALETTE } from '../room/roomArt';
 import { firstVisit, rememberSpot, savedSpot } from '../room/roomState';
 import { addText } from '../ui/text';
@@ -288,7 +288,8 @@ export class RoomScene extends Phaser.Scene {
     const load = lastLoad();
     const packs = getProfile().unopenedPacks;
     const waiting = packs === 0 ? '' : ` You have ${packs === 1 ? 'a booster' : `${packs} boosters`} to open at your desk.`;
-    if (load.status === 'unreadable') this.say('Your save could not be read, so you start fresh. A copy of it was kept.', COLORS.damage, 7000);
+    if (saveBlocked()) this.say('Your browser is not letting the game save. Progress will be lost when you close it.', COLORS.damage, 9000);
+    else if (load.status === 'unreadable') this.say('Your save could not be read, so you start fresh. A copy of it was kept.', COLORS.damage, 7000);
     else if (load.status === 'repaired') this.say('Your save had things this version does not know; they were removed or reset.', COLORS.warning, 7000);
     else if (load.status === 'upgraded') this.say(`Your save was updated for this version.${waiting}`, COLORS.gold, 7000);
     else if (waiting !== '') this.say(waiting.trim(), COLORS.gold, 5000);

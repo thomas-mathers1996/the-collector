@@ -28,7 +28,7 @@ export const UI_SCALE = 2;
 export const ICON_SIZE = 24;
 export const BOOSTER_SIZE = { width: 32, height: 44 } as const;
 
-export type DesktopApp = 'rivals' | 'shop';
+export type DesktopApp = 'rivals' | 'shop' | 'settings';
 
 type Paint = (g: Phaser.GameObjects.Graphics) => void;
 
@@ -77,6 +77,20 @@ export function makeComputerTextures(scene: Phaser.Scene): void {
     g.fillCircle(17, 17, 5);
     g.fillStyle(P.ink);
     g.fillRect(16, 14, 2, 6);
+  });
+  // Settings: a grey gear.
+  draw(scene, TEXTURE_KEYS.desktopIcon('settings'), ICON_SIZE, ICON_SIZE, (g) => {
+    const c = ICON_SIZE / 2;
+    g.fillStyle(P.ink);
+    for (const [dx, dy] of [[0, -9], [0, 9], [-9, 0], [9, 0], [-6, -6], [6, -6], [-6, 6], [6, 6]] as const) g.fillRect(c + dx - 2, c + dy - 2, 4, 4);
+    g.fillCircle(c, c, 8);
+    g.fillStyle(P.window);
+    for (const [dx, dy] of [[0, -9], [0, 9], [-9, 0], [9, 0], [-6, -6], [6, -6], [-6, 6], [6, 6]] as const) g.fillRect(c + dx - 1, c + dy - 1, 2, 2);
+    g.fillCircle(c, c, 7);
+    g.fillStyle(P.ink);
+    g.fillCircle(c, c, 3);
+    g.fillStyle(P.desktop);
+    g.fillCircle(c, c, 2);
   });
   // A booster pack: crimped foil ends, a coloured band and a star.
   draw(scene, TEXTURE_KEYS.booster, BOOSTER_SIZE.width, BOOSTER_SIZE.height, (g) => {

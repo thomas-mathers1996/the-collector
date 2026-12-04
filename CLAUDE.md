@@ -17,7 +17,8 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 - **Phase 2: Cards and rivals (complete 2026-12-04).** All milestones, 2.1 to 2.6, are done: all 24 GDD cards are playable, the battle screen shows Powers in play, the AI values Powers and has a search budget, and all four rivals (Max, Oliver, Luna, Violet) can be picked from the menu. The sim reports health checks; the findings and the balance problems left for new mechanics are in `docs/DECISIONS.md`. No cards were nerfed (user's choice).
 - **Phase 3: Collection and deckbuilder (complete 2026-12-04).** All milestones, 3.1 to 3.6, are done: the collection model in `src/meta/`, the binder (B from the menu), the deckbuilder (D from the menu), "My deck", dev collection presets and a versioned local save. Decks stay at 15 cards with at most 3 copies. After playtesting, card numbers were scaled down by about 0.7 and Catalytic Burst costs 3 (`docs/DECISIONS.md`). 
 - **Phase 4: Economy and packs (complete 2026-12-04).** All milestones, 4.1 to 4.6, are done: profile v2 and a version 2 save, real matches that pay coins once and unlock rivals in ladder order, the shop and booster reveal, the menu's stats, locks and champion banner, dev progress aids, and `npm run sim -- --economy`. The economy numbers stay as planned (user's choice after 4.6): the champion falls after about 7–9 real matches and the full collection takes 40–65. Next step: draft the Phase 5 plan (the room hub, display cabinet and day counter) for the user's approval.
-- **Phase 5: Bedroom (complete 2026-12-04).** All milestones, 5.1 to 5.6, are done: the game starts in a walkable bedroom (`src/world/` rules, `RoomScene`), the computer has Rivals and Shop apps, the desk opens boosters and the deckbuilder, the bookshelf the binder, the display cabinet holds 6 favourites, and the bed advances the day (save version 3). The old menu is a dev menu behind the backtick key. A full career from a fresh save through the room beat the champion; the GDD §11 checklist is met except the 30-minute human playtest, which is the user's call. The user closed the phase after 5.6. Next step: draft the Phase 6 plan (saves and polish) for the user's approval.
+- **Phase 5: Bedroom (complete 2026-12-04).** All milestones, 5.1 to 5.6, are done: the game starts in a walkable bedroom (`src/world/` rules, `RoomScene`), the computer has Rivals and Shop apps, the desk opens boosters and the deckbuilder, the bookshelf the binder, the display cabinet holds 6 favourites, and the bed advances the day (save version 3). The old menu is a dev menu behind the backtick key. A full career from a fresh save through the room beat the champion; the GDD §11 checklist is met except the 30-minute human playtest, which is the user's call. The user closed the phase after 5.6. Next step: Phase 6.
+- **Phase 6: Saves and polish (in progress).** The plan was approved on 2026-12-04. Next step: milestone 6.1 (save safety and settings).
 - Update this section whenever a milestone or phase is finished.
 
 ### Phase 1 scope (approved 2026-12-03)
@@ -129,6 +130,29 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 - [x] 5.4 (done 2026-12-04) Desk and bookshelf: open boosters or edit the deck at the desk, the binder at the bookshelf, Esc back to where the player stood.
 - [x] 5.5 (done 2026-12-04) Display cabinet and bed: the favourites picker and shelf view, favourites on the room's cabinet, sleeping with a fade and "Day N".
 - [x] 5.6 (done 2026-12-04) Playtest and tune: the full loop from a fresh save using only the room, the GDD §11 acceptance checklist (including about 30 minutes of play), findings in `docs/DECISIONS.md`.
+
+### Phase 6 scope (approved 2026-12-04)
+
+- GDD §9.6: verify persistence, refine visual readability, add sound and animations, test the complete progression loop and tune the game.
+- Save safety: a Settings app on the computer with a reset that needs two confirmations (GDD §8: "an explicit reset option with confirmation"); the old save kept under a backup key; settings (volume, mute, fast animations) stored apart from progress; a warning when the browser blocks saving; a save round-trip fuzz test.
+- A title screen with Continue and New game before the room.
+- Readability: one open-licence pixel font (candidates go to the user before any download), real-size text checks, every duel status shown with an icon and a number, a contrast pass, smaller windows.
+- Sound effects synthesised in code with the Web Audio API (no asset files, no dependency), with volume and mute.
+- Animations and feel: duel feedback, room touches, rare sparkle, rival portrait expressions.
+- Tuning: the going-first question measured with the sim (the user chooses), the economy re-checked, the full loop from a fresh save, the GDD §11 checklist with the user's 30-minute playtest.
+
+**Not in Phase 6:** GDD §10 and §10a, new cards or mechanics (shield against poison stays open), more rooms or deck slots, final hand-drawn art unless the user provides it.
+
+**Defaults agreed with the plan:** code-drawn placeholder art improved only where it hurts readability; no music, only sound effects; no stalemate rule.
+
+### Phase 6 milestones
+
+- [ ] 6.1 Save safety and settings: the Settings app (fast animations, reset with two confirmations and a backup), the settings store, the blocked-storage warning, the save round-trip fuzz test.
+- [ ] 6.2 Title screen: Continue (day, cards, record) and New game (a confirmed reset when a save exists), a controls card.
+- [ ] 6.3 Readability: the pixel font, card and log text at real size, icons with numbers, contrast, smaller windows.
+- [ ] 6.4 Sound: synthesised effects for duels, boosters, coins, the room and the UI; volume and mute in Settings.
+- [ ] 6.5 Animations and feel: damage numbers, hit flashes, poison and shield effects, room touches, rare sparkle, portrait expressions.
+- [ ] 6.6 Tune and final playtest: the going-first decision, the economy, the full loop, the GDD §11 checklist; the MVP complete.
 
 ## Working rules
 

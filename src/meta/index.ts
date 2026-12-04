@@ -35,3 +35,5 @@ export { PRESET_RANDOM_CARDS, presetProfile } from './presets';
 export type { CollectionPreset } from './presets';
 export { loadProfile, SAVE_VERSION, serializeProfile } from './save';
 export type { LoadResult, LoadStatus, SaveFileV3 } from './save';
+export { DEFAULT_SETTINGS, loadSettings, serializeSettings, SETTINGS_VERSION, VOLUME_STEPS, withVolume } from './settings';
+export type { Settings } from './settings';

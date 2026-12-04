@@ -25,6 +25,7 @@ import { CombatLog } from '../ui/CombatLog';
 import { PlayerPanel, type SideModel } from '../ui/PlayerPanel';
 import { PowersRow } from '../ui/PowersRow';
 import { tweenAsync, waitAsync } from '../ui/tween';
+import { getSettings, setSettings } from '../settingsStore';
 import type { MenuSceneData } from './MenuScene';
 import type { RoomSceneData } from './RoomScene';
 import { PLAYER_PORTRAIT, SCENE_KEYS, TEXTURE_KEYS } from './keys';
@@ -56,7 +57,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
   private canAct = false;
   private resultShown = false;
   private turn = 0;
-  /** Multiplier on every animation and AI delay; F toggles fast mode. Kept across rematches. */
+  /** Multiplier on every animation and AI delay: fast when the setting is on (F toggles and saves it). */
   private speed = 1;
 
   constructor() {
@@ -66,6 +67,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
   // Phaser reuses the scene object on restart, so per-match state is reset here.
   init(data: MatchSetup): void {
     this.setup = data;
+    this.speed = getSettings().fastAnimations ? FAST_SPEED : 1;
     this.hand = [];
     this.shownCard = null;
     this.lastClicked = null;
@@ -339,7 +341,9 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
     } else if (key === 'c') {
       this.copyReplay();
     } else if (key === 'f') {
-      this.speed = this.speed === 1 ? FAST_SPEED : 1;
+      const fast = this.speed === 1;
+      setSettings({ ...getSettings(), fastAnimations: fast });
+      this.speed = fast ? FAST_SPEED : 1;
       this.addLog(this.speed === 1 ? 'Normal speed.' : 'Fast animations.', COLORS.mutedText);
     } else if (key === 'escape') {
       this.leave();

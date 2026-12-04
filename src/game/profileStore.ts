@@ -13,6 +13,9 @@ import { loadProfile, presetProfile, serializeProfile, type CollectionPreset, ty
  */
 export const SAVE_KEY = 'the-collector.save';
 export const UNREADABLE_SAVE_KEY = 'the-collector.save.unreadable';
+/** The save as it was just before the last reset, so a mistaken reset can be undone from the dev console. */
+export const BEFORE_RESET_KEY = 'the-collector.save.before-reset';
+const PROBE_KEY = 'the-collector.probe';
 
 function readStorage(key: string): string | null {
   try {
@@ -46,8 +49,25 @@ function initialLoad(): LoadResult {
   return result;
 }
 
-const loaded = initialLoad();
+/** Whether the browser lets the game write to local storage (private windows and strict settings may not). */
+function storageWorks(): boolean {
+  if (!writeStorage(PROBE_KEY, '1')) return false;
+  try {
+    window.localStorage.removeItem(PROBE_KEY);
+  } catch {
+    // Harmless: the probe key stays.
+  }
+  return true;
+}
+
+let loaded = initialLoad();
 let current: Profile = loaded.profile;
+let saveFailed = !storageWorks();
+
+/** True once saving has failed (or storage was blocked from the start): progress will be lost on reload. */
+export function saveBlocked(): boolean {
+  return saveFailed;
+}
 
 /** What happened when the save was read at start-up, so the menu can tell the player. */
 export function lastLoad(): LoadResult {
@@ -61,7 +81,22 @@ export function getProfile(): Profile {
 /** Replaces the profile and saves it. Returns false if the browser refused to store it. */
 export function setProfile(next: Profile): boolean {
   current = next;
-  return writeStorage(SAVE_KEY, serializeProfile(next));
+  const saved = writeStorage(SAVE_KEY, serializeProfile(next));
+  if (!saved) saveFailed = true;
+  return saved;
+}
+
+/**
+ * GDD §8 "an explicit reset option with confirmation": starts a new game
+ * (the starter deck and a free booster). The old save is copied to
+ * `BEFORE_RESET_KEY` first. Settings are kept, since they live elsewhere.
+ */
+export function resetProfile(): void {
+  const old = readStorage(SAVE_KEY);
+  if (old !== null) writeStorage(BEFORE_RESET_KEY, old);
+  // The new game is a new save, so nothing reports the old save's upgrade or repairs any more.
+  loaded = loadProfile(null, CARDS, newPackSeed());
+  setProfile(loaded.profile);
 }
 
 /** Replaces the collection (dev aid); coins, boosters, unlocks and records stay. */
@@ -69,7 +104,7 @@ export function applyPreset(preset: CollectionPreset, seed: number): void {
   setProfile(presetProfile(preset, seed, CARDS, current));
 }
 
-// Development aid: `profile.get()`, `profile.preset('all')` and `profile.reset()` in the browser console.
+// Development aid: `profile.get()`, `profile.preset('all')`, `profile.reset()` and `profile.undoReset()` in the browser console.
 if (import.meta.env.DEV) {
   (window as unknown as { profile: unknown }).profile = {
     get: getProfile,
@@ -77,8 +112,13 @@ if (import.meta.env.DEV) {
     preset: (preset: CollectionPreset, seed = 1) => {
       applyPreset(preset, seed);
     },
-    reset: () => {
-      setProfile(loadProfile(null, CARDS, newPackSeed()).profile);
+    reset: resetProfile,
+    /** Puts back the save from before the last reset; reload the page afterwards. */
+    undoReset: () => {
+      const old = readStorage(BEFORE_RESET_KEY);
+      if (old === null) return 'No save from before a reset.';
+      writeStorage(SAVE_KEY, old);
+      return 'Restored. Reload the page.';
     },
   };
 }
