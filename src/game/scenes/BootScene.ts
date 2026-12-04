@@ -6,12 +6,10 @@ import { CARD_HEIGHT, CARD_WIDTH, COLORS, DEFAULT_RIVAL_LOOK, GROUP_COLORS, PORT
 import { setupFromUrl } from '../battle/matchSetup';
 import { makeComputerTextures } from '../computer/computerArt';
 import { makeRoomTextures } from '../room/roomArt';
+import { makeCardArtTextures } from '../ui/cardArt';
 import { makeFxTextures } from '../ui/fx';
 import { makeStatusIconTextures } from '../ui/statusIcons';
 import { PLAYER_PORTRAIT, SCENE_KEYS, TEXTURE_KEYS } from './keys';
-
-export const CARD_ART_WIDTH = 120;
-export const CARD_ART_HEIGHT = 64;
 
 const GROUPS: readonly CardGroup[] = ['neutral', 'poison', 'fortress', 'spellcasting'];
 
@@ -28,7 +26,7 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     for (const group of GROUPS) this.makeCardFrame(group);
     this.makeCardBack();
-    for (const card of CARDS) this.makeCardArt(card.artKey, card.group);
+    makeCardArtTextures(this, CARDS);
     this.makePortrait(PLAYER_PORTRAIT, COLORS.player, null, 0);
     for (const rival of RIVALS) {
       const look = RIVAL_LOOKS[rival.id] ?? DEFAULT_RIVAL_LOOK;
@@ -75,34 +73,6 @@ export class BootScene extends Phaser.Scene {
       for (let y = 14; y < CARD_HEIGHT - 14; y += 16) {
         for (let x = 14 + ((y / 16) % 2) * 8; x < CARD_WIDTH - 14; x += 16) g.fillRect(x, y, 6, 6);
       }
-    });
-  }
-
-  /** A simple pattern derived from the art key, so each card looks different. */
-  private makeCardArt(artKey: string, group: CardGroup): void {
-    const colors = GROUP_COLORS[group];
-    let hash = 0;
-    for (const ch of artKey) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-    const w = CARD_ART_WIDTH;
-    const h = CARD_ART_HEIGHT;
-    this.draw(TEXTURE_KEYS.cardArt(artKey), w, h, (g) => {
-      g.fillStyle(colors.art);
-      g.fillRect(0, 0, w, h);
-      g.fillStyle(colors.accent);
-      const cx = 30 + (hash % 60);
-      const cy = 20 + ((hash >>> 8) % 24);
-      switch (hash % 3) {
-        case 0:
-          g.fillCircle(cx, cy, 12 + ((hash >>> 4) % 10));
-          break;
-        case 1:
-          g.fillTriangle(cx, cy - 18, cx - 18, cy + 16, cx + 18, cy + 16);
-          break;
-        default:
-          g.fillRect(cx - 16, cy - 14, 32, 28);
-      }
-      g.fillStyle(colors.face, 0.6);
-      for (let i = 0; i < 4; i++) g.fillRect(((hash >>> (i * 3)) % (w - 12)) + 2, ((hash >>> (i * 5)) % (h - 10)) + 2, 6, 4);
     });
   }
 
