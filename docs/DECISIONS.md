@@ -725,3 +725,15 @@ Card-number fixes that were measured and turned down (8 decks, 100–150 games p
 **Tests:** display rules and refusals, the day, save v3 repairs and the version 2 upgrade, presets dropping unowned favourites; the room layout (no overlapping footprints, everything inside the room), every usable piece's spot is free and faces it, 40 random walks of 500 steps never end inside anything, and a search on foot from the start reaches every spot. The architecture test covers `world`.
 **Checked in the browser:** the dev server's reload upgraded the save in the browser pane from version 2 to 3, keeping coins and records, with an empty cabinet on day 1.
 **Reason:** Tests can't import `src/game`, so putting the room's rules in a pure folder lets movement and interaction be tested without a browser, the same way the engine and `meta` are.
+
+## 2026-12-04: Milestone 5.2: the room scene
+
+**Decision:**
+- **The game starts in the bedroom.** `BootScene` opens `RoomScene`; a `?seed=` URL still goes straight to a practice duel. The old menu is now the dev menu, opened with the backtick key, and its Esc returns to the room.
+- **Placeholder art drawn in code** (`src/game/room/roomArt.ts`) in the style guide's room palette, at 16-pixel tiles shown ×4: a plank floor, cream wall with a window and poster, the furniture, and a chibi player (16×32, four facings, a three-frame walk). Real sprites can replace them under the same texture keys.
+- **Movement:** 60 room pixels a second (about 3.7 tiles), four directions, the most recently pressed direction wins; positions are drawn rounded to whole room pixels so the sprite stays on the pixel grid. Furniture and the player sort by where they meet the floor, so whichever stands lower in the room is drawn in front.
+- **Interim jobs until later milestones:** the computer opens the dev menu (5.3 brings the desktop), the desk opens the deckbuilder (5.4 adds opening boosters there), the bookshelf opens the binder, and the cabinet and bed only show a short message (5.5).
+- **Returning:** the player's spot is kept for the session only (the plan: a reload starts next to the bed). The binder, deckbuilder and shop take `fromRoom` and return to the room; a duel still returns to the dev menu until 5.3.
+- **Messages and prompts share one box** at the bottom of the screen, so nothing overlaps the room's frame.
+**Checked in the browser:** the game boots into the room next to the bed; walls and furniture stop the player flush; each usable piece shows its prompt when faced; the desk, bookshelf, computer and backtick open their screens and Esc returns to the same spot; the cabinet and bed messages show in the prompt box.
+**Reason:** Phase 5 plan, milestone 5.2.

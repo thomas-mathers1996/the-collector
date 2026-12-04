@@ -4,6 +4,7 @@ import { CARDS } from '../../content/cards';
 import { RIVALS } from '../../content/rivals';
 import { CARD_HEIGHT, CARD_WIDTH, COLORS, DEFAULT_RIVAL_LOOK, GROUP_COLORS, PORTRAIT_SIZE, RIVAL_LOOKS, type PortraitFeature } from '../layout';
 import { setupFromUrl } from '../battle/matchSetup';
+import { makeRoomTextures } from '../room/roomArt';
 import { PLAYER_PORTRAIT, SCENE_KEYS, TEXTURE_KEYS } from './keys';
 
 export const CARD_ART_WIDTH = 120;
@@ -12,7 +13,7 @@ export const CARD_ART_HEIGHT = 64;
 const GROUPS: readonly CardGroup[] = ['neutral', 'poison', 'fortress', 'spellcasting'];
 
 /**
- * Generates placeholder textures, then opens the deck menu (or, with
+ * Generates placeholder textures, then opens the bedroom (or, with
  * `?seed=` in the URL, goes straight to that match). Real art will later be
  * loaded under the same texture keys.
  */
@@ -31,8 +32,11 @@ export class BootScene extends Phaser.Scene {
       this.makePortrait(rival.id, look.face, look.feature, look.detail);
     }
 
+    makeRoomTextures(this);
+
+    // GDD §3: the game starts in the bedroom.
     const fromUrl = setupFromUrl(window.location.search);
-    if (fromUrl === null) this.scene.start(SCENE_KEYS.menu);
+    if (fromUrl === null) this.scene.start(SCENE_KEYS.room);
     else this.scene.start(SCENE_KEYS.battle, fromUrl);
   }
 

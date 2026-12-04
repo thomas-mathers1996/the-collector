@@ -179,7 +179,7 @@ export class MenuScene extends Phaser.Scene {
     new Button(this, { x: LEFT + 505, y: 612, width: 110, height: 60 }, 'Shop (S)', () => {
       this.openShop();
     }, 18);
-    addText(this, PANEL.x, 606, '1-4: rival   Up/Down: your deck   Left/Right: rival\'s deck\nD: deckbuilder   B: binder   S: shop   ?seed=123 in the URL replays a seed.', {
+    addText(this, PANEL.x, 606, '1-4: rival   Up/Down: your deck   Left/Right: rival\'s deck\nD: deckbuilder   B: binder   S: shop   Esc: back to the room\n?seed=123 in the URL replays a seed.', {
       fontFamily: FONT_FAMILY,
       fontSize: '13px',
       color: COLORS.mutedText,
@@ -243,6 +243,9 @@ export class MenuScene extends Phaser.Scene {
       case 's':
       case 'S':
         this.openShop();
+        return;
+      case 'Escape':
+        this.scene.start(SCENE_KEYS.room);
         return;
       case 'ArrowUp':
         this.playerDeck = cycle(this.playerDecks, this.playerDeck, -1);

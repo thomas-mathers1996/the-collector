@@ -7,6 +7,7 @@ export const SCENE_KEYS = {
   binder: 'binder',
   deckbuilder: 'deckbuilder',
   shop: 'shop',
+  room: 'room',
 } as const;
 
 /**
@@ -18,6 +19,10 @@ export const TEXTURE_KEYS = {
   cardFrame: (group: CardGroup) => `card-frame-${group}`,
   cardArt: (artKey: string) => `card-art-${artKey}`,
   portrait: (who: string) => `portrait-${who}`,
+  roomBase: 'room-base',
+  furniture: (id: string) => `furniture-${id}`,
+  player: (facing: string, frame: number) => `player-${facing}-${String(frame)}`,
+  shadow: 'shadow',
 } as const;
 
 export const PLAYER_PORTRAIT = 'player';

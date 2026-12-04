@@ -14,6 +14,8 @@ import { SCENE_KEYS } from './keys';
 export interface BinderSceneData {
   /** The menu's selections, handed back on Esc so nothing is lost. */
   menu?: MenuSceneData;
+  /** Opened from the bedroom: leaving goes back there instead of to the menu. */
+  fromRoom?: boolean;
 }
 
 type Filter = CardGroup | 'all';
@@ -31,6 +33,7 @@ const INSPECT_SCALE = 2;
  */
 export class BinderScene extends Phaser.Scene {
   private menuData: MenuSceneData = {};
+  private fromRoom = false;
   private filter: Filter = 'all';
   private filterButtons: Button[] = [];
   private views: CardView[] = [];
@@ -42,6 +45,7 @@ export class BinderScene extends Phaser.Scene {
 
   init(data: BinderSceneData): void {
     this.menuData = data.menu ?? {};
+    this.fromRoom = data.fromRoom ?? false;
     this.filter = 'all';
     this.filterButtons = [];
     this.views = [];
@@ -66,7 +70,7 @@ export class BinderScene extends Phaser.Scene {
         }, 15),
       );
     });
-    addText(this, GRID_LEFT + FILTERS.length * 136 + 8, 64, 'Click a card to inspect it.\nEsc: back to the menu.', {
+    addText(this, GRID_LEFT + FILTERS.length * 136 + 8, 64, `Click a card to inspect it.\nEsc: back to the ${this.fromRoom ? 'room' : 'menu'}.`, {
       fontFamily: FONT_FAMILY,
       fontSize: '13px',
       color: COLORS.mutedText,
@@ -184,6 +188,7 @@ export class BinderScene extends Phaser.Scene {
   }
 
   private back(): void {
-    this.scene.start(SCENE_KEYS.menu, this.menuData);
+    if (this.fromRoom) this.scene.start(SCENE_KEYS.room);
+    else this.scene.start(SCENE_KEYS.menu, this.menuData);
   }
 }

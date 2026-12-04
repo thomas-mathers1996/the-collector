@@ -25,6 +25,8 @@ import { SCENE_KEYS } from './keys';
 export interface DeckbuilderSceneData {
   /** The menu's selections, handed back on leaving so nothing is lost. */
   menu?: MenuSceneData;
+  /** Opened from the bedroom: leaving goes back there instead of to the menu. */
+  fromRoom?: boolean;
 }
 
 const COLLECTION = { x: 30, y: 104, width: 400, rowHeight: 22, step: 24 } as const;
@@ -41,6 +43,7 @@ const CURVE = { x: 470, y: 520, width: 360, height: 100 } as const;
  */
 export class DeckbuilderScene extends Phaser.Scene {
   private menuData: MenuSceneData = {};
+  private fromRoom = false;
   private deck: CardId[] = [];
   private saved: readonly CardId[] = [];
   private confirmLeave = false;
@@ -60,6 +63,7 @@ export class DeckbuilderScene extends Phaser.Scene {
 
   init(data: DeckbuilderSceneData): void {
     this.menuData = data.menu ?? {};
+    this.fromRoom = data.fromRoom ?? false;
     this.saved = getProfile().activeDeck;
     this.deck = [...this.saved];
     this.confirmLeave = false;
@@ -161,7 +165,8 @@ export class DeckbuilderScene extends Phaser.Scene {
       this.setStatus('Unsaved changes. Press Esc again to leave without saving, or S to save.', COLORS.warning);
       return;
     }
-    this.scene.start(SCENE_KEYS.menu, this.menuData);
+    if (this.fromRoom) this.scene.start(SCENE_KEYS.room);
+    else this.scene.start(SCENE_KEYS.menu, this.menuData);
   }
 
   private unsaved(): boolean {

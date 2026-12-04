@@ -13,6 +13,8 @@ import { SCENE_KEYS, TEXTURE_KEYS } from './keys';
 export interface ShopSceneData {
   /** The menu's selections, handed back on Esc so nothing is lost. */
   menu?: MenuSceneData;
+  /** Opened from the bedroom: leaving goes back there instead of to the menu. */
+  fromRoom?: boolean;
 }
 
 const LEFT = 60;
@@ -37,6 +39,7 @@ interface Slot {
  */
 export class ShopScene extends Phaser.Scene {
   private menuData: MenuSceneData = {};
+  private fromRoom = false;
   private confirmingBuy = false;
   private slots: Slot[] = [];
   private revealLayer: Phaser.GameObjects.Container | null = null;
@@ -55,6 +58,7 @@ export class ShopScene extends Phaser.Scene {
 
   init(data: ShopSceneData): void {
     this.menuData = data.menu ?? {};
+    this.fromRoom = data.fromRoom ?? false;
     this.confirmingBuy = false;
     this.slots = [];
     this.revealLayer = null;
@@ -311,7 +315,8 @@ export class ShopScene extends Phaser.Scene {
   }
 
   private back(): void {
-    this.scene.start(SCENE_KEYS.menu, this.menuData);
+    if (this.fromRoom) this.scene.start(SCENE_KEYS.room);
+    else this.scene.start(SCENE_KEYS.menu, this.menuData);
   }
 }
 
