@@ -2,17 +2,17 @@ import Phaser from 'phaser';
 import { furniture, type InteractableId, type Point } from '../../world';
 import { TEXTURE_KEYS } from '../scenes/keys';
 import { twinkle } from '../ui/fx';
-import { ARROW_ROWS, ROOM_PALETTE, ROOM_WINDOW } from './roomArt';
+import { ARROW_ROWS, COMPUTER_CURSOR, ROOM_PALETTE, ROOM_WINDOW, TABLE_BOOSTERS } from './roomArt';
 
 /** Arrow bob and cursor blink, in milliseconds per step. */
 const ARROW_BOB_MS = 320;
 const CURSOR_BLINK_MS = 530;
 /** Dust in the window light: how many specks, how often they drift a pixel, how long each lives (in drifts). */
 const MOTES = { count: 4, stepMs: 380, life: 14 } as const;
-/** Room pixels: the window on the back wall, the computer's text cursor, and the boosters on the desk. */
+/** Room pixels: the window on the back wall, the computer's text cursor, and the boosters on the card table. */
 const WINDOW = ROOM_WINDOW;
-const CURSOR = { x: 10, y: 8, width: 2, height: 2 } as const;
-const BOOSTERS = { x: 24, y: 0, width: 16, height: 10 } as const;
+const CURSOR = COMPUTER_CURSOR;
+const BOOSTERS = TABLE_BOOSTERS;
 const ARROW_WIDTH = ARROW_ROWS[0].length;
 
 interface Mote {
@@ -84,7 +84,7 @@ export class RoomTouches {
   /** Two puffs of dust at the feet when a foot comes down. */
   footstep(feet: Point): void {
     for (const side of [-1, 1]) {
-      const puff = this.pixelRect(Math.round(feet.x) + side * 6, Math.round(feet.y) - 1, 1, 1, ROOM_PALETTE.highlight).setAlpha(0.8).setDepth(feet.y - 0.2);
+      const puff = this.pixelRect(Math.round(feet.x) + side * 8, Math.round(feet.y) - 1, 1, 1, ROOM_PALETTE.highlight).setAlpha(0.8).setDepth(feet.y - 0.2);
       this.scene.tweens.add({
         targets: puff,
         x: puff.x + side * this.scale,

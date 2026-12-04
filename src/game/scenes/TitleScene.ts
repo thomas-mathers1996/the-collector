@@ -15,9 +15,9 @@ import { playSfx } from '../audio/sound';
 const FADE_MS = 200;
 const LEFT = 96;
 const BUTTON = { width: 380, height: 58, gap: 16, top: 300 } as const;
-/** The bedroom shown beside the menu, at half the room's in-game scale. */
+/** The bedroom shown beside the menu, at ×2 (the room itself is ×3). */
 const PREVIEW_SCALE = 2;
-const PREVIEW = { x: 720, y: 180 } as const;
+const PREVIEW = { x: 688, y: 176 } as const;
 
 type Choice = 'continue' | 'new_game' | 'controls';
 /** Starting over needs two confirmations, like the Settings app (GDD §8). */
@@ -209,7 +209,7 @@ export class TitleScene extends Phaser.Scene {
   private drawRoomPreview(): void {
     const { x, y } = PREVIEW;
     drawRoomFrame(this, { x, y }, PREVIEW_SCALE, -3);
-    this.add.image(x, y, TEXTURE_KEYS.roomBase).setOrigin(0, 0).setScale(PREVIEW_SCALE);
+    this.add.image(x, y, TEXTURE_KEYS.roomBase).setOrigin(0, 0).setScale(PREVIEW_SCALE).setDepth(-2);
     // Sorted like the room: flat things under everything, the rest (and the player) by where they meet the floor.
     for (const piece of FURNITURE) {
       this.add

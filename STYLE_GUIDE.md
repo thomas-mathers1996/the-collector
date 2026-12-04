@@ -1,6 +1,6 @@
 # The Collector: Style Guide
 
-Status: **draft v0.1 (2026-12-03)**, written from an analysis of the 14 images in `references/`. It applies to all art and UI work. Treat every value here as a starting proposal and tune it once real art exists (GDD Phases 5–6).
+Status: **draft v0.2 (2026-12-05)**, main room references added in §2. First written from an analysis of the 14 images in `references/`. It applies to all art and UI work. Treat every value here as a starting proposal and tune it once real art exists (GDD Phases 5–6).
 
 ## Ground rules
 
@@ -33,6 +33,13 @@ Naming scheme: `references/<category>/<category>_<subject>[_<source>].jpeg`. The
 | `battle_card-board-with-portraits_shovel-knight-joustus.jpeg` | Shovel Knight: King of Cards, Joustus minigame: a board with player and opponent portraits in the top corners, colour-coded card backs (blue = player, red = opponent), deck counts (11/16), and a "PLACE CARD" prompt bar. | Opponent and player **portrait frames in the corners**. A **team colour per side**. Deck counts shown as numbers. A one-line prompt bar ("YOUR TURN", "MAX IS THINKING…"). Strong NES-style pixel readability with dark outlines. | Grid, board or lane gameplay (out of scope, GDD §4 and §10). Its characters and gems. |
 
 ### Bedroom hub (`references/bedroom-hub/`)
+
+**Main room references (chosen 2026-12-05):** `room_collector-bedroom-plank-floor-rugs_ai-concept.png` (first choice) and `room_collector-bedroom-brick-floor_ai-concept.png`. They set what the room contains, how it is laid out and how it feels. They are AI-generated, so their pixels are mixed sizes and their edges soft: use them for layout, props and mood only, never to trace or measure. For pixel size and drawing technique, use the hand-drawn references below.
+
+| File | What it shows | Take from it | Avoid |
+| --- | --- | --- | --- |
+| `room_collector-bedroom-plank-floor-rugs_ai-concept.png` | A wide collector's bedroom: bed with a dog plush and bedside lamp, centred window with curtains, computer desk with headphones, a tall shelf of binders, card boxes and packs topped with figurines, a card table with a play mat on a rug, a bean bag on a round rug, a sleeping cat, posters, string lights. | **The room's story:** every corner says "card collector". **Zones with a job:** bed corner, computer desk (Rivals and Shop), collection shelf (Binder and Display cabinet), card table (a natural spot for the deckbuilder). Wooden plank floor. **Rugs that group furniture** and fill the open middle. Warm glows: lamps, string lights, a soft violet strip under the back wall. | Its mixed pixel sizes and soft edges. Leaning on purple and green everywhere: violet belongs to Spellcasting and Luna, so keep the room's accents warmer and more neutral. |
+| `room_collector-bedroom-brick-floor_ai-concept.png` | The same idea with a honey brick floor: a desk with computer, a binder shelf and a card-box cabinet with purple underglow and figurines on top, a card table with a play mat, two large posters, a bean bag. | The **figurines on top of the cabinet** and the **glow under the shelves** (Display cabinet). Card boxes and packs as clutter. Framed small prints in rows. | The large empty floor in the middle. Its mixed pixel sizes. |
 
 | File | What it shows | Take from it | Avoid |
 | --- | --- | --- | --- |
@@ -116,8 +123,8 @@ The swatch sheet is in `STYLE_GUIDE_palette.png`.
 
 - **World view: top-down three-quarter.** As in the Stardew, cosy-bedroom and Pokémon RSE references, the camera looks down at an angle. You see the floor from above and the **front faces** of furniture and the back wall. Side walls are thin strips. The room is drawn as a **cutaway with a thick decorative frame** around it.
 - **Grid:** 16×16 px tiles. Furniture snaps to the tile grid. Small props may sit off-grid.
-- **Characters:** about 16×32 px (two tiles tall), with the head about 40–50% of the height, as in the handheld references. Four facing directions (left can mirror right) and a 3–4 frame walk cycle.
-- **Scale:** the logical screen is 1280×720 (see CLAUDE.md). Proposal: world art at **×4** (a 320×180 base, so 20×11 tiles are visible; the bedroom fits in about 14×9 tiles) and UI art at **×2** (640×360 base). Each layer uses one scale only. Never rotate or freely scale pixel art, and round sprite positions to whole pixels.
+- **Characters:** the player is 24×40 px in the room (2.5 tiles tall; 16×32 before the ×3 switch on 2026-12-05), with the head about 40–50% of the height, as in the handheld references. Four facing directions (left can mirror right) and a 3–4 frame walk cycle.
+- **Scale:** the logical screen is 1280×720 (see CLAUDE.md). World art is drawn at **×3** (since 2026-12-05; it was ×4): the bedroom is 18×12 tiles (288×192 px, 864×576 on screen), which gives the detail level of the main room references. UI art, portraits and card art stay at **×2** (640×360 base). Each layer uses one scale only. Never rotate or freely scale pixel art, and round sprite positions to whole pixels.
 - **Light:** comes from the top left. Use soft, low-contrast drop shadows under furniture and characters.
 - **Outlines:** dark warm outlines on objects and characters. Lighter inner lines are allowed for detail.
 - **Dithering:** use it sparingly, for textures and gradients on card art. The Game Boy-style heavy dithering is not our look.

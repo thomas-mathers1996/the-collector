@@ -7,10 +7,10 @@ import { FURNITURE, isInteractable, ROOM, type Facing, type InteractableId } fro
  * hitbox is a small box at the feet, so the head can overlap furniture drawn
  * against the wall, as in top-down handheld games.
  */
-export const HITBOX = { width: 10, height: 6 } as const;
+export const HITBOX = { width: 14, height: 8 } as const;
 
 /** How far in front of the feet the player can reach to use something. */
-export const REACH = 6;
+export const REACH = 8;
 
 /** Extra margin around furniture for using it, so the player need not touch it exactly. */
 const USE_MARGIN = 2;

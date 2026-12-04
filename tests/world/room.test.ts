@@ -22,8 +22,8 @@ const FACINGS: readonly Facing[] = ['up', 'down', 'left', 'right'];
 const INTERACTABLES: readonly InteractableId[] = ['computer', 'desk', 'bookshelf', 'cabinet', 'bed'];
 
 describe('room layout (GDD §3)', () => {
-  it('is 14 by 9 tiles of 16 pixels, with every object of GDD §3 usable', () => {
-    expect([ROOM.width, ROOM.height]).toEqual([14 * TILE, 9 * TILE]);
+  it('is 18 by 12 tiles of 16 pixels, with every object of GDD §3 usable', () => {
+    expect([ROOM.width, ROOM.height]).toEqual([18 * TILE, 12 * TILE]);
     expect(FURNITURE.filter((f) => isInteractable(f.id)).map((f) => f.id).sort()).toEqual([...INTERACTABLES].sort());
   });
 
@@ -68,13 +68,13 @@ describe('movement', () => {
   });
 
   it('stops flush against furniture and walls', () => {
-    const desk = spotFor('desk');
-    const atDesk = move(desk, 'up', 100);
-    expect(hitbox(atDesk).y).toBe(48);
-    expect(move({ x: 100, y: 100 }, 'left', 500).x - 5).toBe(ROOM.floor.x);
+    const computer = spotFor('computer');
+    const atComputer = move(computer, 'up', 100);
+    expect(hitbox(atComputer).y).toBe(70);
+    expect(move({ x: 100, y: 104 }, 'left', 500).x - 7).toBe(ROOM.floor.x);
     expect(move({ x: 100, y: 100 }, 'down', 500).y).toBe(ROOM.floor.y + ROOM.floor.height);
     // Pushing into something already touched goes nowhere.
-    expect(move(atDesk, 'up', 10)).toEqual(atDesk);
+    expect(move(atComputer, 'up', 10)).toEqual(atComputer);
   });
 
   it('never ends inside a wall or furniture (random walks, 40 seeds)', () => {

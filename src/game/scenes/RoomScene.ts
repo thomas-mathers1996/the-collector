@@ -4,7 +4,7 @@ import { DISPLAY_SLOTS, profileStats, sleep } from '../../meta';
 import { facingTarget, furniture, FURNITURE, move, ROOM, spotFor, type Facing, type InteractableId, type Point } from '../../world';
 import { COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH, GROUP_COLORS } from '../layout';
 import { getProfile, lastLoad, saveBlocked, setProfile } from '../profileStore';
-import { drawRoomFrame, ROOM_PALETTE } from '../room/roomArt';
+import { CABINET_CARDS, drawRoomFrame, ROOM_PALETTE } from '../room/roomArt';
 import { firstVisit, rememberSpot, savedSpot } from '../room/roomState';
 import { RoomTouches } from '../room/roomTouches';
 import { addText, setTextSize } from '../ui/text';
@@ -19,11 +19,11 @@ export interface RoomSceneData {
   spot?: InteractableId;
 }
 
-/** Room pixels are drawn at ×4 (STYLE_GUIDE.md §4), centred between the status line and the prompt. */
-export const ROOM_SCALE = 4;
+/** Room pixels are drawn at ×3 (STYLE_GUIDE.md §4), centred between the status line and the prompt. */
+export const ROOM_SCALE = 3;
 export const ROOM_ORIGIN = { x: (GAME_WIDTH - ROOM.width * ROOM_SCALE) / 2, y: 72 } as const;
-/** Walking speed in room pixels per second (about 3.7 tiles a second). */
-const WALK_SPEED = 60;
+/** Walking speed in room pixels per second (5 tiles a second: the same speed on screen as 60 at ×4). */
+const WALK_SPEED = 80;
 /** How long each walk frame shows. */
 const STEP_MS = 140;
 const WALK_CYCLE = [1, 0, 2, 0] as const;
@@ -31,7 +31,7 @@ const FADE_MS = 160;
 /** Sleeping: fade to dark, show the new day, fade back (GDD §3 "Bed"). */
 const SLEEP = { fadeMs: 700, holdMs: 1100 } as const;
 /** Favourite cards on the room cabinet's shelves: two per shelf, as tiny cards (room pixels). */
-const MINI_CARD = { width: 5, height: 7, left: 3, step: 7, top: 6, shelfStep: 12, perShelf: 2 } as const;
+const MINI_CARD = CABINET_CARDS;
 
 const DIRECTION_KEYS: Readonly<Record<string, Facing>> = {
   ArrowUp: 'up',
