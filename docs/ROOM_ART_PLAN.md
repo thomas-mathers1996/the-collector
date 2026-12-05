@@ -90,8 +90,8 @@ Start every prompt with one of these style lines:
 
 | File | Piece | Placement | Sprite (w×h) | Footprint (cells) at | Prompt (after the style line) |
 | --- | --- | --- | --- | --- | --- |
-| `bed.png` | Bed (Sleep) | floor | 40×88 | 5×10 at (8, 40) | single wooden bed seen from above, round posts at the four corners, white pillow at the top, cream sheet, olive green quilt with a gold diamond pattern over the lower two thirds |
-| `nightstand.png` | Nightstand | floor, back wall | 16×36 | 2×3 at (48, 40) | small wooden bedside table against the wall, one drawer with a brass knob on its front, a glowing paper lantern on top |
+| `bed.png` | Bed (Sleep) | floor | 40×88 | 5×10 at (0, 40) | single wooden bed seen from above, round posts at the four corners, white pillow at the top, cream sheet, olive green quilt with a gold diamond pattern over the lower two thirds |
+| `nightstand.png` | Nightstand | floor, back wall | 16×36 | 2×3 at (40, 40) | small wooden bedside table against the wall, one drawer with a brass knob on its front, a glowing paper lantern on top |
 | `computer.png` | Computer desk (computer) | floor, back wall | 64×54 | 8×5 at (72, 32) | wooden desk against the wall, drawers at both ends of its front, a small laptop with a glowing teal screen in the middle, headphones on a stand at the left, a glowing lantern at the right, a round olive green stool on a wheeled base in front |
 | `bookshelf.png` | Binder shelf (binder) | floor, back wall | 40×44 | 5×3 at (144, 32) | low wooden shelf against the wall, front view of two rows of card binders with small gold symbols in olive, blue, red and gold, a leafy plant on top, a warm glow strip under the bottom shelf |
 | `cabinet.png` | Box shelf (display cabinet, favourites) | floor, back wall | 40×44 | 5×3 at (184, 32) | low wooden shelf against the wall, front view of two rows of three card boxes in olive, blue and gold, three tiny figurines on top (a red dragon, a blue critter, a stone golem), a warm glow strip under the bottom shelf. Keep the six box fronts plain: the game draws the favourite cards there (`CABINET_CARDS`: 6×8 cards at x 6, 16, 26 and y 18, 29) |
@@ -116,6 +116,7 @@ Start every prompt with one of these style lines:
 
 Notes:
 
+- **Placement (Tom, 2026-12-06):** design every piece to be placed and moved. Pieces that belong against a wall (bed, nightstand, desks, shelves) have a straight, finished back edge (and side edge for corner pieces) that sits flush on the wall line with no gap; their footprint starts on the wall row or column. Free-standing pieces are finished on every side. Nothing is drawn outside the sprite rectangle, so a piece looks right wherever it is put.
 - **Computer:** the cursor blinks at x 33, y 10 of the sprite (`COMPUTER_CURSOR`). If the screen ends up elsewhere, Claude moves it.
 - **Card table:** gold twinkles appear over x 34–50, y 6–18 while boosters wait (`TABLE_BOOSTERS`).
 - **Lanterns:** once glows move with the pieces (step 6), Claude records where each lantern sits on its sprite.

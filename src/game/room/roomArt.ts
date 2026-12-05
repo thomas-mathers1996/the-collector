@@ -386,7 +386,7 @@ function paintStringLights(g: Graphics): void {
 
 /** Light sources in room pixels: lanterns on the nightstand, the desk and the low shelf. */
 const LANTERNS: readonly (readonly [number, number])[] = [
-  [56, 34],
+  [48, 34],
   [130, 30],
   [30, 152],
 ];

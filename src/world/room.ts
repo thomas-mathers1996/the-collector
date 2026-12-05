@@ -78,8 +78,8 @@ const r = (x: number, y: number, width: number, height: number): Rect => ({ x, y
 
 export const FURNITURE: readonly Furniture[] = [
   // Bed corner.
-  standing('bed', r(8, 32, 40, 88), r(8, 40, 40, 80), { prompt: 'Sleep', spot: { x: 28, y: 132, facing: 'up' } }),
-  standing('nightstand', r(48, 28, 16, 36), r(48, 40, 16, 24)),
+  standing('bed', r(0, 32, 40, 88), r(0, 40, 40, 80), { prompt: 'Sleep', spot: { x: 20, y: 132, facing: 'up' } }),
+  standing('nightstand', r(40, 28, 16, 36), r(40, 40, 16, 24)),
   // Computer desk with its chair.
   standing('computer', r(72, 20, 64, 54), r(72, 32, 64, 40), { prompt: 'Use the computer', spot: { x: 104, y: 84, facing: 'up' } }),
   // The collection: binders on the left, card boxes and figurines on the right.
@@ -108,7 +108,7 @@ export const FURNITURE: readonly Furniture[] = [
 ];
 
 /** Where a new session starts: up and out of bed, at its foot (GDD §3). */
-export const START_SPOT: Spot = { x: 28, y: 132, facing: 'down' };
+export const START_SPOT: Spot = { x: 20, y: 132, facing: 'down' };
 
 export function furniture(id: FurnitureId): Furniture {
   const found = FURNITURE.find((f) => f.id === id);
