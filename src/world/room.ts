@@ -1,8 +1,8 @@
 import type { Rect } from './geometry';
 
 /**
- * The bedroom's layout (GDD §3, STYLE_GUIDE.md §4, docs/ROOM_ART_PLAN.md): a
- * top-down, three-quarter view, 16×12 tiles of 16 pixels, laid out like the
+ * The bedroom's layout (GDD §3, STYLE_GUIDE.md §4, docs/ROOM_ART_PLAN.md): an
+ * elevated top-down view (camera almost straight down), 16×12 tiles of 16 pixels, laid out like the
  * dark-plank target image chosen on 2026-12-05. The room is an empty shell
  * (floor, back wall, window, frame and door) with every piece of furniture
  * and decor as its own sprite, so the player can decorate it later: each

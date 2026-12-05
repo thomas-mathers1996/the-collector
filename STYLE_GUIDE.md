@@ -121,11 +121,11 @@ The swatch sheet is in `STYLE_GUIDE_palette.png`.
 
 ## 4. Pixel art and perspective
 
-- **World view: top-down three-quarter.** As in the Stardew, cosy-bedroom and Pokémon RSE references, the camera looks down at an angle. You see the floor from above and the **front faces** of furniture and the back wall. Side walls are thin strips. The room is drawn as a **cutaway with a thick decorative frame** around it.
-- **Grid:** 16×16 px tiles. Furniture snaps to the tile grid. Small props may sit off-grid.
-- **Characters:** the player is 24×40 px in the room (2.5 tiles tall; 16×32 before the ×3 switch on 2026-12-05), with the head about 40–50% of the height, as in the handheld references. Four facing directions (left can mirror right) and a 3–4 frame walk cycle.
+- **World view: elevated top-down** (since 2026-12-05, after Tom's dark-plank room image, `art/room/target-dark-plank.png`; it was top-down three-quarter). The camera looks almost straight down: the floor is seen from above, only a 32-pixel strip of the back wall shows, and there are no side or front walls, only a thick wooden frame with a doorway. Free-standing furniture shows mostly its top with a thin front edge (about 1/6 of its depth); furniture against the back wall shows its full front face; things on top of furniture and on the wall are drawn upright in front view. Details in `docs/ROOM_ART_PLAN.md` §1.
+- **Grid:** 16×16 px tiles, with an 8-pixel placement grid for furniture footprints (for decorating later). Small props may sit off-grid.
+- **Characters:** the player will be about 16×24 px in the room, seen from high above (the top of the head and hair most visible, a small face, a short body), replacing the 24×40 placeholder made for the old three-quarter view (`docs/ROOM_ART_PLAN.md` §3). Four facing directions (left can mirror right) and a 3-frame walk cycle.
 - **Scale:** the logical screen is 1280×720 (see CLAUDE.md). World art is drawn at **×3** (since 2026-12-05; it was ×4): the bedroom is 16×12 tiles (256×192 px, 768×576 on screen; 18×12 before plan v3), which gives the detail level of the main room references. UI art, portraits and card art stay at **×2** (640×360 base). Each layer uses one scale only. Never rotate or freely scale pixel art, and round sprite positions to whole pixels.
-- **Light:** comes from the top left. Use soft, low-contrast drop shadows under furniture and characters.
+- **Light:** comes from the top left. Use short, soft, low-contrast drop shadows under furniture and characters (the camera is nearly overhead).
 - **Outlines:** dark warm outlines on objects and characters. Lighter inner lines are allowed for detail.
 - **Dithering:** use it sparingly, for textures and gradients on card art. The Game Boy-style heavy dithering is not our look.
 - **Card art:** redraw the mood of the vector card-art references as pixel illustrations at a fixed art-window size. Proposal: 56×40 px at ×2 for cards in hand, with the same art used in the enlarged inspect view.
