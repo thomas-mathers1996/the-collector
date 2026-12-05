@@ -35,7 +35,9 @@ The current player (24×40, with a tall body seen side-on) was made for the old 
 
 ## 4. Who builds what
 
-- **Claude, in code:** the shell (floor, wall strip, window, string lights, frame and doorway), the light and shade, the rug and doormat, the placement grid, the shadow and glow system for decorating, and fitting every sprite in.
+- **The shell is Tom's empty-room image** (2026-12-06, `art/room/shell/source-plain.png`), turned into clean pixel art by `npm run art:shell -- <plain.png> <window.png>` (`scripts/art/shell.ts`) and saved as `src/game/room/shell/room-shell.png` (268×211: the 256×192 room plus the frame, 6 pixels at the sides, 8 at the top and 11 at the bottom for the doorway). Snapping alone broke the thin plank seams, so the script rebuilds the planks row by row from the image's own joints and board tones, the frame and wall from their colour profiles, and copies only the doorway. To change the shell, give Tom's new image to the script.
+- **The window is a wall piece** (`window`, 40×24 at (29, 4)), so it can be moved when decorating. It was too small to snap cleanly, so Claude draws it in code after Tom's window image (`paintWindow`); a PixelLab `window.png` can replace it.
+- **Claude, in code:** the string lights, the rug and doormat, the placement grid, the shadow and glow system for decorating, and fitting every sprite in.
 - **Tom, in PixelLab:** the props and the player, from the prompts below. Claude then snaps each image to the palette and outline (`npm run art:snap`), crops it to its size and drops it in.
 
 ## 5. Decorating: shadows and glows that move with the pieces
@@ -50,7 +52,7 @@ Today the shadows and lantern glows are painted into the shell where the furnitu
 
 ## 6. Steps
 
-1. ✓ The empty shell in code, with the floor complete under the furniture (commit 21cc074).
+1. ✓ The empty shell, with the floor complete under the furniture: first in code (commit 21cc074), since 2026-12-06 from Tom's empty-room image.
 2. ✓ The 16×12 layout like the target image, every piece a sprite on the 8-pixel grid.
 3. **Tom:** the props in PixelLab (table below), one or two first to check the style, then the rest.
 4. **Claude:** snap, crop and drop in each prop; move the computer's cursor, the booster twinkles and the favourites to match each sprite.
@@ -107,6 +109,7 @@ Start every prompt with one of these style lines:
 | `poster.png` | Poster | wall | 16×20 | none | small framed picture of a dragon in front of a castle at sunset |
 | `corkBoard.png` | Cork board | wall | 36×16 | none | wide cork board with pinned cream notes and trading card sketches |
 | `smallPoster.png` | Small picture | wall | 12×14 | none | tiny framed picture of a green tree |
+| `window.png` | Window (optional, done in code) | wall | 40×24 | none | wooden window with a deep top rail and sill, two panes showing a purple dusk sky with an orange glow over purple mountains, straight front view |
 | `picture.png` | Picture | wall | 14×14 | none | tiny framed landscape with a blue sky and a small castle |
 | `cat.png` | Cat (later, its own piece) | floor | about 16×12 | 2×1, anywhere | orange and white cat curled up asleep, seen from above |
 | `player.png` | Player (step 5) | moves | 16×24 per frame | 12×6 hitbox | see the player style line; a sheet of 4 facings × 3 walk frames |
@@ -119,7 +122,7 @@ Notes:
 
 ## 10. Done so far (verified 2026-12-05)
 
-- The shell in code: dark planks over the whole floor, the 32-pixel wall strip with the wainscot, the window, the string lights, light and shade, the frame with the doorway. Screenshots: `art/room/shell-empty.png` and `art/room/shell-with-blockouts.png`.
+- The shell from Tom's empty-room image (planks over the whole floor, the 32-pixel wall strip with the wainscot, the frame with the doorway), the window as a wall piece, the string lights and the lantern and shelf glows on top. Screenshots: `art/room/shell-empty.png` and `art/room/shell-with-blockouts.png`.
 - The 16×12 layout with every piece on the grid; the room tests pass (every use spot free and facing its piece, random walks never end inside anything, every spot reachable, footprints on the grid, wall pieces in the wall strip).
 - Sprite drop-in works: a PNG named after a piece replaces its blockout.
 - `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` pass.

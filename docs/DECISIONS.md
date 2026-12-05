@@ -1018,3 +1018,9 @@ The font itself stays Pixel Operator (the user's choice in 6.3); only its colour
 **Decision:** The room's art follows the elevated top view of the dark-plank image (Tom: "lets pivot towards that"). The camera looks almost straight down: the floor from above, a 32-pixel back-wall strip, no side or front walls (the frame stands in for them), free-standing props showing mostly their tops with a front edge about 1/6 of their depth, and back-wall furniture showing its full front face. The PixelLab prompts say "elevated top-down" instead of "three-quarter". The player will be redrawn at about 16×24 for this view (the 24×40 placeholder was made for the three-quarter view). For decorating, drop shadows will be made from each piece's footprint and lantern glows stored as light data on the piece, so both move with it; the shell keeps only what never moves.
 
 **Reason:** It is the look of the target image Tom chose, it reads more cleanly at ×3, and nearly overhead props are easier to move around a grid. `docs/ROOM_ART_PLAN.md` was rewritten for this view, with the earlier plans listed as superseded.
+
+## 2026-12-06: The room's shell comes from Tom's empty-room image
+
+**Decision:** Tom made two empty-room images (one plain, one with a dusk window). The plain one is the room's shell: `npm run art:shell` (`scripts/art/shell.ts`) maps the room's inside to exactly 256×192 pixels (cells 5.41×5.15 image pixels, a 5% stretch nobody sees), keeps the frame around it, and rebuilds the planks row by row from the image's own seams, joints and board tones, because snapping alone lost seams. The window is not baked in: it is a wall piece (`window`) drawn in code after the window image, so decorating can move it. The code-drawn floor, wall, frame and their ambient shading are gone; the image has its own shading.
+
+**Reason:** It is Tom's art and matches the target better than code; keeping the window separate fits the decorating plan.

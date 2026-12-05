@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
 import { FURNITURE, type Furniture } from '../../world';
 import { TEXTURE_KEYS } from '../scenes/keys';
+/** The room's shell: Tom's empty room as pixel art, with its frame (npm run art:shell). */
+import SHELL_URL from './shell/room-shell.png';
 
 /**
  * Drop-in sprites for the room (docs/ROOM_ART_PLAN.md): a PNG in
@@ -16,8 +18,9 @@ function idFromPath(path: string): string {
   return path.replace(/^.*\//, '').replace(/\.png$/, '');
 }
 
-/** Queues every sprite file that matches a piece of furniture. Call from a scene's `preload`. */
+/** Queues the shell and every sprite file that matches a piece of furniture. Call from a scene's `preload`. */
 export function loadRoomSprites(scene: Phaser.Scene): void {
+  scene.load.image(TEXTURE_KEYS.roomShell, SHELL_URL);
   for (const [path, url] of Object.entries(SPRITE_URLS)) {
     const id = idFromPath(path);
     const piece = FURNITURE.find((f) => f.id === id);

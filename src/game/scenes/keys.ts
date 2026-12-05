@@ -29,6 +29,7 @@ export const TEXTURE_KEYS = {
   sparkle: 'fx-sparkle',
   roomArrow: 'room-arrow',
   roomBase: 'room-base',
+  roomShell: 'room-shell',
   furniture: (id: string) => `furniture-${id}`,
   player: (facing: string, frame: number) => `player-${facing}-${String(frame)}`,
   shadow: 'shadow',

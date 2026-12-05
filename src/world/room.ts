@@ -45,7 +45,8 @@ export type DecorId =
   | 'poster'
   | 'corkBoard'
   | 'smallPoster'
-  | 'picture';
+  | 'picture'
+  | 'window';
 
 export type FurnitureId = InteractableId | DecorId;
 
@@ -99,6 +100,7 @@ export const FURNITURE: readonly Furniture[] = [
   flat('doormat', r(112, 180, 32, 12)),
   // On the back wall.
   onWall('hangingPlant', r(6, 2, 18, 30)),
+  onWall('window', r(29, 4, 40, 24)),
   onWall('poster', r(74, 4, 16, 20)),
   onWall('corkBoard', r(94, 6, 36, 16)),
   onWall('smallPoster', r(132, 6, 12, 14)),
