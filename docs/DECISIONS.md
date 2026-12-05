@@ -1006,3 +1006,9 @@ The font itself stays Pixel Operator (the user's choice in 6.3); only its colour
 
 **Decision:** After the first ×3 pass (Tom: the room still looked too blocky), the floor uses narrow 5-pixel planks with lit and shaded edges, grain and knots in close tones; light and shade are worked out per pixel and drawn with ordered dithering, so glows, the window light and the drop shadows fade smoothly; and the room frame is dark wood like the main reference instead of the Stardew-style orange.
 **Reason:** The reference has thin boards and soft gradients; the first pass had tall boards in patchwork tones and hard-edged stacked ellipses for light.
+
+## 2026-12-05: The room as an empty shell with props on a placement grid (room art plan v3)
+
+**Decision:** The target is Tom's dark-plank room image (`art/room/target-dark-plank.png`). Claude draws it in code as an empty shell: dark reddish planks over the whole floor (nothing missing under furniture), a plaster wall strip with a dark wainscot, the window, string lights, light and shade, and an orange wood frame with a doorway. The room shrinks to 16×12 tiles (256×192) with a two-row back wall. Every prop is its own sprite with a `placement` (floor, flat or wall), and every floor footprint sits on an 8-pixel `GRID`. Colours were sampled from the image.
+
+**Reason:** Tom wants to decorate the room later and to add the cat as its own piece, so nothing may be painted into the floor, and pieces need footprints a decorating mode can move along a grid. Drop shadows and lantern glows are still baked into the shell at today's positions; they move to the pieces when decorating is built. The prop list with sizes, footprints and PixelLab prompts is in `docs/ROOM_ART_PLAN.md` (plan v3).

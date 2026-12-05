@@ -4,6 +4,7 @@ import {
   blockers,
   facingTarget,
   FURNITURE,
+  GRID,
   hitbox,
   isFree,
   isInteractable,
@@ -22,8 +23,8 @@ const FACINGS: readonly Facing[] = ['up', 'down', 'left', 'right'];
 const INTERACTABLES: readonly InteractableId[] = ['computer', 'desk', 'bookshelf', 'cabinet', 'bed'];
 
 describe('room layout (GDD §3)', () => {
-  it('is 18 by 12 tiles of 16 pixels, with every object of GDD §3 usable', () => {
-    expect([ROOM.width, ROOM.height]).toEqual([18 * TILE, 12 * TILE]);
+  it('is 16 by 12 tiles of 16 pixels, with every object of GDD §3 usable', () => {
+    expect([ROOM.width, ROOM.height]).toEqual([16 * TILE, 12 * TILE]);
     expect(FURNITURE.filter((f) => isInteractable(f.id)).map((f) => f.id).sort()).toEqual([...INTERACTABLES].sort());
   });
 
@@ -37,6 +38,16 @@ describe('room layout (GDD §3)', () => {
     for (const { id, rect } of footprints) {
       expect(rect.x >= floor.x && rect.y >= floor.y && rect.x + rect.width <= floor.x + floor.width && rect.y + rect.height <= floor.y + floor.height, id).toBe(true);
       for (const other of footprints) if (other.id !== id) expect(overlaps(rect, other.rect), `${id} and ${other.id}`).toBe(false);
+    }
+  });
+
+  it('puts every footprint on the placement grid, and only standing pieces block the way (decorating later)', () => {
+    const onGrid = (v: number): boolean => v % GRID === 0;
+    for (const piece of FURNITURE) {
+      const c = piece.collision;
+      expect(c === null, piece.id).toBe(piece.placement !== 'floor');
+      if (c !== null) expect([c.x, c.y, c.width, c.height].every(onGrid), piece.id).toBe(true);
+      if (piece.placement === 'wall') expect(piece.sprite.y + piece.sprite.height <= ROOM.floor.y, piece.id).toBe(true);
     }
   });
 
@@ -70,8 +81,8 @@ describe('movement', () => {
   it('stops flush against furniture and walls', () => {
     const computer = spotFor('computer');
     const atComputer = move(computer, 'up', 100);
-    expect(hitbox(atComputer).y).toBe(70);
-    expect(move({ x: 100, y: 104 }, 'left', 500).x - 7).toBe(ROOM.floor.x);
+    expect(hitbox(atComputer).y).toBe(72);
+    expect(move({ x: 100, y: 150 }, 'left', 500).x - 7).toBe(ROOM.floor.x);
     expect(move({ x: 100, y: 100 }, 'down', 500).y).toBe(ROOM.floor.y + ROOM.floor.height);
     // Pushing into something already touched goes nowhere.
     expect(move(atComputer, 'up', 10)).toEqual(atComputer);

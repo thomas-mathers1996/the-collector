@@ -6,80 +6,84 @@ import { TEXTURE_KEYS } from '../scenes/keys';
  * The bedroom's art, drawn in code at room-pixel size and shown at ×3 with
  * nearest-neighbour scaling (STYLE_GUIDE.md §4, docs/ROOM_ART_PLAN.md).
  *
- * Two kinds of art live here:
- * - **The room itself**, drawn properly: plank floor, cream back wall with a
- *   skirting board, the curtained window, wall decor, rugs, drop shadows and
- *   light glows. These are rule-based pieces, painted after the main room
- *   reference (cosy hi-bit, warm brown outlines, light from the top left).
- * - **Blockouts** for the furniture and props: plain shapes at their final
- *   size (a flat top, a darker front face and an ink outline). Real sprites
- *   replace them one by one: a PNG in `src/game/room/sprites/` named after
- *   the furniture id is loaded under the same texture key (`roomSprites.ts`).
- *
- * Every colour comes from `ROOM_PALETTE`, the room's palette, which PixelLab
- * sprites are snapped to as well.
+ * The target is the dark-plank room image chosen on 2026-12-05
+ * (`art/room/target-dark-plank.png`); the colours below were sampled from it.
+ * The room is an **empty shell**, drawn properly here: dark wood planks
+ * covering the whole floor (nothing missing under the furniture), the warm
+ * plaster wall strip with a dark wainscot, the curtained window at dusk, the
+ * string lights, light and shade, and the orange wood frame with the door.
+ * Every piece of furniture and decor is its own sprite so the room can be
+ * decorated later. Until the real sprites arrive, they are **blockouts**
+ * (plain shapes at their final size); a PNG in `src/game/room/sprites/` named
+ * after a furniture id replaces one (`roomSprites.ts`).
  */
 export const ROOM_PALETTE = {
-  // Walls: warm cream plaster with a wooden skirting board.
-  wallCream: 0xf6e7c8,
-  wallLight: 0xfdf3dc,
-  wallShade: 0xe3cfa8,
-  wallDeep: 0xc9ae84,
-  // Floor: honey-orange planks, lit from the top left.
-  floor: 0xde9752,
-  floorLight: 0xf0b56f,
-  floorMid: 0xd48b4a,
-  floorWarm: 0xe59e58,
-  floorShade: 0xb06a35,
-  floorSeam: 0x95522b,
+  // Back wall: warm plaster, shaded towards the ceiling, over a dark wainscot.
+  wallCream: 0xd48b51,
+  wallLight: 0xdb9659,
+  wallShade: 0xc87c4b,
+  wallDeep: 0xa76642,
+  wallTop: 0x8f5537,
+  wainscot: 0x6b2e18,
+  wainscotLight: 0x7d3a1f,
+  wainscotDark: 0x351a10,
+  lip: 0xbb5922,
+  // Floor: dark reddish wood planks, lit from the top left.
+  floor: 0x92431f,
+  floorWarm: 0x974520,
+  floorMid: 0x8c401f,
+  floorLight: 0x9e4a20,
+  floorHi: 0xa9501f,
+  floorShade: 0x833d1f,
+  floorSeam: 0x612e18,
   // Furniture wood and the outline colour.
   wood: 0xa4661f,
   woodLight: 0xc98a3c,
   woodDark: 0x814328,
   woodDeep: 0x5e3020,
-  ink: 0x412b1c,
-  // The cutaway frame: dark wood, as in the main room reference.
-  frame: 0x8a5030,
-  frameLight: 0xb0703e,
-  frameDark: 0x5c321e,
-  // Olive textiles (curtains, blanket, rugs, bean bag) and plants.
+  ink: 0x3a1c10,
+  // The frame: orange wood with a bright lip, a dark inner edge and a shadowed top.
+  frame: 0xb85320,
+  frameLight: 0xeb801d,
+  frameDark: 0x803b15,
+  frameTop: 0x953f22,
+  frameInner: 0x472112,
+  frameOuter: 0x55251b,
+  // Olive textiles and plants.
   olive: 0x8a9a48,
   oliveLight: 0xa9b763,
   oliveDark: 0x5f6c30,
   plant: 0x719744,
   plantLight: 0x9cc25a,
   plantDark: 0x2e5a2a,
-  pot: 0xc8643a,
-  potLight: 0xe08a55,
-  potDark: 0x8e3f22,
-  // Cream and linen for sheets, rug borders and the cat.
+  pot: 0xc8843a,
+  potLight: 0xe0a25a,
+  potDark: 0x8e5522,
+  // Cream and linen for sheets, rugs and paper.
   linen: 0xf1e2c0,
   linenShade: 0xd6c19a,
   // Accents.
-  fabricBlue: 0x6990c3,
-  fabricBlueDark: 0x4a6ea6,
-  red: 0xd9534f,
-  purple: 0x9a72c8,
+  fabricBlue: 0x4a6ea6,
+  red: 0xc8463a,
+  purple: 0x7a5aa0,
   coin: 0xe9b636,
-  catOrange: 0xe08a45,
-  lampShade: 0xfbe7a6,
-  lampShadeDark: 0xe6c46e,
-  glow: 0xffe6a8,
+  lampShade: 0xffd889,
+  lampShadeDark: 0xe6a84e,
+  glow: 0xffc870,
   highlight: 0xfffdf4,
   // The window at dusk.
-  skyTop: 0x3c4a8c,
+  skyTop: 0x3c3a78,
   skyMid: 0x7a5aa0,
   skyLow: 0xe08a6a,
-  skyGlow: 0xf6c27a,
-  treeDark: 0x2b3d2e,
+  skyGlow: 0xf6b06a,
+  hills: 0x4a2e58,
   sky: 0xaedfe4,
-  screen: 0x4aa8e0,
-  screenDark: 0x2c5f9e,
+  screen: 0x2e8f86,
+  screenLight: 0x7fe0c8,
   beige: 0xd5d1c8,
   beigeDark: 0xaaa497,
   // Card groups, for binders, boxes and boosters.
   poison: 0x8acb9e,
-  poisonDark: 0x5f9e74,
   fortress: 0xf4df8e,
   spell: 0xaedfe4,
   // The player.
@@ -104,25 +108,25 @@ export const PLAYER_SIZE = { width: 24, height: 40 } as const;
 export const ARROW_ROWS = ['ooooooooo', 'offfffffo', '.offfffo.', '..offfo..', '...ofo...', '....o....'] as const;
 
 /** Room pixels: the window's glass on the back wall, where dust drifts in the light (roomTouches). */
-export const ROOM_WINDOW = { x: 86, y: 9, width: 38, height: 24 } as const;
+export const ROOM_WINDOW = { x: 38, y: 7, width: 26, height: 15 } as const;
 
 /** Sprite pixels on the computer: where its text cursor blinks (roomTouches). */
-export const COMPUTER_CURSOR = { x: 23, y: 11, width: 2, height: 2 } as const;
+export const COMPUTER_CURSOR = { x: 33, y: 10, width: 2, height: 2 } as const;
 
-/** Sprite pixels on the card table: the boosters that twinkle while some wait to be opened (roomTouches). */
-export const TABLE_BOOSTERS = { x: 44, y: 9, width: 14, height: 12 } as const;
+/** Sprite pixels on the card table: where boosters twinkle while some wait to be opened (roomTouches). */
+export const TABLE_BOOSTERS = { x: 34, y: 6, width: 16, height: 12 } as const;
 
-/** Sprite pixels on the display cabinet: where RoomScene draws the favourites, two per shelf. */
-export const CABINET_CARDS = { width: 6, height: 8, left: 3, step: 10, top: 8, shelfStep: 13, perShelf: 2 } as const;
+/** Sprite pixels on the box shelf (the display cabinet): where RoomScene draws the favourites, three per shelf. */
+export const CABINET_CARDS = { width: 6, height: 8, left: 6, step: 10, top: 18, shelfStep: 11, perShelf: 3 } as const;
 
-/** How far the orange frame reaches outside the room texture, in room pixels. */
-export const FRAME_BAND = 4;
+/** How far the frame reaches outside the room texture, in room pixels (the bottom is deeper, see drawRoomFrame). */
+export const FRAME_BAND = 6;
 
-/** Room x positions of the seams on the frame's top and front boards. */
-const FRAME_SEAMS = [72, 144, 216] as const;
+/** The doorway in the frame's bottom edge, in room x. */
+const DOOR = { x: 108, width: 40 } as const;
 
-/** The skirting board's top edge: the back wall above it, the floor below. */
-const SKIRTING_Y = ROOM.floor.y - 6;
+/** The wall strip: plaster down to WALL_LIP, then the wainscot down to the floor. */
+const WALL_LIP = 24;
 
 type Graphics = Phaser.GameObjects.Graphics;
 type Paint = (g: Graphics) => void;
@@ -212,47 +216,64 @@ export function makeRoomTextures(scene: Phaser.Scene): void {
   });
 }
 
+
 /**
- * The wooden frame around the cutaway room (STYLE_GUIDE.md §4, main room
- * reference), in screen space around a room drawn at `origin` and `scale`:
- * a soft drop shadow, an ink outline, dark wood boards with a little grain,
- * a lit bevel on the outer edge and a dark lip on the inner edge, joining
- * the side and front walls painted into the room texture.
+ * The frame around the cutaway room (STYLE_GUIDE.md §4), in screen space
+ * around a room drawn at `origin` and `scale`, after the target image: a
+ * dark outline, orange wood with a little grain (darker along the top,
+ * which faces away from the light), a bright lip and a dark inner edge, a
+ * deeper front edge, and the doorway with its step in the bottom edge.
  */
 export function drawRoomFrame(scene: Phaser.Scene, origin: Point, scale: number, depth: number): Phaser.GameObjects.Graphics {
   const g = scene.add.graphics().setDepth(depth);
   const s = scale;
-  const band = FRAME_BAND * s;
-  const x = origin.x - band;
-  const y = origin.y - band;
-  const width = ROOM.width * s + band * 2;
-  const height = ROOM.height * s + band * 2;
-  rect(g, x + s, y + 3 * s, width, height, 0x000000, 0.3);
-  rect(g, x - s, y - s, width + 2 * s, height + 2 * s, P.ink);
-  rect(g, x, y, width, height, P.frameDark);
-  rect(g, x, y, width - s, height - s, P.frame);
-  rect(g, x, y, width - s, s, P.frameLight);
-  rect(g, x, y, s, height - s, P.frameLight);
-  // Grain along the top and bottom boards, and down the sides.
-  const cols = Math.floor(width / s);
-  for (let i = 0; i < cols; i += 1) {
-    const n = noise(i, 11);
-    if (n < 0.22) rect(g, x + i * s, y + 2 * s, Math.ceil(n * 30) * s, s, P.frameDark, 0.35);
-    const m = noise(i, 29);
-    if (m < 0.22) rect(g, x + i * s, y + height - 3 * s, Math.ceil(m * 30) * s, s, P.frameDark, 0.35);
+  const band = FRAME_BAND;
+  const front = 3;
+  // Room-pixel rectangle relative to the room's origin, drawn in screen space.
+  const px = (x: number, y: number, w: number, h: number, color: number, alpha = 1): void => {
+    rect(g, origin.x + x * s, origin.y + y * s, w * s, h * s, color, alpha);
+  };
+  const W = ROOM.width;
+  const H = ROOM.height;
+  px(-band + 1, -band + 3, W + band * 2, H + band * 2 + front, 0x000000, 0.3);
+  px(-band - 1, -band - 1, W + band * 2 + 2, H + band * 2 + front + 2, P.ink);
+  // Wood: sides, bottom and the darker top.
+  px(-band, -band, W + band * 2, H + band * 2, P.frame);
+  px(-band, -band, W + band * 2, band, P.frameTop);
+  // Front face below the bottom edge.
+  px(-band, H + band, W + band * 2, front, P.frameOuter);
+  // Grain along each side.
+  for (let i = 0; i < W + band * 2; i++) {
+    if (noise(i, 11) < 0.2) px(-band + i, -band + 2, Math.ceil(noise(i, 12) * 14), 1, P.frameInner, 0.25);
+    if (noise(i, 29) < 0.2) px(-band + i, H + 2, Math.ceil(noise(i, 30) * 14), 1, P.frameDark, 0.35);
   }
-  const rowsTall = Math.floor(height / s);
-  for (let j = 0; j < rowsTall; j += 1) {
-    if (noise(5, j) < 0.15) rect(g, x + 2 * s, y + j * s, s, 3 * s, P.frameDark, 0.35);
-    if (noise(7, j) < 0.15) rect(g, x + width - 3 * s, y + j * s, s, 3 * s, P.frameDark, 0.35);
+  for (let j = 0; j < H; j++) {
+    if (noise(5, j) < 0.15) px(-band + 2, j, 1, 3, P.frameDark, 0.35);
+    if (noise(7, j) < 0.15) px(W + 3, j, 1, 3, P.frameDark, 0.35);
   }
-  // Seams between the frame's boards, matching the ones painted on the front wall.
-  for (const seam of FRAME_SEAMS) {
-    rect(g, origin.x + seam * s, y + s, s, band - 2 * s, P.frameDark);
-    rect(g, origin.x + seam * s, origin.y + ROOM.height * s, s, band - s, P.frameDark);
+  // Bright lips on the outer edge and around the inside, then the dark inner edge.
+  px(-band, -band, W + band * 2, 1, P.frameDark);
+  px(-band, H + band - 1, W + band * 2, 1, P.frameLight);
+  px(-3, -3, W + 6, 1, P.frameLight, 0.5);
+  px(-3, -3, 1, H + 4, P.frameLight);
+  px(W + 2, -3, 1, H + 4, P.frameLight);
+  px(-3, H + 1, W + 6, 1, P.frameLight);
+  px(-2, -2, W + 4, 2, P.frameInner);
+  px(-2, -2, 2, H + 3, P.frameInner);
+  px(W, -2, 2, H + 3, P.frameInner);
+  px(-2, H, W + 4, 1, P.frameInner);
+  // The doorway: a gap in the bottom edge with posts and a wooden step.
+  px(DOOR.x, H, DOOR.width, band + front, P.floorMid);
+  for (let y = H; y < H + band + front; y += 3) {
+    px(DOOR.x + 4, y, DOOR.width - 8, 2, P.floorWarm);
+    px(DOOR.x + 4, y + 2, DOOR.width - 8, 1, P.floorSeam);
   }
-  // The lip where the back wall meets the frame.
-  rect(g, origin.x - s, origin.y - s, ROOM.width * s + 2 * s, s, P.woodDeep);
+  for (const postX of [DOOR.x, DOOR.x + DOOR.width - 4]) {
+    px(postX, H - 1, 4, band + front + 1, P.frame);
+    px(postX, H - 1, 4, 1, P.frameLight);
+    px(postX, H - 1, 1, band + front + 1, P.frameLight, 0.6);
+    px(postX + 3, H - 1, 1, band + front + 1, P.frameDark);
+  }
   return g;
 }
 
@@ -261,11 +282,10 @@ function paintRoom(g: Graphics): void {
   paintFloor(g);
   paintWall(g);
   paintWindow(g);
-  paintWallDecor(g);
+  paintStringLights(g);
   addLight(light);
   addFloorShadows(light);
   light.paint(g);
-  paintRoomEdges(g);
 }
 
 /** A 4×4 ordered-dither threshold for a pixel, in [0, 1). */
@@ -361,237 +381,163 @@ class LightMap {
   }
 }
 
-/** Plank rows: 5 pixels of board and a 1-pixel seam. */
+
+/** Plank rows: 5 pixels of board and a 1-pixel seam, as in the target image. */
 const PLANK_ROW = 6;
 
 /**
- * Honey planks in staggered rows (STYLE_GUIDE.md §2, main reference): long,
- * narrow boards in close tones, each with a lit top edge, a shaded lower
- * edge, a lit end and a dark joint, and wood grain that runs along it.
+ * Dark reddish planks in staggered rows over the whole floor: long boards
+ * in close tones, each with a lit top edge, a shaded bottom edge, faint
+ * grain, a dark joint and a lit start.
  */
 function paintFloor(g: Graphics): void {
-  const { width, height, floor } = ROOM;
-  rect(g, 0, floor.y, width, height - floor.y, P.floor);
-  const lengths = [26, 34, 22, 40, 30, 36, 24, 44, 28, 32] as const;
-  const tones = [P.floor, P.floorMid, P.floor, P.floorWarm, P.floor, P.floorMid] as const;
+  const { floor } = ROOM;
+  rect(g, floor.x, floor.y, floor.width, floor.height, P.floor);
+  const lengths = [44, 60, 52, 70, 38, 64, 48, 56] as const;
+  const tones = [P.floor, P.floorWarm, P.floorMid, P.floor, P.floorLight, P.floorWarm] as const;
   for (let row = 0, y = floor.y; y < floor.y + floor.height; y += PLANK_ROW, row++) {
-    let x = floor.x - Math.floor(noise(row, 3) * 30);
+    let x = floor.x - Math.floor(noise(row, 3) * 50);
     for (let i = row * 7; x < floor.x + floor.width; i++) {
-      const length = pick(lengths, Math.floor(noise(i, row) * lengths.length), 30);
+      const length = pick(lengths, Math.floor(noise(i, row) * lengths.length), 50);
       const tone = pick(tones, Math.floor(noise(row, i) * tones.length), P.floor);
       rect(g, x, y, length, PLANK_ROW - 1, tone);
-      // Lit top edge, shaded bottom edge.
-      rect(g, x, y, length, 1, P.floorLight, 0.75);
-      rect(g, x, y + PLANK_ROW - 2, length, 1, P.floorShade, 0.45);
-      // Grain: long thin streaks, one darker and one lighter, broken here and there.
+      rect(g, x, y, length, 1, P.floorHi, 0.45);
+      rect(g, x, y + PLANK_ROW - 2, length, 1, P.floorShade, 0.6);
+      // Grain: thin broken streaks along the board.
       const grainY = y + 1 + Math.floor(noise(i, 17) * 3);
-      for (let gx = x + 2; gx < x + length - 3; gx++) {
-        const n = noise(gx, grainY + i);
-        if (n < 0.55) rect(g, gx, grainY, 1, 1, P.floorShade, 0.28);
-      }
-      const lightY = y + 1 + ((grainY - y) % 3 === 0 ? 2 : 1);
-      if (lightY !== grainY) {
-        for (let gx = x + 4; gx < x + length - 5; gx++) if (noise(gx, lightY * 3 + i) < 0.3) rect(g, gx, lightY, 1, 1, P.floorLight, 0.35);
-      }
-      // A knot on some boards.
-      if (noise(i, row + 41) < 0.18) {
-        const kx = x + 6 + Math.floor(noise(row, i + 5) * (length - 12));
-        rect(g, kx, y + 2, 2, 1, P.floorSeam, 0.45);
-        rect(g, kx - 1, y + 2, 1, 1, P.floorShade, 0.4);
-        rect(g, kx + 2, y + 2, 1, 1, P.floorShade, 0.4);
-      }
-      // Joint: the end of this board in shadow, the start of the next lit.
-      rect(g, x + length - 1, y, 1, PLANK_ROW - 1, P.floorSeam, 0.8);
-      rect(g, x + length, y, 1, PLANK_ROW - 1, P.floorLight, 0.45);
+      for (let gx = x + 3; gx < x + length - 3; gx++) if (noise(gx, grainY + i) < 0.4) rect(g, gx, grainY, 1, 1, P.floorShade, 0.35);
+      // Joint: the end of this board dark, the start of the next lit.
+      rect(g, x + length - 1, y, 1, PLANK_ROW - 1, P.floorSeam);
+      rect(g, x + length, y, 1, PLANK_ROW - 1, P.floorHi, 0.4);
       x += length;
     }
-    rect(g, 0, y + PLANK_ROW - 1, width, 1, P.floorSeam, 0.75);
+    rect(g, floor.x, y + PLANK_ROW - 1, floor.width, 1, P.floorSeam);
   }
 }
 
-/** Cream plaster in two close tones, a crown moulding at the top and a wooden skirting board. */
+/** The wall strip: plaster shaded under the ceiling, a lit lip, and a dark wainscot down to the floor. */
 function paintWall(g: Graphics): void {
-  const { width } = ROOM;
-  rect(g, 0, 0, width, SKIRTING_Y, P.wallCream);
-  // Faint plaster texture: soft, wide patches of the lighter cream.
-  for (let y = 4; y < SKIRTING_Y - 2; y += 3) {
-    for (let x = 0; x < width; x += 7) {
-      if (noise(x, y) < 0.12) rect(g, x, y, 4 + Math.floor(noise(y, x) * 6), 1, P.wallLight, 0.6);
-    }
+  const { width, floor } = ROOM;
+  rect(g, 0, 0, width, WALL_LIP, P.wallCream);
+  // Shade under the ceiling in a few bands, dithered where they meet.
+  const bands = [P.wallTop, P.wallDeep, P.wallDeep, P.wallShade] as const;
+  bands.forEach((color, i) => { rect(g, 0, i, width, 1, color); });
+  for (let x = 0; x < width; x++) if ((x + 0) % 2 === 0) rect(g, x, 4, 1, 1, P.wallShade);
+  // Faint plaster texture.
+  for (let y = 6; y < WALL_LIP - 1; y += 3) {
+    for (let x = (y * 5) % 9; x < width; x += 9) if (noise(x, y) < 0.15) rect(g, x, y, 3 + Math.floor(noise(y, x) * 4), 1, P.wallLight, 0.7);
   }
-  // Crown moulding under the frame.
-  rect(g, 0, 0, width, 1, P.woodDeep);
-  rect(g, 0, 1, width, 1, P.woodDark);
-  rect(g, 0, 2, width, 1, P.wood);
-  rect(g, 0, 3, width, 1, P.wallShade);
-  // Skirting board.
-  const y = SKIRTING_Y;
-  rect(g, 0, y - 1, width, 1, P.wallDeep, 0.6);
-  rect(g, 0, y, width, 6, P.wood);
-  rect(g, 0, y, width, 1, P.woodLight);
-  rect(g, 0, y + 1, width, 1, P.woodLight, 0.4);
-  rect(g, 0, y + 3, width, 1, P.woodDark, 0.4);
-  rect(g, 0, y + 4, width, 1, P.woodDark);
-  rect(g, 0, y + 5, width, 1, P.woodDeep);
-  for (let x = 36; x < width; x += 72) {
-    rect(g, x, y + 1, 1, 4, P.woodDeep, 0.7);
-    rect(g, x + 1, y + 1, 1, 4, P.woodLight, 0.5);
-  }
+  rect(g, 0, WALL_LIP - 1, width, 1, P.wallShade);
+  // Lip and wainscot.
+  rect(g, 0, WALL_LIP, width, 1, P.woodDeep);
+  rect(g, 0, WALL_LIP + 1, width, 1, P.lip);
+  rect(g, 0, WALL_LIP + 2, width, floor.y - WALL_LIP - 3, P.wainscot);
+  for (let x = 20; x < width; x += 32) rect(g, x, WALL_LIP + 2, 1, floor.y - WALL_LIP - 3, P.wainscotLight);
+  rect(g, 0, floor.y - 1, width, 1, P.wainscotDark);
 }
 
-/** The curtained window at dusk on the back wall, between the bed and the desk. */
+/** The curtained window at dusk, with a rod, a sill and olive curtains. */
 function paintWindow(g: Graphics): void {
   const glass = ROOM_WINDOW;
-  const left = glass.x - 3;
-  const top = glass.y - 3;
-  const w = glass.width + 6;
-  const h = glass.height + 6;
-  // Frame.
-  box(g, left, top, w, h, P.wood);
+  const left = glass.x - 2;
+  const top = glass.y - 2;
+  const w = glass.width + 4;
+  const h = glass.height + 4;
+  box(g, left, top, w, h, P.woodDark);
   rect(g, left + 1, top + 1, w - 2, 1, P.woodLight);
-  // Sky in bands from deep blue to sunset orange, with a few stars and a hill of trees.
   const bands = [P.skyTop, P.skyTop, P.skyMid, P.skyMid, P.skyLow, P.skyGlow] as const;
-  for (let i = 0; i < glass.height; i++) {
-    const band = pick(bands, Math.floor((i / glass.height) * bands.length), P.skyMid);
-    rect(g, glass.x, glass.y + i, glass.width, 1, band);
-  }
-  for (const [sx, sy] of [[4, 2], [15, 4], [27, 1], [33, 6], [9, 7]] as const) rect(g, glass.x + sx, glass.y + sy, 1, 1, P.highlight, 0.9);
+  for (let i = 0; i < glass.height; i++) rect(g, glass.x, glass.y + i, glass.width, 1, pick(bands, Math.floor((i / glass.height) * bands.length), P.skyMid));
   for (let x = 0; x < glass.width; x++) {
-    const tree = 3 + Math.round(2 * Math.sin(x * 0.7) + 1.5 * Math.sin(x * 0.23 + 1));
-    rect(g, glass.x + x, glass.y + glass.height - tree, 1, tree, P.treeDark);
+    const hill = 2 + Math.round(1.5 * Math.sin(x * 0.45) + Math.sin(x * 0.17 + 2));
+    rect(g, glass.x + x, glass.y + glass.height - hill, 1, hill, P.hills);
   }
-  // Glazing bars: three panes across, two down.
-  const third = Math.floor(glass.width / 3);
-  for (const bx of [third, third * 2]) rect(g, glass.x + bx, glass.y, 2, glass.height, P.wood);
-  rect(g, glass.x, glass.y + Math.floor(glass.height / 2) - 1, glass.width, 2, P.wood);
-  // A glint on the top-left pane.
-  for (let i = 0; i < 4; i++) rect(g, glass.x + 2 + i, glass.y + 6 - i, 1, 1, P.highlight, 0.45);
-  // Sill.
-  rect(g, left - 2, top + h - 1, w + 4, 3, P.woodLight);
-  rect(g, left - 2, top + h + 2, w + 4, 1, P.woodDark);
-  // Rod and olive curtains, gathered by tie-backs.
-  rect(g, left - 8, top - 3, w + 16, 2, P.woodDark);
-  rect(g, left - 9, top - 4, 2, 4, P.ink);
-  rect(g, left + w + 7, top - 4, 2, 4, P.ink);
+  for (const [sx, sy] of [[3, 2], [11, 1], [19, 3], [23, 1]] as const) rect(g, glass.x + sx, glass.y + sy, 1, 1, P.highlight, 0.9);
+  rect(g, glass.x + Math.floor(glass.width / 2) - 1, glass.y, 2, glass.height, P.woodDark);
+  rect(g, glass.x, glass.y + Math.floor(glass.height / 2), glass.width, 1, P.woodDark);
+  rect(g, left - 2, top + h - 1, w + 4, 2, P.woodLight);
+  rect(g, left - 2, top + h + 1, w + 4, 1, P.woodDeep);
+  // Rod and curtains, gathered by tie-backs.
+  rect(g, left - 7, top - 2, w + 14, 2, P.woodDeep);
   for (const side of [-1, 1] as const) {
-    const cx = side < 0 ? left - 4 : left + w + 4;
-    for (let y = top - 1; y < top + h + 6; y++) {
-      // Narrow at the tie-back, wider at the top and the hem.
-      const pinch = Math.abs(y - (top + h - 6));
-      const half = Math.min(6, 2 + Math.floor(pinch / 3));
-      const x0 = cx - half;
-      rect(g, x0 - 1, y, half * 2 + 2, 1, P.ink);
-      rect(g, x0, y, half * 2, 1, P.olive);
-      rect(g, x0 + 1, y, 1, 1, P.oliveLight);
+    const cx = side < 0 ? left - 3 : left + w + 3;
+    for (let y = top - 1; y < top + h + 3; y++) {
+      const pinch = Math.abs(y - (top + h - 5));
+      const half = Math.min(5, 2 + Math.floor(pinch / 3));
+      rect(g, cx - half - 1, y, half * 2 + 2, 1, P.ink);
+      rect(g, cx - half, y, half * 2, 1, P.olive);
+      rect(g, cx - half + 1, y, 1, 1, P.oliveLight);
       rect(g, cx + (side < 0 ? 1 : -2), y, 1, 1, P.oliveDark);
     }
-    rect(g, cx - 3, top + h - 7, 6, 2, P.linen);
-    rect(g, cx - 3, top + h - 5, 6, 1, P.linenShade);
-    rect(g, cx - 6, top + h + 6, 13, 1, P.ink);
+    rect(g, cx - 3, top + h - 6, 6, 2, P.oliveLight);
+    rect(g, cx - 3, top + h - 4, 6, 1, P.oliveDark);
   }
 }
 
-/** Things on the back wall, in the gaps the tall furniture leaves. */
-function paintWallDecor(g: Graphics): void {
-  // String lights in loose swags above the bed corner (the bulbs glow in paintLight).
-  for (const [x0, x1] of [[6, 40], [40, 76]] as const) {
-    for (let x = x0; x <= x1; x++) {
+/** Positions of the string lights' bulbs: two loose swags along the top of the wall. */
+function stringBulbs(): Point[] {
+  const bulbs: Point[] = [];
+  for (const [x0, x1] of [[88, 128], [128, 170]] as const) {
+    for (let x = x0 + 3; x < x1; x += 7) {
       const t = (x - x0) / (x1 - x0);
-      rect(g, x, 3 + Math.round(5 * Math.sin(t * Math.PI)), 1, 1, P.woodDeep);
+      bulbs.push({ x, y: 2 + Math.round(5 * Math.sin(t * Math.PI)) });
     }
   }
-  for (let x = 9; x < 76; x += 6) {
-    const local = x < 40 ? (x - 6) / 34 : (x - 40) / 36;
-    const y = 4 + Math.round(5 * Math.sin(local * Math.PI));
-    rect(g, x, y, 2, 2, P.glow);
-    rect(g, x, y, 1, 1, P.highlight);
-  }
-
-  // A framed landscape over the bed and three photos pinned beside it.
-  box(g, 34, 12, 20, 14, P.woodDark);
-  rect(g, 36, 14, 16, 10, P.skyMid);
-  rect(g, 36, 14, 16, 4, P.skyTop);
-  rect(g, 47, 15, 2, 2, P.glow);
-  rect(g, 36, 20, 16, 4, P.oliveDark);
-  rect(g, 39, 18, 6, 2, P.oliveDark);
-  rows(g, 41, 16, ['..o..', '.ooo.', '.ooo.'], { o: P.purple });
-  for (const [px, tone] of [[58, P.skyLow], [65, P.oliveLight], [72, P.fabricBlue]] as const) {
-    box(g, px, 15, 6, 7, P.highlight, P.wallDeep);
-    rect(g, px + 1, 16, 4, 4, tone);
-    rect(g, px + 2, 14, 2, 1, P.red);
-  }
-
-  // A cork board of notes and card sketches, left of the monitor.
-  box(g, 132, 7, 26, 18, P.woodLight, P.woodDark);
-  rect(g, 133, 8, 24, 16, P.pot);
-  for (let i = 0; i < 18; i++) rect(g, 133 + Math.floor(noise(i, 3) * 24), 8 + Math.floor(noise(3, i) * 16), 1, 1, P.potDark, 0.6);
-  for (const [nx, ny, tone] of [[135, 10, P.linen], [143, 9, P.highlight], [150, 12, P.linen], [137, 17, P.highlight], [146, 16, P.fortress]] as const) {
-    rect(g, nx, ny, 5, 6, tone);
-    rect(g, nx + 1, ny + 2, 3, 1, P.linenShade);
-    rect(g, nx + 2, ny, 1, 1, P.red);
-  }
-
-  // A card poster: a star on a deep night, above the corner by the shelf.
-  box(g, 188, 4, 16, 22, P.skyTop, P.woodDark);
-  rect(g, 189, 18, 14, 7, P.skyMid);
-  rows(g, 192, 7, ['...y...', '..yyy..', 'yyyyyyy', '.yyyyy.', '..yyy..', '.yy.yy.', 'y.....y'], { y: P.coin });
-  rect(g, 191, 21, 10, 1, P.highlight, 0.7);
+  return bulbs;
 }
 
+function paintStringLights(g: Graphics): void {
+  for (const [x0, x1] of [[88, 128], [128, 170]] as const) {
+    for (let x = x0; x <= x1; x++) rect(g, x, 1 + Math.round(5 * Math.sin(((x - x0) / (x1 - x0)) * Math.PI)), 1, 1, P.woodDeep);
+  }
+  for (const b of stringBulbs()) {
+    rect(g, b.x, b.y, 2, 2, P.lampShade);
+    rect(g, b.x, b.y, 1, 1, P.highlight);
+    rect(g, b.x, b.y + 2, 2, 1, P.lampShadeDark);
+  }
+}
+
+/** Light sources in room pixels: lanterns on the nightstand, the desk and the low shelf. */
+const LANTERNS: readonly (readonly [number, number])[] = [
+  [56, 34],
+  [130, 30],
+  [30, 152],
+];
+
 /**
- * Light and shade (STYLE_GUIDE.md §2: lamps, string lights, a glow under the
- * back wall; light from the top left): the wall darkening towards the
- * ceiling, the floor darkening towards the walls and the front, the bedside
- * lamp, the string lights, the monitor's cool glow, an amber strip along the
- * skirting board, a pool over the card table, and the window's light
- * slanting across the floor.
+ * Light and shade (STYLE_GUIDE.md §2; light from the top left): the wall
+ * darker towards the ceiling and the corners, the floor darker under the
+ * back wall and towards the edges, warm pools around the lanterns, the
+ * string lights, the window, an amber glow under the collection shelves and
+ * the monitor's teal glow.
  */
 function addLight(light: LightMap): void {
   const { floor, width } = ROOM;
-  // Wall: shade under the ceiling and in the top corners.
-  light.shade({ x: 0, y: 0, width, height: SKIRTING_Y }, (x, y) => {
-    const top = Math.max(0, 1 - y / 26) * 0.16;
-    const side = Math.max(0, 1 - Math.min(x, width - x) / 60) * 0.1;
-    return top + side;
-  });
-  // Floor: darker towards the side walls and the front, lightest in the middle.
+  light.shade({ x: 0, y: 0, width, height: floor.y }, (x) => Math.max(0, 1 - Math.min(x, width - x) / 50) * 0.12);
   light.shade({ x: 0, y: floor.y, width, height: floor.height }, (x, y) => {
     const fromSide = Math.min(x - floor.x, floor.x + floor.width - x);
-    const sides = Math.max(0, 1 - fromSide / 40) * 0.09;
-    const front = Math.max(0, (y - floor.y - floor.height * 0.6) / (floor.height * 0.4)) * 0.08;
-    const wall = Math.max(0, 1 - (y - floor.y) / 8) * 0.2;
-    return sides + front + wall;
+    const sides = Math.max(0, 1 - fromSide / 36) * 0.12;
+    const wall = Math.max(0, 1 - (y - floor.y) / 10) * 0.3;
+    const front = Math.max(0, (y - floor.y - floor.height * 0.7) / (floor.height * 0.3)) * 0.08;
+    return sides + wall + front;
   });
-  // Amber strip along the skirting board (warmer than the reference's violet: §2 keeps violet for Luna).
-  light.light(P.glow, { x: 0, y: SKIRTING_Y - 10, width, height: 10 }, (_x, y) => ((y - (SKIRTING_Y - 10)) / 10) ** 2 * 0.4);
-  light.light(P.glow, { x: 0, y: floor.y, width, height: 6 }, (_x, y) => (1 - (y - floor.y) / 6) * 0.14);
-  // String lights.
-  for (let x = 9; x < 76; x += 6) {
-    const local = x < 40 ? (x - 6) / 34 : (x - 40) / 36;
-    light.glow(x + 1, 5 + Math.round(5 * Math.sin(local * Math.PI)), 7, 6, P.glow, 0.25);
+  for (const b of stringBulbs()) light.glow(b.x + 1, b.y + 1, 6, 5, P.glow, 0.3);
+  for (const [lx, ly] of LANTERNS) {
+    light.glow(lx, ly, 22, 16, P.glow, 0.32);
+    light.glow(lx, ly + 18, 30, 14, P.glow, 0.2);
   }
-  // Bedside lamp: on the wall behind it and in a pool on the floor beside the bed.
-  light.glow(17, 30, 30, 22, P.glow, 0.32);
-  light.glow(17, 70, 26, 12, P.glow, 0.22);
-  // Monitor: a cool glow on the wall behind the screen and a little on the desk front.
-  light.glow(172, 26, 34, 20, P.spell, 0.22);
-  // A soft pool over the card table.
-  light.glow(237, 126, 52, 32, P.glow, 0.14);
-  // Window light slanting down and to the right across the floor, fading with distance.
-  const glass = ROOM_WINDOW;
-  const centre = glass.x + glass.width / 2;
-  light.light(P.glow, { x: glass.x - 20, y: floor.y, width: glass.width + 70, height: 60 }, (x, y) => {
-    const t = (y - floor.y) / 60;
-    const mid = centre + t * 22;
-    const half = glass.width / 2 + 4 + t * 8;
-    const edge = Math.max(0, Math.min(1, (half - Math.abs(x + 0.5 - mid)) / 6));
-    return edge * (1 - t) * 0.3;
+  // Amber glow under the collection shelves, spilling onto the floor.
+  light.light(P.glow, { x: 146, y: 50, width: 76, height: 14 }, (x, y) => {
+    const edge = Math.min(1, (x - 146) / 6, (222 - x) / 6);
+    return Math.max(0, edge) * (1 - (y - 50) / 14) ** 2 * 0.4;
   });
-  // The window glows on the wall around its frame.
-  light.glow(centre, glass.y + glass.height / 2, glass.width / 2 + 16, glass.height / 2 + 12, P.skyGlow, 0.12);
+  // The monitor's cool glow on the wall behind it.
+  light.glow(108, 30, 22, 14, P.screenLight, 0.14);
+  // The window glows on the wall and lets a little light onto the floor.
+  const glass = ROOM_WINDOW;
+  light.glow(glass.x + glass.width / 2, glass.y + glass.height / 2, glass.width / 2 + 14, glass.height / 2 + 10, P.skyGlow, 0.12);
 }
 
-/** Soft drop shadows below and to the right of everything standing on the floor (light from the top left), fading out. */
+/** Soft drop shadows below and to the right of every standing piece (light from the top left), fading out. */
 function addFloorShadows(light: LightMap): void {
   for (const piece of FURNITURE) {
     const c = piece.collision;
@@ -601,40 +547,14 @@ function addFloorShadows(light: LightMap): void {
     light.shade({ x: c.x + 1, y: bottom, width: c.width + 3, height: 5 }, (x, y) => {
       const fade = 1 - (y - bottom) / 5;
       const ends = Math.min(1, (x - c.x) / 3, (right + 3 - x) / 4);
-      return 0.34 * fade * fade * Math.max(0, ends);
+      return 0.4 * fade * fade * Math.max(0, ends);
     });
     light.shade({ x: right, y: c.y + 2, width: 4, height: c.height - 2 }, (x, y) => {
       const fade = 1 - (x - right) / 4;
       const top = Math.min(1, (y - c.y - 2) / 4);
-      return 0.26 * fade * fade * top;
+      return 0.3 * fade * fade * top;
     });
   }
-}
-
-/** The side and front walls, cut away and capped in the frame's wood. */
-function paintRoomEdges(g: Graphics): void {
-  const { width, height, floor } = ROOM;
-  const right = floor.x + floor.width;
-  const front = floor.y + floor.height;
-  rect(g, 0, 0, floor.x, height, P.frame);
-  rect(g, right, 0, width - right, height, P.frame);
-  rect(g, 0, front, width, height - front, P.frame);
-  for (let y = 0; y < height; y++) {
-    if (noise(1, y) < 0.15) rect(g, 3, y, 1, 3, P.frameDark, 0.35);
-    if (noise(2, y) < 0.15) rect(g, right + 4, y, 1, 3, P.frameDark, 0.35);
-  }
-  for (let x = 0; x < width; x++) if (noise(x, 3) < 0.2) rect(g, x, front + 3, Math.ceil(noise(x, 4) * 20), 1, P.frameDark, 0.35);
-  // The lip along the room's edge, as on the top of the frame.
-  rect(g, floor.x - 1, 0, 1, front + 1, P.woodDeep);
-  rect(g, right, 0, 1, front + 1, P.woodDeep);
-  rect(g, floor.x - 1, front, floor.width + 2, 1, P.woodDeep);
-  rect(g, floor.x, front + 1, floor.width, 1, P.frameLight, 0.5);
-  for (const seam of FRAME_SEAMS) rect(g, seam, front + 2, 1, height - front - 3, P.frameDark);
-  // A doorway in the front wall, under the doormat, with a threshold step.
-  rect(g, 132, front, 24, height - front, P.woodDeep);
-  rect(g, 132, front, 24, 2, P.woodDark);
-  rect(g, 131, front, 1, height - front, P.ink);
-  rect(g, 156, front, 1, height - front, P.ink);
 }
 
 function paintFurniture(g: Graphics, id: FurnitureId, w: number, h: number): void {
@@ -652,29 +572,44 @@ function paintFurniture(g: Graphics, id: FurnitureId, w: number, h: number): voi
       blockBookshelf(g, w, h);
       return;
     case 'cabinet':
-      blockCabinet(g, w, h);
+      blockBoxShelf(g, w, h);
       return;
     case 'desk':
       blockCardTable(g, w, h);
       return;
-    case 'beanBag':
-      blockBeanBag(g, w, h);
+    case 'stool':
+      blockStool(g, w, h);
       return;
-    case 'catBed':
-      blockCatBed(g, w, h);
+    case 'pouf':
+      blockPouf(g, w, h);
+      return;
+    case 'cushion':
+      blockCushion(g, w, h);
+      return;
+    case 'lowShelf':
+      blockLowShelf(g, w, h);
       return;
     case 'plant':
+    case 'cornerPlant':
     case 'tallPlant':
       blockPlant(g, w, h);
+      return;
+    case 'hangingPlant':
+      blockHangingPlant(g, w, h);
       return;
     case 'rug':
       paintRug(g, w, h);
       return;
-    case 'roundRug':
-      paintRoundRug(g, w, h);
-      return;
     case 'doormat':
       paintDoormat(g, w, h);
+      return;
+    case 'poster':
+    case 'smallPoster':
+    case 'picture':
+      blockFrame(g, w, h, id === 'poster' ? P.skyLow : id === 'smallPoster' ? P.plant : P.sky);
+      return;
+    case 'corkBoard':
+      blockCorkBoard(g, w, h);
       return;
     default: {
       const unknown: never = id;
@@ -692,170 +627,168 @@ function block(g: Graphics, x: number, y: number, w: number, h: number, top: num
   rect(g, x + 1, y + top, w - 2, 1, P.ink, 0.35);
 }
 
-/** The bed: headboard, a cream sheet with a pillow, an olive blanket and a footboard. */
+/** A glowing lantern, 8×12, at (x, y). */
+function lantern(g: Graphics, x: number, y: number): void {
+  rect(g, x + 2, y, 4, 1, P.ink);
+  box(g, x, y + 1, 8, 11, P.lampShade, P.woodDeep);
+  rect(g, x + 1, y + 2, 6, 1, P.woodDark);
+  rect(g, x + 2, y + 4, 4, 5, P.highlight);
+  rect(g, x + 1, y + 10, 6, 1, P.woodDark);
+}
+
 function blockBed(g: Graphics, w: number, h: number): void {
-  block(g, 0, 0, w, 16, 6, P.wood);
-  block(g, 2, 10, w - 4, h - 16, h - 22, P.linen);
-  block(g, 6, 13, w - 12, 10, 7, P.highlight);
-  block(g, 2, 28, w - 4, h - 34, h - 40, P.olive);
+  block(g, 0, 0, w, 14, 6, P.wood);
+  block(g, 3, 9, w - 6, h - 16, h - 22, P.linen);
+  block(g, 8, 12, w - 16, 12, 8, P.highlight);
+  block(g, 3, 32, w - 6, h - 42, h - 48, P.olive);
+  for (let y = 38; y < h - 14; y += 8) for (let x = 8; x < w - 8; x += 8) rect(g, x, y, 2, 2, P.oliveLight);
   block(g, 0, h - 10, w, 10, 3, P.wood);
 }
 
-/** The nightstand: a lamp on a small chest of drawers. */
 function blockNightstand(g: Graphics, w: number, h: number): void {
-  rect(g, 8, 8, 2, 6, P.woodDark);
-  block(g, 3, 0, 12, 9, 6, P.lampShade);
-  block(g, 0, 13, w, h - 13, 6, P.wood);
-  rect(g, 3, 24, w - 6, 1, P.woodDark);
+  lantern(g, 4, 0);
+  block(g, 0, 12, w, h - 12, 7, P.wood);
+  rect(g, 6, 24, 4, 1, P.coin);
 }
 
-/** The computer desk: the monitor and keyboard on a desk, and a chair pulled up to it. */
 function blockComputerDesk(g: Graphics, w: number, h: number): void {
-  block(g, 0, 14, w, 22, 16, P.wood);
-  block(g, 1, 35, 6, h - 37, 2, P.woodDark);
-  block(g, w - 20, 35, 20, h - 37, 3, P.wood);
-  // Monitor and stand (the cursor blinks at COMPUTER_CURSOR).
-  rect(g, 29, 22, 6, 4, P.ink);
-  box(g, 18, 2, 28, 21, P.ink);
-  rect(g, 20, 4, 24, 17, P.screen);
-  rect(g, 20, 4, 24, 2, P.screenDark);
-  rect(g, 23, 7, 8, 1, P.highlight);
-  rect(g, 23, 9, 12, 1, P.highlight, 0.7);
-  block(g, 20, 25, 24, 5, 3, P.beige);
-  // Chair, pulled up in front.
-  block(g, 24, 30, 16, 10, 8, P.oliveDark);
-  block(g, 23, 38, 18, 9, 5, P.olive);
-  rect(g, 31, 47, 2, 3, P.ink);
-  rect(g, 25, 50, 14, 2, P.ink);
+  block(g, 0, 10, w, 26, 18, P.wood);
+  block(g, 2, 34, 14, h - 40, 3, P.woodDark);
+  block(g, w - 16, 34, 14, h - 40, 3, P.woodDark);
+  // Laptop-style monitor with a teal screen (the cursor blinks at COMPUTER_CURSOR).
+  box(g, 28, 4, 18, 14, P.ink);
+  rect(g, 30, 6, 14, 10, P.screen);
+  rect(g, 31, 7, 4, 1, P.screenLight);
+  block(g, 26, 17, 22, 5, 3, P.beige);
+  // Headphones and a lantern.
+  box(g, 8, 6, 8, 10, P.woodDeep);
+  rect(g, 10, 8, 4, 6, P.wood);
+  lantern(g, 54, 6);
+  // Chair pulled up in front.
+  block(g, 26, 34, 14, 10, 7, P.olive);
+  rect(g, 32, 44, 2, 6, P.ink);
+  rect(g, 27, 50, 12, 2, P.ink);
 }
 
-/** The collection shelf: binders, card boxes and boosters on three shelves under a top for figurines. */
 function blockBookshelf(g: Graphics, w: number, h: number): void {
-  block(g, 0, 8, w, h - 8, 4, P.wood);
-  rect(g, 3, 13, w - 6, h - 24, P.woodDeep);
-  const shelves = [13, 29, 45] as const;
-  const fills = [
-    [P.fabricBlue, P.red, P.poison, P.fortress, P.purple, P.oliveLight],
-    [P.oliveLight, P.coin, P.red, P.fabricBlue],
-    [P.purple, P.purple, P.purple, P.linen],
-  ] as const;
-  shelves.forEach((top, i) => {
-    const colors = fills[i] ?? fills[0];
-    const slot = Math.floor((w - 8) / colors.length);
-    colors.forEach((color, j) => {
-      const height = i === 0 ? 12 : 9;
-      box(g, 4 + j * slot, top + 14 - height, slot - 1, height, color);
-    });
-    rect(g, 3, top + 14, w - 6, 2, P.woodLight);
-  });
-  // Figurine stands on top (the figurines come with the real sprite).
-  for (const fx of [8, 24, 40] as const) block(g, fx, 2, 9, 7, 3, P.beigeDark);
+  block(g, 0, 6, w, h - 6, 6, P.wood);
+  rect(g, 2, 13, w - 4, h - 18, P.woodDeep);
+  const colors = [P.oliveDark, P.fabricBlue, P.red, P.olive, P.coin, P.fabricBlue, P.oliveDark, P.red] as const;
+  for (const top of [14, 26] as const) {
+    colors.forEach((c, i) => { box(g, 3 + i * 4, top, 4, 10, c); });
+    rect(g, 2, top + 10, w - 4, 2, P.woodLight);
+  }
 }
 
-/** The display cabinet: a lit glass case with three shelves for the favourites (CABINET_CARDS). */
-function blockCabinet(g: Graphics, w: number, h: number): void {
-  box(g, 0, 0, w, h, P.wood);
-  rect(g, 1, 1, w - 2, 2, P.woodLight);
-  rect(g, 2, 4, w - 4, h - 8, P.sky);
-  for (let shelf = 0; shelf < 3; shelf++) {
+/** The box shelf (the display cabinet): two rows of three card boxes, where the favourites sit, and figurine stands on top. */
+function blockBoxShelf(g: Graphics, w: number, h: number): void {
+  block(g, 0, 6, w, h - 6, 6, P.wood);
+  rect(g, 2, 13, w - 4, h - 18, P.woodDeep);
+  const boxColors = [P.oliveDark, P.fabricBlue, P.coin] as const;
+  for (let shelf = 0; shelf < 2; shelf++) {
     const top = CABINET_CARDS.top - 2 + shelf * CABINET_CARDS.shelfStep;
-    rect(g, 2, top - 2, w - 4, 2, P.glow, 0.8);
-    rect(g, 2, top, w - 4, 3, P.glow, 0.35);
+    for (let i = 0; i < 3; i++) box(g, CABINET_CARDS.left - 2 + i * CABINET_CARDS.step, top, CABINET_CARDS.width + 4, CABINET_CARDS.height + 2, pick(boxColors, i + shelf, P.olive));
     rect(g, 2, top + CABINET_CARDS.height + 2, w - 4, 1, P.woodLight);
   }
-  rect(g, w - 5, 5, 1, h - 10, P.highlight, 0.5);
-  rect(g, 1, h - 4, w - 2, 3, P.woodDark);
+  for (const fx of [6, 17, 28] as const) block(g, fx, 0, 7, 6, 3, P.beigeDark);
 }
 
-/** The card table: a play mat, card boxes and boosters on a table, with two stools in front. */
+/** The card table: a bare wooden top on four legs (cards and boosters come with the real sprite). */
 function blockCardTable(g: Graphics, w: number, h: number): void {
-  block(g, 0, 6, w, 30, 24, P.wood);
-  rect(g, 14, 10, 26, 16, P.oliveDark);
-  rect(g, 15, 11, 24, 14, P.olive);
-  for (let c = 0; c < 3; c++) for (let r = 0; r < 2; r++) box(g, 17 + c * 7, 12 + r * 6, 6, 5, P.purple);
-  for (const [bx, color] of [[3, P.poison], [3, P.fortress]] as const) block(g, bx, color === P.poison ? 9 : 17, 9, 7, 4, color);
-  // Boosters (TABLE_BOOSTERS twinkles over them).
-  box(g, 45, 10, 6, 9, P.fortress);
-  box(g, 51, 11, 6, 9, P.purple);
-  rect(g, 3, 36, 3, 6, P.woodDark);
-  rect(g, w - 6, 36, 3, 6, P.woodDark);
-  for (const sx of [12, 38] as const) {
-    block(g, sx, 38, 14, 8, 5, P.olive);
-    rect(g, sx + 2, 46, 2, h - 46, P.woodDark);
-    rect(g, sx + 10, 46, 2, h - 46, P.woodDark);
-  }
+  block(g, 0, 0, w, h - 6, h - 12, P.woodLight);
+  for (let y = 4; y < h - 14; y += 6) rect(g, 2, y, w - 4, 1, P.wood, 0.4);
+  for (const lx of [2, w - 6] as const) rect(g, lx, h - 6, 4, 6, P.woodDark);
 }
 
-/** The bean bag: a soft olive lump with a dimple where you sit. */
-function blockBeanBag(g: Graphics, w: number, h: number): void {
+function blockStool(g: Graphics, w: number, h: number): void {
+  outlinedEllipse(g, w / 2, 5, w / 2, 5, P.olive);
+  rect(g, w / 2 - 1, 3, 2, 2, P.coin);
+  rect(g, 3, 10, 2, h - 10, P.woodDark);
+  rect(g, w - 5, 10, 2, h - 10, P.woodDark);
+}
+
+function blockPouf(g: Graphics, w: number, h: number): void {
   outlinedEllipse(g, w / 2, h / 2 + 1, w / 2, h / 2 - 1, P.oliveDark);
-  ellipse(g, w / 2 - 1, h / 2 - 2, w / 2 - 3, h / 2 - 4, P.olive);
-  ellipse(g, w / 2 + 2, h / 2, 6, 4, P.oliveDark);
+  ellipse(g, w / 2, h / 2 - 2, w / 2 - 3, h / 2 - 5, P.olive);
+  rect(g, w / 2 - 1, h / 2 - 3, 2, 2, P.coin);
 }
 
-/** The cat bed: a round cushion with a sleeping cat curled on it. */
-function blockCatBed(g: Graphics, w: number, h: number): void {
-  outlinedEllipse(g, w / 2, h / 2 + 2, w / 2, h / 2 - 2, P.oliveDark);
-  ellipse(g, w / 2, h / 2 + 1, w / 2 - 4, h / 2 - 5, P.olive);
-  outlinedEllipse(g, w / 2, h / 2, 10, 6, P.linen);
-  ellipse(g, w / 2 - 3, h / 2 - 1, 6, 4, P.catOrange);
+function blockCushion(g: Graphics, w: number, h: number): void {
+  box(g, 0, 0, w, h, P.olive, P.oliveDark);
+  rect(g, 2, 2, w - 4, h - 4, P.oliveLight, 0.5);
+  rect(g, w / 2 - 1, h / 2 - 1, 2, 2, P.oliveDark);
 }
 
-/** A potted plant: a round green crown over a terracotta pot. */
+function blockLowShelf(g: Graphics, w: number, h: number): void {
+  block(g, 0, 16, w, h - 16, 6, P.wood);
+  rect(g, 2, 24, w - 4, h - 28, P.woodDeep);
+  for (let i = 0; i < 6; i++) box(g, 3 + i * 4, 26, 4, 8, pick([P.oliveDark, P.red, P.fabricBlue, P.coin] as const, i, P.red));
+  rect(g, 2, 34, w - 4, 2, P.woodLight);
+  outlinedEllipse(g, 9, 10, 7, 7, P.plant);
+  for (const [fx, fy] of [[6, 7], [11, 6], [9, 11]] as const) rect(g, fx, fy, 2, 2, P.highlight);
+  lantern(g, 20, 6);
+}
+
 function blockPlant(g: Graphics, w: number, h: number): void {
-  const potHeight = 11;
+  const potHeight = Math.min(12, Math.floor(h / 3));
   outlinedEllipse(g, w / 2, (h - potHeight) / 2 + 1, w / 2, (h - potHeight) / 2 + 1, P.plant);
   ellipse(g, w / 2 - 2, (h - potHeight) / 2 - 1, w / 2 - 4, (h - potHeight) / 2 - 3, P.plantLight);
-  block(g, 2, h - potHeight, w - 4, potHeight, 3, P.pot);
+  block(g, 3, h - potHeight, w - 6, potHeight, 3, P.pot);
 }
 
-// Rugs: finished art (they are part of the room's structure, not PixelLab props).
+function blockHangingPlant(g: Graphics, w: number, h: number): void {
+  rect(g, w / 2 - 1, 0, 2, 3, P.woodDeep);
+  for (let i = 0; i < 6; i++) rect(g, w / 2 - 4 + (i % 2) * 7, 3 + i, 1, 1, P.woodDeep);
+  block(g, w / 2 - 5, 9, 10, 7, 3, P.pot);
+  outlinedEllipse(g, w / 2, 17, w / 2, 7, P.plant);
+  for (const vx of [3, 8, 13] as const) rect(g, vx, 20, 2, h - 20 - (vx % 3) * 3, P.plantDark);
+}
 
-/** The card table's rug: olive with a cream border, a stitched inner line and vines in the corners. */
+function blockFrame(g: Graphics, w: number, h: number, art: number): void {
+  box(g, 0, 0, w, h, P.woodDark);
+  rect(g, 2, 2, w - 4, h - 4, art);
+  rect(g, 2, h - 5, w - 4, 3, shade(art, 0.7));
+}
+
+function blockCorkBoard(g: Graphics, w: number, h: number): void {
+  box(g, 0, 0, w, h, P.pot, P.woodDark);
+  for (const [nx, ny] of [[3, 3], [10, 2], [18, 4], [26, 3], [12, 9], [22, 9]] as const) {
+    rect(g, nx, ny, 6, 5, P.linen);
+    rect(g, nx + 2, ny, 1, 1, P.red);
+  }
+}
+
+// Flat floor pieces: finished art.
+
+/** The central rug: an olive border with diamond motifs around a woven cream middle, with fringes. */
 function paintRug(g: Graphics, w: number, h: number): void {
-  rect(g, 0, 0, w, h, P.oliveDark);
-  rect(g, 1, 1, w - 2, h - 2, P.linen);
-  rect(g, 1, 1, w - 2, 1, P.highlight, 0.6);
-  rect(g, 5, 5, w - 10, h - 10, P.oliveDark);
-  rect(g, 6, 6, w - 12, h - 12, P.olive);
-  for (let x = 9; x < w - 9; x += 3) {
-    rect(g, x, 8, 2, 1, P.oliveLight);
-    rect(g, x, h - 9, 2, 1, P.oliveLight);
+  for (let y = 0; y < h; y += 2) {
+    rect(g, 0, y, 2, 1, P.linenShade);
+    rect(g, w - 2, y, 2, 1, P.linenShade);
   }
-  for (let y = 10; y < h - 10; y += 3) {
-    rect(g, 8, y, 1, 2, P.oliveLight);
-    rect(g, w - 9, y, 1, 2, P.oliveLight);
+  box(g, 2, 0, w - 4, h, P.olive, P.oliveDark);
+  rect(g, 5, 3, w - 10, h - 6, P.linen);
+  rect(g, 6, 4, w - 12, h - 8, P.olive);
+  rect(g, 10, 8, w - 20, h - 16, P.oliveDark);
+  rect(g, 11, 9, w - 22, h - 18, P.linen);
+  for (let y = 10; y < h - 10; y++) for (let x = 12 + (y % 2); x < w - 12; x += 2) rect(g, x, y, 1, 1, P.linenShade, 0.5);
+  const diamond = ['..l..', '.lll.', 'lllll', '.lll.', '..l..'];
+  for (const dx of [w / 2 - 2, w / 2 - 12, w / 2 + 8]) {
+    rows(g, Math.round(dx), 2, diamond.slice(1, 4), { l: P.linen });
+    rows(g, Math.round(dx), h - 5, diamond.slice(1, 4), { l: P.linen });
   }
-  const vine = ['.l..l', 'lll.l', '.llll', '..ll.', '...l.'];
-  for (const [vx, vy] of [[11, 11], [w - 16, 11], [11, h - 16], [w - 16, h - 16]] as const) rows(g, vx, vy, vine, { l: P.oliveLight });
-  // Wear in the middle, where the table stands.
-  rect(g, 14, 14, w - 28, h - 28, P.oliveLight, 0.12);
+  for (const dy of [h / 2 - 2, h / 2 - 12, h / 2 + 8]) {
+    rows(g, 3, Math.round(dy), diamond, { l: P.linen });
+    rows(g, w - 8, Math.round(dy), diamond, { l: P.linen });
+  }
 }
 
-/** The lounge's round rug: cream with a ring of green leaves. */
-function paintRoundRug(g: Graphics, w: number, h: number): void {
-  const cx = w / 2;
-  const cy = h / 2;
-  ellipse(g, cx, cy, cx, cy, P.linenShade);
-  ellipse(g, cx, cy, cx - 1, cy - 1, P.linen);
-  ellipse(g, cx, cy, cx - 6, cy - 4, P.oliveLight);
-  ellipse(g, cx, cy, cx - 7, cy - 5, P.linen);
-  for (let i = 0; i < 18; i++) {
-    const a = (i / 18) * Math.PI * 2;
-    const lx = Math.round(cx + Math.cos(a) * (cx - 10));
-    const ly = Math.round(cy + Math.sin(a) * (cy - 7));
-    rect(g, lx, ly, 2, 1, P.olive);
-    rect(g, lx + (Math.cos(a) > 0 ? 1 : -1), ly - 1, 1, 1, P.oliveLight);
-  }
-  ellipse(g, cx - 4, cy - 3, cx - 16, cy - 12, P.highlight, 0.25);
-}
-
-/** The doormat inside the doorway: green with a cream diamond pattern. */
+/** The doormat inside the doorway: olive with a row of cream diamonds. */
 function paintDoormat(g: Graphics, w: number, h: number): void {
   box(g, 0, 0, w, h, P.olive, P.oliveDark);
   rect(g, 2, 2, w - 4, h - 4, P.oliveDark);
   rect(g, 3, 3, w - 6, h - 6, P.olive);
-  rows(g, Math.floor(w / 2) - 6, Math.floor(h / 2) - 2, ['.l..l...l..l.', 'l..l.l.l.l..l', '.l..l...l..l.'], { l: P.linen });
+  rows(g, Math.floor(w / 2) - 8, Math.floor(h / 2) - 1, ['.l...l...l.', 'lll.lll.lll', '.l...l...l.'], { l: P.coin });
 }
 
 /**

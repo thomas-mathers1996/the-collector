@@ -2,34 +2,55 @@ import type { Rect } from './geometry';
 
 /**
  * The bedroom's layout (GDD §3, STYLE_GUIDE.md §4, docs/ROOM_ART_PLAN.md): a
- * top-down, three-quarter view on a 16-pixel grid, 18×12 tiles, laid out in
- * zones after the main room reference. The back wall takes the top three
- * rows; the bed, computer desk and collection shelf stand against it, the
- * display cabinet against the left wall, the card table on its rug at the
- * right, a bean bag at the bottom left and the cat at the bottom right.
- * Coordinates are room pixels with the origin at the room's top-left corner;
- * the game layer scales them by a whole number and centres the room.
+ * top-down, three-quarter view, 16×12 tiles of 16 pixels, laid out like the
+ * dark-plank target image chosen on 2026-12-05. The room is an empty shell
+ * (floor, back wall, window, frame and door) with every piece of furniture
+ * and decor as its own sprite, so the player can decorate it later: each
+ * footprint sits on the `GRID` (8 room pixels). The back wall takes the top
+ * two rows. Coordinates are room pixels with the origin at the room's
+ * top-left corner; the game layer scales them by a whole number.
  */
 export const TILE = 16;
 
+/** The placement grid: every floor footprint starts and ends on it (for decorating later). */
+export const GRID = 8;
+
 export const ROOM = {
-  widthTiles: 18,
+  widthTiles: 16,
   heightTiles: 12,
-  width: 18 * TILE,
+  width: 16 * TILE,
   height: 12 * TILE,
-  /** Where the floor is: the back wall above it, thin side and front walls around it. */
-  floor: { x: 8, y: 3 * TILE, width: 18 * TILE - 16, height: 9 * TILE - 8 },
+  /** Where the floor is: the back wall above it; the frame around the room is drawn outside it. */
+  floor: { x: 0, y: 2 * TILE, width: 16 * TILE, height: 10 * TILE },
 } as const;
 
 export type Facing = 'up' | 'down' | 'left' | 'right';
 
-/** Furniture the player can use, each with one job (GDD §3). The "desk" is the card table. */
+/** Furniture the player can use, each with one job (GDD §3). The "desk" is the card table; the "cabinet" is the box shelf with the figurines. */
 export type InteractableId = 'computer' | 'desk' | 'bookshelf' | 'cabinet' | 'bed';
 
-/** Decoration that only makes the room feel lived in (STYLE_GUIDE.md §2: cosy and owned). */
-export type DecorId = 'nightstand' | 'beanBag' | 'catBed' | 'plant' | 'tallPlant' | 'rug' | 'roundRug' | 'doormat';
+/** Decoration (STYLE_GUIDE.md §2: cosy and owned): standing pieces, flat floor pieces and things hung on the wall. */
+export type DecorId =
+  | 'nightstand'
+  | 'stool'
+  | 'pouf'
+  | 'cushion'
+  | 'lowShelf'
+  | 'plant'
+  | 'cornerPlant'
+  | 'tallPlant'
+  | 'rug'
+  | 'doormat'
+  | 'hangingPlant'
+  | 'poster'
+  | 'corkBoard'
+  | 'smallPoster'
+  | 'picture';
 
 export type FurnitureId = InteractableId | DecorId;
+
+/** Where a piece lives: standing on the floor (it blocks the way), lying flat on the floor, or hung on the back wall. */
+export type Placement = 'floor' | 'flat' | 'wall';
 
 /** A feet position and the way the player faces there. */
 export interface Spot {
@@ -40,97 +61,52 @@ export interface Spot {
 
 export interface Furniture {
   id: FurnitureId;
-  /** Where the sprite is drawn (it may rise into the back wall). */
+  placement: Placement;
+  /** Where the sprite is drawn (a standing piece may rise into the back wall). */
   sprite: Rect;
-  /** The floor area the player cannot walk through, or null for flat things like rugs. */
+  /** The floor area the player cannot walk through, on the grid; null for flat and wall pieces. */
   collision: Rect | null;
   /** For usable furniture: the prompt verb and where the player stands after closing its screen, facing it. */
   use: { prompt: string; spot: Spot } | null;
 }
 
+const standing = (id: FurnitureId, sprite: Rect, collision: Rect, use: Furniture['use'] = null): Furniture => ({ id, placement: 'floor', sprite, collision, use });
+const flat = (id: DecorId, sprite: Rect): Furniture => ({ id, placement: 'flat', sprite, collision: null, use: null });
+const onWall = (id: DecorId, sprite: Rect): Furniture => ({ id, placement: 'wall', sprite, collision: null, use: null });
+const r = (x: number, y: number, width: number, height: number): Rect => ({ x, y, width, height });
+
 export const FURNITURE: readonly Furniture[] = [
-  {
-    id: 'bed',
-    sprite: { x: 26, y: 28, width: 40, height: 66 },
-    collision: { x: 26, y: 48, width: 40, height: 46 },
-    use: { prompt: 'Sleep', spot: { x: 46, y: 106, facing: 'up' } },
-  },
-  {
-    id: 'nightstand',
-    sprite: { x: 8, y: 30, width: 18, height: 34 },
-    collision: { x: 8, y: 48, width: 18, height: 16 },
-    use: null,
-  },
-  {
-    id: 'computer',
-    sprite: { x: 140, y: 20, width: 64, height: 52 },
-    collision: { x: 140, y: 48, width: 64, height: 22 },
-    use: { prompt: 'Use the computer', spot: { x: 172, y: 82, facing: 'up' } },
-  },
-  {
-    id: 'tallPlant',
-    sprite: { x: 205, y: 32, width: 16, height: 38 },
-    collision: { x: 207, y: 58, width: 12, height: 12 },
-    use: null,
-  },
-  {
-    id: 'bookshelf',
-    sprite: { x: 222, y: 2, width: 56, height: 68 },
-    collision: { x: 222, y: 48, width: 56, height: 22 },
-    use: { prompt: 'Open the binder', spot: { x: 250, y: 82, facing: 'up' } },
-  },
-  {
-    id: 'cabinet',
-    sprite: { x: 8, y: 92, width: 22, height: 48 },
-    collision: { x: 8, y: 112, width: 22, height: 28 },
-    use: { prompt: 'Look at the display cabinet', spot: { x: 40, y: 130, facing: 'left' } },
-  },
-  {
-    id: 'desk',
-    sprite: { x: 206, y: 96, width: 64, height: 54 },
-    collision: { x: 206, y: 112, width: 64, height: 38 },
-    use: { prompt: 'Use the desk', spot: { x: 196, y: 130, facing: 'right' } },
-  },
-  {
-    id: 'beanBag',
-    sprite: { x: 30, y: 138, width: 34, height: 30 },
-    collision: { x: 32, y: 150, width: 30, height: 16 },
-    use: null,
-  },
-  {
-    id: 'plant',
-    sprite: { x: 8, y: 156, width: 18, height: 28 },
-    collision: { x: 9, y: 172, width: 16, height: 12 },
-    use: null,
-  },
-  {
-    id: 'catBed',
-    sprite: { x: 238, y: 160, width: 34, height: 22 },
-    collision: { x: 240, y: 166, width: 30, height: 14 },
-    use: null,
-  },
-  {
-    id: 'rug',
-    sprite: { x: 196, y: 100, width: 82, height: 60 },
-    collision: null,
-    use: null,
-  },
-  {
-    id: 'roundRug',
-    sprite: { x: 20, y: 140, width: 68, height: 40 },
-    collision: null,
-    use: null,
-  },
-  {
-    id: 'doormat',
-    sprite: { x: 128, y: 174, width: 32, height: 10 },
-    collision: null,
-    use: null,
-  },
+  // Bed corner.
+  standing('bed', r(8, 32, 40, 88), r(8, 40, 40, 80), { prompt: 'Sleep', spot: { x: 28, y: 132, facing: 'up' } }),
+  standing('nightstand', r(48, 28, 16, 36), r(48, 40, 16, 24)),
+  // Computer desk with its chair.
+  standing('computer', r(72, 20, 64, 54), r(72, 32, 64, 40), { prompt: 'Use the computer', spot: { x: 104, y: 84, facing: 'up' } }),
+  // The collection: binders on the left, card boxes and figurines on the right.
+  standing('bookshelf', r(144, 12, 40, 44), r(144, 32, 40, 24), { prompt: 'Open the binder', spot: { x: 164, y: 68, facing: 'up' } }),
+  standing('cabinet', r(184, 12, 40, 44), r(184, 32, 40, 24), { prompt: 'Look at the display cabinet', spot: { x: 204, y: 68, facing: 'up' } }),
+  standing('tallPlant', r(230, 24, 20, 32), r(232, 40, 16, 16)),
+  // The middle of the room and the card table.
+  flat('rug', r(72, 80, 96, 64)),
+  standing('desk', r(192, 72, 56, 64), r(192, 80, 56, 48), { prompt: 'Use the desk', spot: { x: 220, y: 140, facing: 'up' } }),
+  standing('stool', r(176, 92, 16, 20), r(176, 104, 16, 8)),
+  // Bottom left: a low shelf and a plant.
+  standing('lowShelf', r(8, 138, 32, 50), r(8, 160, 32, 24)),
+  standing('plant', r(44, 154, 24, 32), r(48, 176, 16, 8)),
+  // Bottom right: a cushion, a pouf and a plant.
+  flat('cushion', r(176, 162, 24, 18)),
+  standing('pouf', r(200, 152, 28, 32), r(200, 168, 24, 16)),
+  standing('cornerPlant', r(230, 144, 22, 36), r(232, 168, 16, 16)),
+  flat('doormat', r(112, 180, 32, 12)),
+  // On the back wall.
+  onWall('hangingPlant', r(6, 2, 18, 30)),
+  onWall('poster', r(74, 4, 16, 20)),
+  onWall('corkBoard', r(94, 6, 36, 16)),
+  onWall('smallPoster', r(132, 6, 12, 14)),
+  onWall('picture', r(236, 6, 14, 14)),
 ];
 
 /** Where a new session starts: up and out of bed, at its foot (GDD §3). */
-export const START_SPOT: Spot = { x: 46, y: 106, facing: 'down' };
+export const START_SPOT: Spot = { x: 28, y: 132, facing: 'down' };
 
 export function furniture(id: FurnitureId): Furniture {
   const found = FURNITURE.find((f) => f.id === id);
