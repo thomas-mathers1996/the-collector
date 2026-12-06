@@ -82,7 +82,7 @@ const sprite = (dx: number, dy: number, width: number, height: number): Furnitur
 
 export const FURNITURE_DEFS: readonly FurnitureDef[] = [
   // The five pieces with a job.
-  def({ id: 'bed', name: 'Bed', kind: 'corner', side: 'left', footprint: { w: 5, h: 11 }, sprite: sprite(0, 0, 40, 88), use: { prompt: 'Sleep', sides: ['front', 'right'] }, storable: false }),
+  def({ id: 'bed', name: 'Bed', kind: 'backWall', footprint: { w: 5, h: 11 }, sprite: sprite(0, 0, 40, 88), use: { prompt: 'Sleep', sides: ['front', 'right'] }, storable: false }),
   def({ id: 'computer', name: 'Computer desk', kind: 'backWall', footprint: { w: 8, h: 5 }, sprite: sprite(0, -12, 64, 54), use: { prompt: 'Use the computer', sides: ['front'] }, storable: false }),
   def({ id: 'bookshelf', name: 'Binder shelf', kind: 'backWall', footprint: { w: 5, h: 3 }, sprite: sprite(0, -20, 40, 44), use: { prompt: 'Open the binder', sides: ['front'] }, storable: false }),
   def({ id: 'cabinet', name: 'Box shelf', kind: 'backWall', footprint: { w: 5, h: 3 }, sprite: sprite(0, -20, 40, 44), use: { prompt: 'Look at the display cabinet', sides: ['front'] }, storable: false }),

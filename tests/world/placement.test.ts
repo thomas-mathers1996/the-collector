@@ -77,11 +77,13 @@ describe('the default layout', () => {
 describe('placement rules (docs/ROOM_PLACEMENT_PLAN.md §4)', () => {
   const L = DEFAULT_LAYOUT;
 
-  it('keeps back-wall pieces on the wall line and corner pieces in their corner', () => {
+  it('keeps back-wall pieces on the wall line, and lets the bed slide along it', () => {
     expect(refusalOf(movePiece(L, uidOf(L, 'nightstand'), 5, 6))).toBe('needs_back_wall');
     expect(refusalOf(movePiece(L, uidOf(L, 'bookshelf'), 18, 5))).toBe('needs_back_wall');
-    expect(refusalOf(movePiece(L, uidOf(L, 'bed'), 1, 4))).toBe('needs_side_wall');
     expect(refusalOf(movePiece(L, uidOf(L, 'bed'), 0, 5))).toBe('needs_back_wall');
+    const stored = storePiece(L, uidOf(L, 'nightstand'));
+    if (!stored.ok) throw new Error('the nightstand can be stored');
+    expect(refusalOf(movePiece(stored.layout, uidOf(L, 'bed'), 3, 4))).toBe('accepted');
   });
 
   it('keeps wall pieces on the wall and floor pieces on the floor', () => {
