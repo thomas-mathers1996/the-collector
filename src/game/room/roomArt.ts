@@ -130,7 +130,7 @@ export const COMPUTER_CURSOR = { x: 33, y: 10, width: 2, height: 2 } as const;
 export const TABLE_BOOSTERS = { x: 34, y: 6, width: 16, height: 12 } as const;
 
 /** Sprite pixels on the box shelf (the display cabinet): where RoomScene draws the favourites, three per shelf. */
-export const CABINET_CARDS = { width: 6, height: 8, left: 6, step: 10, top: 18, shelfStep: 11, perShelf: 3 } as const;
+export const CABINET_CARDS = { width: 6, height: 8, left: 5, step: 11, top: 21, shelfStep: 10, perShelf: 3 } as const;
 
 /** How far the shell image reaches outside the room on each side, in room pixels: the frame, deeper at the bottom for the doorway. */
 export const SHELL_INSET = { left: 6, top: 8, right: 6, bottom: 11 } as const;
@@ -428,10 +428,10 @@ type PieceLight =
 const PIECE_LIGHTS: Partial<Record<FurnitureId, readonly PieceLight[]>> = {
   nightstand: [{ kind: 'lantern', x: 10, y: 4 }],
   computer: [
-    { kind: 'lantern', x: 58, y: 10 },
-    { kind: 'screen', x: 36, y: 10 },
+    { kind: 'lantern', x: 53, y: 16 },
+    { kind: 'screen', x: 31, y: 13 },
   ],
-  lowShelf: [{ kind: 'lantern', x: 22, y: 14 }],
+  lowShelf: [{ kind: 'lantern', x: 24, y: 16 }],
   bookshelf: [{ kind: 'shelfGlow' }],
   cabinet: [{ kind: 'shelfGlow' }],
   window: [{ kind: 'window' }],
@@ -457,7 +457,7 @@ function addLight(light: LightMap, pieces: readonly Furniture[]): void {
           // Amber glow under the shelf, spilling onto the floor.
           const left = sx + 2;
           const right = sx + width - 2;
-          const top = sy + 38;
+          const top = sy + 41;
           light.light(P.glow, { x: left, y: top, width: right - left, height: 20 }, (x, y) => {
             const edge = Math.min(1, (x - left) / 6, (right - x) / 6);
             return Math.max(0, edge) * (1 - (y - top) / 20) ** 2 * 0.55;
