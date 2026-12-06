@@ -67,7 +67,7 @@ export const DEFAULT_LAYOUT: RoomLayout = {
     p(16, 'hangingPlant', 0, 0),
     p(17, 'window', 4, 0),
     p(18, 'poster', 9, 0),
-    p(19, 'corkBoard', 11, 0),
+    p(19, 'corkBoard', 12, 0),
     p(20, 'smallPoster', 16, 0),
     p(21, 'picture', 29, 0),
   ],

@@ -134,22 +134,24 @@ From `src/content/furniture.ts` and the default layout in `src/world/layout.ts`;
 | `bookshelf.png` | Binder shelf | back wall | 40×44 | 5×3 | 0, -20 | 18, 4 |
 | `cabinet.png` | Box shelf | back wall | 40×44 | 5×3 | 0, -20 | 23, 4 |
 | `desk.png` | Card table | free | 56×64 | 7×7 | 0, -8 | 24, 10 |
-| `nightstand.png` | Nightstand | back wall | 16×36 | 2×4 | 0, -4 | 5, 4 |
+| `nightstand.png` | Nightstand | back wall | 20×31 | 3×3 | 2, -8 | 5, 4 |
 | `tallPlant.png` | Plant by the shelf | free | 20×32 | 2×2 | -2, -16 | 29, 5 |
 | `stool.png` | Stool | free | 16×20 | 2×1 | 0, -12 | 22, 13 |
 | `lowShelf.png` | Low shelf | free | 32×50 | 4×3 | 0, -22 | 1, 20 |
 | `plant.png` | Floor plant | free | 24×32 | 2×1 | -4, -22 | 6, 22 |
-| `pouf.png` | Pouf | free | 28×32 | 3×2 | 0, -16 | 25, 21 |
+| `pouf.png` | Pouf | free | 28×26 | 3×2 | -2, -10 | 25, 21 |
 | `cornerPlant.png` | Corner plant | free | 22×36 | 2×2 | -2, -24 | 29, 21 |
 | `rug.png` | Rug | flat | 96×64 | 12×8 | 0, 0 | 9, 10 |
 | `cushion.png` | Floor cushion | flat | 24×18 | 3×3 | 0, 2 | 22, 20 |
 | `doormat.png` | Doormat (never moves) | flat | 32×12 | 4×2 | 0, 4 | 14, 22 |
-| `hangingPlant.png` | Hanging plant | wall | 18×30 | 3×4 | 3, 2 | 0, 0 |
+| `hangingPlant.png` | Hanging plant | wall | 19×31 | 3×4 | 2, 1 | 0, 0 |
 | `window.png` | Window | wall | 40×24 | 5×4 | 0, 4 | 4, 0 |
-| `poster.png` | Poster | wall | 16×20 | 2×4 | 0, 4 | 9, 0 |
-| `corkBoard.png` | Cork board | wall | 36×16 | 5×4 | 2, 6 | 11, 0 |
-| `smallPoster.png` | Small picture | wall | 12×14 | 2×4 | 2, 6 | 16, 0 |
-| `picture.png` | Picture | wall | 14×14 | 2×4 | 1, 6 | 29, 0 |
+| `poster.png` | Poster | wall | 22×28 | 3×4 | 1, 2 | 9, 0 |
+| `corkBoard.png` | Cork board | wall | 30×24 | 4×4 | 1, 4 | 12, 0 |
+| `smallPoster.png` | Small picture | wall | 16×21 | 2×4 | 0, 6 | 16, 0 |
+| `picture.png` | Picture | wall | 22×21 | 3×4 | 1, 6 | 29, 0 |
+
+**PixelLab batch 1 (2026-12-06).** One `create_1_direction_object` call at size 32 (10 generations, 64 candidates, the room palette passed as `palette`) gave a consistent set; the sheets are in `art/room/pixellab/batch1-sheet-*.png`. Ten pieces now use it (pouf, the three floor plants, the hanging plant, the poster, the cork board, both small pictures, the nightstand); the sizes of the nightstand and the wall pieces grew to fit that art (table above). Stool, cushion and cat candidates came out too big for their footprints; the batch also offered extras for later decorating (booster stack, lantern, flower pot, card box, chest, chair, wall shelf, clock, backpack and more). Pixflux one-offs at the exact size work for big pieces (the bed) but drew the shelves narrow and off-style.
 
 Rules for a new piece (tested in `tests/world/placement.test.ts`):
 

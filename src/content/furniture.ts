@@ -88,24 +88,24 @@ export const FURNITURE_DEFS: readonly FurnitureDef[] = [
   def({ id: 'cabinet', name: 'Box shelf', kind: 'backWall', footprint: { w: 5, h: 3 }, sprite: sprite(0, -20, 40, 44), use: { prompt: 'Look at the display cabinet', sides: ['front'] }, storable: false }),
   def({ id: 'desk', name: 'Card table', kind: 'free', footprint: { w: 7, h: 7 }, sprite: sprite(0, -8, 56, 64), use: { prompt: 'Use the desk', sides: ['front', 'left', 'right', 'back'] }, storable: false }),
   // Standing decoration.
-  def({ id: 'nightstand', name: 'Nightstand', kind: 'backWall', footprint: { w: 2, h: 4 }, sprite: sprite(0, -4, 16, 36), storable: true }),
+  def({ id: 'nightstand', name: 'Nightstand', kind: 'backWall', footprint: { w: 3, h: 3 }, sprite: sprite(2, -8, 20, 31), storable: true }),
   def({ id: 'tallPlant', name: 'Plant by the shelf', kind: 'free', footprint: { w: 2, h: 2 }, sprite: sprite(-2, -16, 20, 32), storable: true }),
   def({ id: 'stool', name: 'Stool', kind: 'free', footprint: { w: 2, h: 1 }, sprite: sprite(0, -12, 16, 20), storable: true }),
   def({ id: 'lowShelf', name: 'Low shelf', kind: 'free', footprint: { w: 4, h: 3 }, sprite: sprite(0, -22, 32, 50), storable: true }),
   def({ id: 'plant', name: 'Floor plant', kind: 'free', footprint: { w: 2, h: 1 }, sprite: sprite(-4, -22, 24, 32), storable: true }),
-  def({ id: 'pouf', name: 'Pouf', kind: 'free', footprint: { w: 3, h: 2 }, sprite: sprite(0, -16, 28, 32), storable: true }),
+  def({ id: 'pouf', name: 'Pouf', kind: 'free', footprint: { w: 3, h: 2 }, sprite: sprite(-2, -10, 28, 26), storable: true }),
   def({ id: 'cornerPlant', name: 'Corner plant', kind: 'free', footprint: { w: 2, h: 2 }, sprite: sprite(-2, -24, 22, 36), storable: true }),
   // Flat on the floor.
   def({ id: 'rug', name: 'Rug', kind: 'flat', footprint: { w: 12, h: 8 }, sprite: sprite(0, 0, 96, 64), storable: true }),
   def({ id: 'cushion', name: 'Floor cushion', kind: 'flat', footprint: { w: 3, h: 3 }, sprite: sprite(0, 2, 24, 18), storable: true }),
   def({ id: 'doormat', name: 'Doormat', kind: 'flat', footprint: { w: 4, h: 2 }, sprite: sprite(0, 4, 32, 12), storable: false, fixed: true }),
   // On the back wall.
-  def({ id: 'hangingPlant', name: 'Hanging plant', kind: 'wallHung', footprint: { w: 3, h: WALL_ROWS }, sprite: sprite(3, 2, 18, 30), storable: true }),
+  def({ id: 'hangingPlant', name: 'Hanging plant', kind: 'wallHung', footprint: { w: 3, h: WALL_ROWS }, sprite: sprite(2, 1, 19, 31), storable: true }),
   def({ id: 'window', name: 'Window', kind: 'wallHung', footprint: { w: 5, h: WALL_ROWS }, sprite: sprite(0, 4, 40, 24), storable: false }),
-  def({ id: 'poster', name: 'Poster', kind: 'wallHung', footprint: { w: 2, h: WALL_ROWS }, sprite: sprite(0, 4, 16, 20), storable: true }),
-  def({ id: 'corkBoard', name: 'Cork board', kind: 'wallHung', footprint: { w: 5, h: WALL_ROWS }, sprite: sprite(2, 6, 36, 16), storable: true }),
-  def({ id: 'smallPoster', name: 'Small picture', kind: 'wallHung', footprint: { w: 2, h: WALL_ROWS }, sprite: sprite(2, 6, 12, 14), storable: true }),
-  def({ id: 'picture', name: 'Picture', kind: 'wallHung', footprint: { w: 2, h: WALL_ROWS }, sprite: sprite(1, 6, 14, 14), storable: true }),
+  def({ id: 'poster', name: 'Poster', kind: 'wallHung', footprint: { w: 3, h: WALL_ROWS }, sprite: sprite(1, 2, 22, 28), storable: true }),
+  def({ id: 'corkBoard', name: 'Cork board', kind: 'wallHung', footprint: { w: 4, h: WALL_ROWS }, sprite: sprite(1, 4, 30, 24), storable: true }),
+  def({ id: 'smallPoster', name: 'Small picture', kind: 'wallHung', footprint: { w: 2, h: WALL_ROWS }, sprite: sprite(0, 6, 16, 21), storable: true }),
+  def({ id: 'picture', name: 'Picture', kind: 'wallHung', footprint: { w: 3, h: WALL_ROWS }, sprite: sprite(1, 6, 22, 21), storable: true }),
 ];
 
 export function furnitureDef(id: FurnitureId): FurnitureDef {
