@@ -62,6 +62,13 @@ export const ROOM_PALETTE = {
   pot: 0xc8843a,
   potLight: 0xe0a25a,
   potDark: 0x8e5522,
+  // The rug and doormat, after Tom's target image: a tan weave in an olive-brown border.
+  rugTan: 0xdfa155,
+  rugTanLight: 0xeab063,
+  rugTanShade: 0xc98d45,
+  rugBorder: 0x7f6420,
+  rugBorderLight: 0x9a7a2c,
+  rugBorderDark: 0x5c4618,
   // Cream and linen for sheets, rugs and paper.
   linen: 0xf1e2c0,
   linenShade: 0xd6c19a,
@@ -245,6 +252,7 @@ export function roomLightTexture(scene: Phaser.Scene, room: ResolvedRoom, hidden
   draw(scene, key, ROOM.width, ROOM.height, (g) => {
     const light = new LightMap(ROOM.width, ROOM.height);
     paintStringLights(g);
+    addVignette(light);
     addLight(light, pieces);
     addFloorShadows(light, pieces);
     light.paint(g);
@@ -308,7 +316,7 @@ class LightMap {
 
   paint(g: Graphics): void {
     this.paintLayer(g, this.dark, P.ink, 0.045, 0.5);
-    for (const [color, layer] of this.layers) this.paintLayer(g, layer, color, 0.04, 0.45);
+    for (const [color, layer] of this.layers) this.paintLayer(g, layer, color, 0.04, 0.6);
   }
 
   /** Quantises each pixel to a multiple of `step` (dithered between levels) and draws runs of equal alpha. */
@@ -442,17 +450,17 @@ function addLight(light: LightMap, pieces: readonly Furniture[]): void {
     for (const spec of PIECE_LIGHTS[piece.id] ?? []) {
       switch (spec.kind) {
         case 'lantern':
-          light.glow(sx + spec.x, sy + spec.y, 22, 16, P.glow, 0.32);
-          light.glow(sx + spec.x, sy + spec.y + 18, 30, 14, P.glow, 0.2);
+          light.glow(sx + spec.x, sy + spec.y, 30, 22, P.glow, 0.55);
+          light.glow(sx + spec.x, sy + spec.y + 20, 42, 22, P.glow, 0.32);
           break;
         case 'shelfGlow': {
           // Amber glow under the shelf, spilling onto the floor.
           const left = sx + 2;
           const right = sx + width - 2;
           const top = sy + 38;
-          light.light(P.glow, { x: left, y: top, width: right - left, height: 14 }, (x, y) => {
+          light.light(P.glow, { x: left, y: top, width: right - left, height: 20 }, (x, y) => {
             const edge = Math.min(1, (x - left) / 6, (right - x) / 6);
-            return Math.max(0, edge) * (1 - (y - top) / 14) ** 2 * 0.4;
+            return Math.max(0, edge) * (1 - (y - top) / 20) ** 2 * 0.55;
           });
           break;
         }
@@ -471,6 +479,21 @@ function addLight(light: LightMap, pieces: readonly Furniture[]): void {
       }
     }
   }
+}
+
+/**
+ * The room's corners and edges in a soft dusk (Tom's target image is darker
+ * away from the middle), so the lamp pools read; the middle stays clear.
+ */
+function addVignette(light: LightMap): void {
+  const cx = ROOM.width / 2;
+  const cy = ROOM.height * 0.55;
+  light.shade({ x: 0, y: 0, width: ROOM.width, height: ROOM.height }, (x, y) => {
+    const dx = (x + 0.5 - cx) / (ROOM.width * 0.62);
+    const dy = (y + 0.5 - cy) / (ROOM.height * 0.62);
+    const d = Math.min(1, Math.sqrt(dx * dx + dy * dy));
+    return 0.04 + 0.26 * d * d * d;
+  });
 }
 
 /** Soft drop shadows below and to the right of every standing piece (light from the top left), fading out. */
@@ -699,34 +722,41 @@ function blockCorkBoard(g: Graphics, w: number, h: number): void {
 
 // Flat floor pieces: finished art.
 
-/** The central rug: an olive border with diamond motifs around a woven cream middle, with fringes. */
+/** The central rug (Tom's target image): an olive-brown border with tan diamond motifs and a tan line around a woven tan middle, with fringes. */
 function paintRug(g: Graphics, w: number, h: number): void {
   for (let y = 0; y < h; y += 2) {
-    rect(g, 0, y, 2, 1, P.linenShade);
-    rect(g, w - 2, y, 2, 1, P.linenShade);
+    rect(g, 0, y, 2, 1, P.rugTanLight);
+    rect(g, 0, y + 1, 1, 1, P.rugTanShade);
+    rect(g, w - 2, y, 2, 1, P.rugTanLight);
+    rect(g, w - 1, y + 1, 1, 1, P.rugTanShade);
   }
-  box(g, 2, 0, w - 4, h, P.olive, P.oliveDark);
-  rect(g, 5, 3, w - 10, h - 6, P.linen);
-  rect(g, 6, 4, w - 12, h - 8, P.olive);
-  rect(g, 10, 8, w - 20, h - 16, P.oliveDark);
-  rect(g, 11, 9, w - 22, h - 18, P.linen);
-  for (let y = 10; y < h - 10; y++) for (let x = 12 + (y % 2); x < w - 12; x += 2) rect(g, x, y, 1, 1, P.linenShade, 0.5);
+  box(g, 2, 0, w - 4, h, P.rugBorder, P.rugBorderDark);
+  rect(g, 3, 1, w - 6, 1, P.rugBorderLight);
+  rect(g, 7, 5, w - 14, h - 10, P.rugTan);
+  rect(g, 8, 6, w - 16, h - 12, P.rugBorder);
+  rect(g, 10, 8, w - 20, h - 16, P.rugBorderDark);
+  rect(g, 11, 9, w - 22, h - 18, P.rugTan);
+  for (let y = 10; y < h - 10; y++) {
+    for (let x = 12 + (y % 2); x < w - 12; x += 2) rect(g, x, y, 1, 1, y % 4 < 2 ? P.rugTanShade : P.rugTanLight, 0.6);
+  }
   const diamond = ['..l..', '.lll.', 'lllll', '.lll.', '..l..'];
   for (const dx of [w / 2 - 2, w / 2 - 12, w / 2 + 8]) {
-    rows(g, Math.round(dx), 2, diamond.slice(1, 4), { l: P.linen });
-    rows(g, Math.round(dx), h - 5, diamond.slice(1, 4), { l: P.linen });
+    rows(g, Math.round(dx), 1, diamond.slice(1, 4), { l: P.rugTan });
+    rows(g, Math.round(dx), h - 4, diamond.slice(1, 4), { l: P.rugTan });
   }
   for (const dy of [h / 2 - 2, h / 2 - 12, h / 2 + 8]) {
-    rows(g, 3, Math.round(dy), diamond, { l: P.linen });
-    rows(g, w - 8, Math.round(dy), diamond, { l: P.linen });
+    rows(g, 3, Math.round(dy), diamond.slice(0, 5).map((r) => r.slice(1, 4)), { l: P.rugTan });
+    rows(g, w - 6, Math.round(dy), diamond.slice(0, 5).map((r) => r.slice(1, 4)), { l: P.rugTan });
   }
+  for (const [cx, cy] of [[4, 2], [w - 7, 2], [4, h - 5], [w - 7, h - 5]] as const) rows(g, cx, cy, ['.l.', 'lll', '.l.'], { l: P.rugTanLight });
 }
 
-/** The doormat inside the doorway: olive with a row of cream diamonds. */
+/** The doormat inside the doorway: olive-brown with a row of gold diamonds, like the rug. */
 function paintDoormat(g: Graphics, w: number, h: number): void {
-  box(g, 0, 0, w, h, P.olive, P.oliveDark);
-  rect(g, 2, 2, w - 4, h - 4, P.oliveDark);
-  rect(g, 3, 3, w - 6, h - 6, P.olive);
+  box(g, 0, 0, w, h, P.rugBorder, P.rugBorderDark);
+  rect(g, 1, 1, w - 2, 1, P.rugBorderLight);
+  rect(g, 2, 2, w - 4, h - 4, P.rugTanShade);
+  rect(g, 3, 3, w - 6, h - 6, P.rugBorder);
   rows(g, Math.floor(w / 2) - 8, Math.floor(h / 2) - 1, ['.l...l...l.', 'lll.lll.lll', '.l...l...l.'], { l: P.coin });
 }
 

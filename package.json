@@ -17,7 +17,8 @@
     "lint": "eslint .",
     "sim": "tsx scripts/sim.ts",
     "art:snap": "tsx scripts/art/snap.ts",
-    "art:shell": "tsx scripts/art/shell.ts"
+    "art:shell": "tsx scripts/art/shell.ts",
+    "art:planks": "tsx scripts/art/planks.ts"
   },
   "dependencies": {
     "phaser": "^4.2.1"
