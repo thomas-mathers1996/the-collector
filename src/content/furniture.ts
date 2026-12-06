@@ -1,0 +1,115 @@
+/**
+ * The bedroom's furniture catalogue (docs/ROOM_PLACEMENT_PLAN.md §3.1): what
+ * each piece is, apart from where it stands. Pure data like the cards; the
+ * room's rules in `src/world` turn a layout of these into positions,
+ * collision and use spots.
+ *
+ * Sizes: `footprint` is in placement cells of 8 room pixels (`CELL`);
+ * `sprite` is in room pixels, relative to the footprint's top-left corner.
+ * A sprite may rise above its footprint (a shelf's front face, a plant's
+ * leaves) and overhang it sideways or downwards by at most
+ * `MAX_SPRITE_OVERHANG` pixels, so drawing by the floor line stays right.
+ *
+ * Ids are stable: once a layout is saved they are never renamed (like card ids).
+ */
+
+/** One placement cell, in room pixels (the room's `GRID`). */
+export const CELL = 8;
+
+/** How far a sprite may reach past its footprint to the sides or below it, in room pixels. */
+export const MAX_SPRITE_OVERHANG = 4;
+
+/** Furniture the player can use, each with one job (GDD §3). The "desk" is the card table; the "cabinet" is the box shelf with the figurines. */
+export type InteractableId = 'computer' | 'desk' | 'bookshelf' | 'cabinet' | 'bed';
+
+/** Decoration (STYLE_GUIDE.md §2: cosy and owned). */
+export type DecorId =
+  | 'nightstand'
+  | 'stool'
+  | 'pouf'
+  | 'cushion'
+  | 'lowShelf'
+  | 'plant'
+  | 'cornerPlant'
+  | 'tallPlant'
+  | 'rug'
+  | 'doormat'
+  | 'hangingPlant'
+  | 'poster'
+  | 'corkBoard'
+  | 'smallPoster'
+  | 'picture'
+  | 'window';
+
+export type FurnitureId = InteractableId | DecorId;
+
+/**
+ * How a piece may be placed (Tom's placement rule, docs/ROOM_ART_PLAN.md §9 notes):
+ * - `free`: stands anywhere on the floor; finished on every side.
+ * - `backWall`: stands with its back edge on the back wall line; slides along the wall only.
+ * - `corner`: a back-wall piece whose finished side also touches a side wall (`side`).
+ * - `flat`: lies on the floor and can be walked over; may lie under standing pieces.
+ * - `wallHung`: hangs in the back-wall strip; its footprint is the full strip height, so it slides left and right.
+ */
+export type FurnitureKind = 'free' | 'backWall' | 'corner' | 'flat' | 'wallHung';
+
+/** A side of a footprint where the player can stand to use the piece; `front` is below it, facing up. */
+export type UseSide = 'front' | 'left' | 'right' | 'back';
+
+export interface FurnitureDef {
+  id: FurnitureId;
+  name: string;
+  kind: FurnitureKind;
+  /** For corner pieces: the side wall its finished side goes against. */
+  side?: 'left' | 'right';
+  /** In cells. For wall-hung pieces, the wall area it takes (always the strip's full height). */
+  footprint: { w: number; h: number };
+  /** The sprite in room pixels, relative to the footprint's top-left (dy is negative when it rises above it). */
+  sprite: { dx: number; dy: number; width: number; height: number };
+  /** For usable pieces: the prompt verb and where the player may stand to use it, in order of preference. */
+  use?: { prompt: string; sides: readonly UseSide[] };
+  /** False for the pieces with a job: they always stay in the room. */
+  storable: boolean;
+  /** True for a piece that never moves (the doormat in the doorway). */
+  fixed?: boolean;
+}
+
+/** The back-wall strip is 4 cells high; wall-hung pieces take all of it. */
+export const WALL_ROWS = 4;
+
+const def = (d: FurnitureDef): FurnitureDef => d;
+const sprite = (dx: number, dy: number, width: number, height: number): FurnitureDef['sprite'] => ({ dx, dy, width, height });
+
+export const FURNITURE_DEFS: readonly FurnitureDef[] = [
+  // The five pieces with a job.
+  def({ id: 'bed', name: 'Bed', kind: 'corner', side: 'left', footprint: { w: 5, h: 11 }, sprite: sprite(0, 0, 40, 88), use: { prompt: 'Sleep', sides: ['front', 'right'] }, storable: false }),
+  def({ id: 'computer', name: 'Computer desk', kind: 'backWall', footprint: { w: 8, h: 5 }, sprite: sprite(0, -12, 64, 54), use: { prompt: 'Use the computer', sides: ['front'] }, storable: false }),
+  def({ id: 'bookshelf', name: 'Binder shelf', kind: 'backWall', footprint: { w: 5, h: 3 }, sprite: sprite(0, -20, 40, 44), use: { prompt: 'Open the binder', sides: ['front'] }, storable: false }),
+  def({ id: 'cabinet', name: 'Box shelf', kind: 'backWall', footprint: { w: 5, h: 3 }, sprite: sprite(0, -20, 40, 44), use: { prompt: 'Look at the display cabinet', sides: ['front'] }, storable: false }),
+  def({ id: 'desk', name: 'Card table', kind: 'free', footprint: { w: 7, h: 7 }, sprite: sprite(0, -8, 56, 64), use: { prompt: 'Use the desk', sides: ['front', 'left', 'right', 'back'] }, storable: false }),
+  // Standing decoration.
+  def({ id: 'nightstand', name: 'Nightstand', kind: 'backWall', footprint: { w: 2, h: 4 }, sprite: sprite(0, -4, 16, 36), storable: true }),
+  def({ id: 'tallPlant', name: 'Plant by the shelf', kind: 'free', footprint: { w: 2, h: 2 }, sprite: sprite(-2, -16, 20, 32), storable: true }),
+  def({ id: 'stool', name: 'Stool', kind: 'free', footprint: { w: 2, h: 1 }, sprite: sprite(0, -12, 16, 20), storable: true }),
+  def({ id: 'lowShelf', name: 'Low shelf', kind: 'free', footprint: { w: 4, h: 3 }, sprite: sprite(0, -22, 32, 50), storable: true }),
+  def({ id: 'plant', name: 'Floor plant', kind: 'free', footprint: { w: 2, h: 1 }, sprite: sprite(-4, -22, 24, 32), storable: true }),
+  def({ id: 'pouf', name: 'Pouf', kind: 'free', footprint: { w: 3, h: 2 }, sprite: sprite(0, -16, 28, 32), storable: true }),
+  def({ id: 'cornerPlant', name: 'Corner plant', kind: 'free', footprint: { w: 2, h: 2 }, sprite: sprite(-2, -24, 22, 36), storable: true }),
+  // Flat on the floor.
+  def({ id: 'rug', name: 'Rug', kind: 'flat', footprint: { w: 12, h: 8 }, sprite: sprite(0, 0, 96, 64), storable: true }),
+  def({ id: 'cushion', name: 'Floor cushion', kind: 'flat', footprint: { w: 3, h: 3 }, sprite: sprite(0, 2, 24, 18), storable: true }),
+  def({ id: 'doormat', name: 'Doormat', kind: 'flat', footprint: { w: 4, h: 2 }, sprite: sprite(0, 4, 32, 12), storable: false, fixed: true }),
+  // On the back wall.
+  def({ id: 'hangingPlant', name: 'Hanging plant', kind: 'wallHung', footprint: { w: 3, h: WALL_ROWS }, sprite: sprite(3, 2, 18, 30), storable: true }),
+  def({ id: 'window', name: 'Window', kind: 'wallHung', footprint: { w: 5, h: WALL_ROWS }, sprite: sprite(0, 4, 40, 24), storable: false }),
+  def({ id: 'poster', name: 'Poster', kind: 'wallHung', footprint: { w: 2, h: WALL_ROWS }, sprite: sprite(0, 4, 16, 20), storable: true }),
+  def({ id: 'corkBoard', name: 'Cork board', kind: 'wallHung', footprint: { w: 5, h: WALL_ROWS }, sprite: sprite(2, 6, 36, 16), storable: true }),
+  def({ id: 'smallPoster', name: 'Small picture', kind: 'wallHung', footprint: { w: 2, h: WALL_ROWS }, sprite: sprite(2, 6, 12, 14), storable: true }),
+  def({ id: 'picture', name: 'Picture', kind: 'wallHung', footprint: { w: 2, h: WALL_ROWS }, sprite: sprite(1, 6, 14, 14), storable: true }),
+];
+
+export function furnitureDef(id: FurnitureId): FurnitureDef {
+  const found = FURNITURE_DEFS.find((d) => d.id === id);
+  if (found === undefined) throw new Error(`No furniture "${id}".`);
+  return found;
+}

@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { FURNITURE, ROOM, type Facing, type FurnitureId, type Point } from '../../world';
+import { furniture, FURNITURE, ROOM, type Facing, type FurnitureId, type Point } from '../../world';
 import { TEXTURE_KEYS } from '../scenes/keys';
 
 /**
@@ -110,7 +110,13 @@ export const PLAYER_SIZE = { width: 24, height: 40 } as const;
 export const ARROW_ROWS = ['ooooooooo', 'offfffffo', '.offfffo.', '..offfo..', '...ofo...', '....o....'] as const;
 
 /** Room pixels: the window's glass on the back wall, where dust drifts in the light (roomTouches). */
-export const ROOM_WINDOW = { x: 34, y: 10, width: 30, height: 12 } as const;
+export const ROOM_WINDOW = windowGlass();
+
+/** The window's glass, from where the window hangs (its sprite has the glass 5 pixels in and 6 down). */
+function windowGlass(): { x: number; y: number; width: number; height: number } {
+  const sprite = furniture('window').sprite;
+  return { x: sprite.x + 5, y: sprite.y + 6, width: 30, height: 12 };
+}
 
 /** Sprite pixels on the computer: where its text cursor blinks (roomTouches). */
 export const COMPUTER_CURSOR = { x: 33, y: 10, width: 2, height: 2 } as const;

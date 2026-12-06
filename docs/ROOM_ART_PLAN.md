@@ -19,8 +19,8 @@ The camera is high above the room and looks almost straight down, tilted only a 
 
 - The room is **16×12 tiles of 16 room pixels (256×192)**, drawn at **×3** (768×576 on screen). Menus, portraits and card art stay at ×2.
 - The floor is y 32–191. The back wall is y 0–31.
-- Every floor footprint sits on the **8-pixel placement grid** (`GRID` in `src/world/room.ts`). That grid is what decorating moves pieces along.
-- Each piece has a `placement`: `floor` (stands on the floor and blocks the way), `flat` (lies on the floor and can be walked over, such as rugs) or `wall` (hangs in the wall strip).
+- Every footprint sits on the **8-pixel placement grid** (`GRID` in `src/world/room.ts`): the room is 32 cells across, with 4 rows of wall and 20 of floor. That grid is what decorating moves pieces along; the sizes are locked in §9a.
+- Each piece has a kind: `free` (stands anywhere on the floor), `backWall` (stands against the back wall), `corner` (back wall and a side wall), `flat` (lies on the floor and can be walked over, such as rugs) or `wallHung` (hangs in the wall strip). Standing kinds block the way.
 
 ## 3. The player and characters
 
@@ -86,17 +86,19 @@ Start every prompt with one of these style lines:
 
 ## 9. Props
 
+**The grid is locked (2026-12-05).** Every piece's kind, footprint and sprite size now live in code (`src/content/furniture.ts`, docs/ROOM_PLACEMENT_PLAN.md), and §9a below lists them. A PixelLab sprite must be exactly its sprite size; the game places it from its footprint. In the game (dev build) press **G** in the room to see the grid, each footprint in its kind's colour (green free-standing, blue back wall, purple corner, yellow flat, orange wall), each sprite's rectangle, the doorway and the use spots.
+
 "Footprint" is the floor area the piece blocks, in grid cells of 8 pixels (width × depth), and where it sits (room pixels, top-left). A piece against the back wall has a sprite taller than its footprint because its front face rises into the wall strip.
 
 | File | Piece | Placement | Sprite (w×h) | Footprint (cells) at | Prompt (after the style line) |
 | --- | --- | --- | --- | --- | --- |
-| `bed.png` | Bed (Sleep) | floor | 40×88 | 5×10 at (0, 40) | single wooden bed seen from above, round posts at the four corners, white pillow at the top, cream sheet, olive green quilt with a gold diamond pattern over the lower two thirds |
-| `nightstand.png` | Nightstand | floor, back wall | 16×36 | 2×3 at (40, 40) | small wooden bedside table against the wall, one drawer with a brass knob on its front, a glowing paper lantern on top |
-| `computer.png` | Computer desk (computer) | floor, back wall | 64×54 | 8×5 at (72, 32) | wooden desk against the wall, drawers at both ends of its front, a small laptop with a glowing teal screen in the middle, headphones on a stand at the left, a glowing lantern at the right, a round olive green stool on a wheeled base in front |
-| `bookshelf.png` | Binder shelf (binder) | floor, back wall | 40×44 | 5×3 at (144, 32) | low wooden shelf against the wall, front view of two rows of card binders with small gold symbols in olive, blue, red and gold, a leafy plant on top, a warm glow strip under the bottom shelf |
-| `cabinet.png` | Box shelf (display cabinet, favourites) | floor, back wall | 40×44 | 5×3 at (184, 32) | low wooden shelf against the wall, front view of two rows of three card boxes in olive, blue and gold, three tiny figurines on top (a red dragon, a blue critter, a stone golem), a warm glow strip under the bottom shelf. Keep the six box fronts plain: the game draws the favourite cards there (`CABINET_CARDS`: 6×8 cards at x 6, 16, 26 and y 18, 29) |
+| `bed.png` | Bed (Sleep) | corner (left) | 40×88 | 5×11 at (0, 32) | single wooden bed seen from above, round posts at the four corners, white pillow at the top, cream sheet, olive green quilt with a gold diamond pattern over the lower two thirds |
+| `nightstand.png` | Nightstand | back wall | 16×36 | 2×4 at (40, 32) | small wooden bedside table against the wall, one drawer with a brass knob on its front, a glowing paper lantern on top |
+| `computer.png` | Computer desk (computer) | back wall | 64×54 | 8×5 at (72, 32) | wooden desk against the wall, drawers at both ends of its front, a small laptop with a glowing teal screen in the middle, headphones on a stand at the left, a glowing lantern at the right, a round olive green stool on a wheeled base in front |
+| `bookshelf.png` | Binder shelf (binder) | back wall | 40×44 | 5×3 at (144, 32) | low wooden shelf against the wall, front view of two rows of card binders with small gold symbols in olive, blue, red and gold, a leafy plant on top, a warm glow strip under the bottom shelf |
+| `cabinet.png` | Box shelf (display cabinet, favourites) | back wall | 40×44 | 5×3 at (184, 32) | low wooden shelf against the wall, front view of two rows of three card boxes in olive, blue and gold, three tiny figurines on top (a red dragon, a blue critter, a stone golem), a warm glow strip under the bottom shelf. Keep the six box fronts plain: the game draws the favourite cards there (`CABINET_CARDS`: 6×8 cards at x 6, 16, 26 and y 18, 29) |
 | `tallPlant.png` | Plant by the shelf | floor | 20×32 | 2×2 at (232, 40) | leafy house plant in a terracotta pot, seen from above |
-| `desk.png` | Card table (boosters and deckbuilder) | floor | 56×64 | 7×6 at (192, 80) | large wooden table seen from above, short legs below the front edge, a few trading cards and a small stack of booster packs near the top right, two card boxes |
+| `desk.png` | Card table (boosters and deckbuilder) | free | 56×64 | 7×7 at (192, 80) | large wooden table seen from above, short legs below the front edge, a few trading cards and a small stack of booster packs near the top right, two card boxes |
 | `stool.png` | Stool | floor | 16×20 | 2×1 at (176, 104) | small round stool seen from above, olive green cushion with a button, short wooden legs |
 | `lowShelf.png` | Low shelf with a lantern | floor | 32×50 | 4×3 at (8, 160) | low wooden shelf seen from above at the front, two rows of colourful books, a pot of white flowers and a glowing lantern on top |
 | `plant.png` | Floor plant | floor | 24×32 | 2×1 at (48, 176) | leafy house plant in a terracotta pot, seen from above |
@@ -120,6 +122,42 @@ Notes:
 - **Computer:** the cursor blinks at x 33, y 10 of the sprite (`COMPUTER_CURSOR`). If the screen ends up elsewhere, Claude moves it.
 - **Card table:** gold twinkles appear over x 34–50, y 6–18 while boosters wait (`TABLE_BOOSTERS`).
 - **Lanterns:** once glows move with the pieces (step 6), Claude records where each lantern sits on its sprite.
+
+## 9a. Grid sizes (locked 2026-12-05)
+
+From `src/content/furniture.ts` and the default layout in `src/world/layout.ts`; the code wins if they ever differ. Footprints are in cells of 8 room pixels. The sprite offset is where the sprite's top-left sits relative to the footprint's top-left (a negative y means it rises above the footprint, into the wall strip for back-wall pieces). "At" is the footprint's cell in today's room (column, row; rows 0–3 are the wall, 4–23 the floor).
+
+| File | Piece | Kind | Sprite (w×h) | Footprint (cells) | Sprite offset (px) | At (cell) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `bed.png` | Bed | corner (left) | 40×88 | 5×11 | 0, 0 | 0, 4 |
+| `computer.png` | Computer desk | back wall | 64×54 | 8×5 | 0, -12 | 9, 4 |
+| `bookshelf.png` | Binder shelf | back wall | 40×44 | 5×3 | 0, -20 | 18, 4 |
+| `cabinet.png` | Box shelf | back wall | 40×44 | 5×3 | 0, -20 | 23, 4 |
+| `desk.png` | Card table | free | 56×64 | 7×7 | 0, -8 | 24, 10 |
+| `nightstand.png` | Nightstand | back wall | 16×36 | 2×4 | 0, -4 | 5, 4 |
+| `tallPlant.png` | Plant by the shelf | free | 20×32 | 2×2 | -2, -16 | 29, 5 |
+| `stool.png` | Stool | free | 16×20 | 2×1 | 0, -12 | 22, 13 |
+| `lowShelf.png` | Low shelf | free | 32×50 | 4×3 | 0, -22 | 1, 20 |
+| `plant.png` | Floor plant | free | 24×32 | 2×1 | -4, -22 | 6, 22 |
+| `pouf.png` | Pouf | free | 28×32 | 3×2 | 0, -16 | 25, 21 |
+| `cornerPlant.png` | Corner plant | free | 22×36 | 2×2 | -2, -24 | 29, 21 |
+| `rug.png` | Rug | flat | 96×64 | 12×8 | 0, 0 | 9, 10 |
+| `cushion.png` | Floor cushion | flat | 24×18 | 3×3 | 0, 2 | 22, 20 |
+| `doormat.png` | Doormat (never moves) | flat | 32×12 | 4×2 | 0, 4 | 14, 22 |
+| `hangingPlant.png` | Hanging plant | wall | 18×30 | 3×4 | 3, 2 | 0, 0 |
+| `window.png` | Window | wall | 40×24 | 5×4 | 0, 4 | 4, 0 |
+| `poster.png` | Poster | wall | 16×20 | 2×4 | 0, 4 | 9, 0 |
+| `corkBoard.png` | Cork board | wall | 36×16 | 5×4 | 2, 6 | 11, 0 |
+| `smallPoster.png` | Small picture | wall | 12×14 | 2×4 | 2, 6 | 16, 0 |
+| `picture.png` | Picture | wall | 14×14 | 2×4 | 1, 6 | 29, 0 |
+
+Rules for a new piece (tested in `tests/world/placement.test.ts`):
+
+- **Back-wall and corner pieces:** the footprint starts on the wall line (row 4), including any gap the art leaves behind the piece, and the sprite's back edge is finished and straight. Corner pieces also touch their side wall.
+- **Free-standing pieces:** finished on every side; the footprint covers everything that should block the player, legs included.
+- **Every sprite** may rise above its footprint as far as it likes, but reach past it sideways or downwards by **at most 4 pixels** (a plant's leaves), so drawing by the floor line stays right.
+- **Flat and wall pieces** stay inside their cells. Wall pieces take the whole 4-row strip and slide left and right along it.
+- To add a piece: one entry in `FURNITURE_DEFS` (an id, a name, the kind, the footprint, the sprite size and offset), a blockout or a PNG of exactly that size, and nothing else.
 
 ## 10. Done so far (verified 2026-12-05)
 

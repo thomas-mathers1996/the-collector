@@ -1,5 +1,5 @@
 import { contains, expand, overlaps, type Point, type Rect } from './geometry';
-import { FURNITURE, isInteractable, ROOM, type Facing, type InteractableId } from './room';
+import { isInteractableId, ROOM, type Facing, type Furniture, type InteractableId } from './room';
 
 /**
  * Walking and using furniture (GDD §3: four-directional movement, furniture
@@ -19,22 +19,24 @@ export function hitbox(feet: Point): Rect {
   return { x: feet.x - HITBOX.width / 2, y: feet.y - HITBOX.height, width: HITBOX.width, height: HITBOX.height };
 }
 
-/** Furniture footprints plus the walls around the floor. */
-export function blockers(): Rect[] {
+/** The walls around the floor, as blocking rectangles. */
+export function roomWalls(): Rect[] {
   const { floor, width, height } = ROOM;
-  const walls: Rect[] = [
+  return [
     { x: 0, y: 0, width, height: floor.y },
     { x: 0, y: floor.y + floor.height, width, height: height - floor.y - floor.height },
     { x: 0, y: 0, width: floor.x, height },
     { x: floor.x + floor.width, y: 0, width: width - floor.x - floor.width, height },
   ];
-  return [...walls, ...FURNITURE.flatMap((f) => (f.collision === null ? [] : [f.collision]))];
 }
 
-const BLOCKERS = blockers();
+/** Everything the player cannot walk through: the walls and every standing piece's footprint. */
+export function solidsOf(pieces: readonly Pick<Furniture, 'collision'>[]): Rect[] {
+  return [...roomWalls(), ...pieces.flatMap((f) => (f.collision === null ? [] : [f.collision]))];
+}
 
 /** True if the player could stand here without overlapping a wall or furniture. */
-export function isFree(feet: Point, solid: readonly Rect[] = BLOCKERS): boolean {
+export function isFree(feet: Point, solid: readonly Rect[]): boolean {
   const box = hitbox(feet);
   return !solid.some((b) => overlaps(box, b));
 }
@@ -46,7 +48,7 @@ const STEP: Record<Facing, Point> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 },
  * against the first thing in the way, so the player slides up to furniture
  * rather than stopping short. Starting in a free spot always ends in one.
  */
-export function move(feet: Point, facing: Facing, distance: number, solid: readonly Rect[] = BLOCKERS): Point {
+export function move(feet: Point, facing: Facing, distance: number, solid: readonly Rect[]): Point {
   if (distance <= 0) return feet;
   const box = hitbox(feet);
   const { x: dx, y: dy } = STEP[facing];
@@ -87,10 +89,10 @@ export function reachPoint(feet: Point, facing: Facing): Point {
 }
 
 /** The usable furniture the player is facing and close enough to use, if any. */
-export function facingTarget(feet: Point, facing: Facing): InteractableId | null {
+export function facingTarget(feet: Point, facing: Facing, pieces: readonly Furniture[]): InteractableId | null {
   const reach = reachPoint(feet, facing);
-  for (const piece of FURNITURE) {
-    if (piece.collision === null || !isInteractable(piece.id)) continue;
+  for (const piece of pieces) {
+    if (piece.collision === null || !isInteractableId(piece.id)) continue;
     if (contains(expand(piece.collision, USE_MARGIN), reach)) return piece.id;
   }
   return null;

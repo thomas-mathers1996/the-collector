@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { nextFloat, nextInt, seedRng } from '../../src/engine';
 import {
-  blockers,
-  facingTarget,
+  DEFAULT_ROOM,
+  facingTarget as facingTargetIn,
+  isFree as isFreeIn,
+  move as moveIn,
   FURNITURE,
   GRID,
   hitbox,
-  isFree,
   isInteractable,
-  move,
   overlaps,
   ROOM,
   spotFor,
@@ -17,7 +17,14 @@ import {
   type Facing,
   type InteractableId,
   type Point,
+  type Rect,
 } from '../../src/world';
+
+const SOLID = DEFAULT_ROOM.solid;
+const blockers = (): readonly Rect[] => SOLID;
+const isFree = (feet: Point, solid: readonly Rect[] = SOLID): boolean => isFreeIn(feet, solid);
+const move = (feet: Point, facing: Facing, distance: number, solid: readonly Rect[] = SOLID): Point => moveIn(feet, facing, distance, solid);
+const facingTarget = (feet: Point, facing: Facing): InteractableId | null => facingTargetIn(feet, facing, FURNITURE);
 
 const FACINGS: readonly Facing[] = ['up', 'down', 'left', 'right'];
 const INTERACTABLES: readonly InteractableId[] = ['computer', 'desk', 'bookshelf', 'cabinet', 'bed'];

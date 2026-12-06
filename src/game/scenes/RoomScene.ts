@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import { CARD_BY_ID, CARDS } from '../../content/cards';
 import { DISPLAY_SLOTS, profileStats, sleep } from '../../meta';
-import { facingTarget, furniture, FURNITURE, move, ROOM, spotFor, type Facing, type InteractableId, type Point } from '../../world';
+import { DEFAULT_ROOM, facingTarget, furniture, FURNITURE, move, ROOM, spotFor, type Facing, type InteractableId, type Point } from '../../world';
 import { COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH, GROUP_COLORS } from '../layout';
 import { getProfile, lastLoad, saveBlocked, setProfile } from '../profileStore';
+import { drawGridOverlay } from '../room/gridOverlay';
 import { CABINET_CARDS, drawRoomFrame, ROOM_PALETTE } from '../room/roomArt';
 import { firstVisit, rememberSpot, savedSpot } from '../room/roomState';
 import { RoomTouches } from '../room/roomTouches';
@@ -60,6 +61,8 @@ export class RoomScene extends Phaser.Scene {
   private leaving = false;
   private player!: Phaser.GameObjects.Image;
   private shadow!: Phaser.GameObjects.Image;
+  /** The placement grid, footprints and use spots (G, dev builds only). */
+  private gridOverlay: Phaser.GameObjects.Graphics | null = null;
   private promptBox!: Phaser.GameObjects.Rectangle;
   private promptText!: Phaser.GameObjects.Text;
   private statusLine!: Phaser.GameObjects.Text;
@@ -107,6 +110,7 @@ export class RoomScene extends Phaser.Scene {
       image.setDepth(piece.collision === null ? -1 : piece.sprite.y + piece.sprite.height);
     }
     this.drawFavorites();
+    if (import.meta.env.DEV) this.gridOverlay = drawGridOverlay(this, ROOM_ORIGIN, ROOM_SCALE, DEFAULT_ROOM);
     this.shadow = this.add.image(0, 0, TEXTURE_KEYS.shadow).setScale(ROOM_SCALE).setDepth(-0.5);
     this.player = this.add.image(0, 0, TEXTURE_KEYS.player(this.facing, 0)).setOrigin(0.5, 1).setScale(ROOM_SCALE);
     this.touches = new RoomTouches(this, ROOM_ORIGIN, ROOM_SCALE, getProfile().unopenedPacks > 0);
@@ -145,7 +149,7 @@ export class RoomScene extends Phaser.Scene {
       this.walkMs = 0;
     } else {
       this.facing = direction;
-      this.feet = move(this.feet, direction, (WALK_SPEED * Math.min(delta, 50)) / 1000);
+      this.feet = move(this.feet, direction, (WALK_SPEED * Math.min(delta, 50)) / 1000, DEFAULT_ROOM.solid);
       this.walkMs += delta;
     }
     this.render();
@@ -184,8 +188,12 @@ export class RoomScene extends Phaser.Scene {
     if (USE_KEYS.has(event.code)) {
       event.preventDefault();
       if (event.repeat) return;
-      const target = facingTarget(this.feet, this.facing);
+      const target = facingTarget(this.feet, this.facing, FURNITURE);
       if (target !== null) this.use(target);
+      return;
+    }
+    if (event.code === 'KeyG' && import.meta.env.DEV) {
+      this.gridOverlay?.setVisible(!this.gridOverlay.visible);
       return;
     }
     if (event.code === 'Backquote') {
@@ -349,7 +357,7 @@ export class RoomScene extends Phaser.Scene {
     this.player.setTexture(TEXTURE_KEYS.player(this.facing, frame)).setPosition(x, y).setDepth(this.feet.y);
     this.shadow.setPosition(x, y);
 
-    const target = this.leaving ? null : facingTarget(this.feet, this.facing);
+    const target = this.leaving ? null : facingTarget(this.feet, this.facing, FURNITURE);
     this.touches.point(target);
     const prompt = target === null ? null : this.promptFor(target);
     const text = this.message !== '' ? this.message : prompt === null ? '' : `E   ${prompt}`;
