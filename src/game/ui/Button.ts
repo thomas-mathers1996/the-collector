@@ -62,6 +62,17 @@ export class Button {
     return this;
   }
 
+  setVisible(visible: boolean): this {
+    this.box.setVisible(visible);
+    this.label.setVisible(visible);
+    return this;
+  }
+
+  destroy(): void {
+    this.box.destroy();
+    this.label.destroy();
+  }
+
   setDepth(depth: number): this {
     this.box.setDepth(depth);
     this.label.setDepth(depth + 1);

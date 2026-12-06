@@ -13,6 +13,7 @@ export const SCENE_KEYS = {
   desk: 'desk',
   cabinet: 'cabinet',
   title: 'title',
+  decorate: 'decorate',
 } as const;
 
 /**

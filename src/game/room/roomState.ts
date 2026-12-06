@@ -1,4 +1,5 @@
-import { START_SPOT, type Spot } from '../../world';
+import { resolveLayout, START_SPOT, type ResolvedRoom, type RoomLayout, type Spot } from '../../world';
+import { getProfile } from '../profileStore';
 
 /**
  * Where the player stood when they last left the room, so every screen
@@ -41,4 +42,13 @@ export function rememberRival(rivalId: string): void {
 
 export function savedRival(): string | null {
   return lastRivalId;
+}
+
+let resolved: { layout: RoomLayout; room: ResolvedRoom } | null = null;
+
+/** The saved room layout, resolved (positions, collision, use spots); worked out again only when the layout changes. */
+export function currentRoom(): ResolvedRoom {
+  const layout = getProfile().room;
+  if (resolved === null || resolved.layout !== layout) resolved = { layout, room: resolveLayout(layout) };
+  return resolved.room;
 }

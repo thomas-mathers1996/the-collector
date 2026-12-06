@@ -5,6 +5,8 @@ import { collectionOf, ownedCount, type Collection } from './collection';
 import { deckCounts } from './deck';
 import { DISPLAY_SLOTS } from './display';
 import { startingProfile, type Profile, type RivalRecord } from './profile';
+import { FURNITURE_DEFS, type FurnitureId } from '../content/furniture';
+import type { PlacedPiece, RoomLayout } from '../content/roomLayout';
 
 /**
  * The local save (GDD §8: versioned, safe with missing or invalid data).
@@ -18,11 +20,13 @@ import { startingProfile, type Profile, type RivalRecord } from './profile';
  *   and deck and gets a new player's coins, booster and unlocks.
  * - 3 (Phase 5): adds the display cabinet's favourites and the day counter.
  *   A version 2 save keeps everything, with an empty cabinet on day 1.
+ * - 4 (decorating): adds the room's layout (`room`). Older saves keep
+ *   everything and get the default room.
  */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
-export interface SaveFileV3 {
-  version: 3;
+export interface SaveFileV4 {
+  version: 4;
   profile: Profile;
 }
 
@@ -49,7 +53,7 @@ export interface LoadResult {
 
 /** An unsettled match is never saved: leaving a duel by reloading earns nothing and records no loss. */
 export function serializeProfile(profile: Profile): string {
-  const file: SaveFileV3 = {
+  const file: SaveFileV4 = {
     version: SAVE_VERSION,
     profile: {
       collection: profile.collection,
@@ -63,6 +67,7 @@ export function serializeProfile(profile: Profile): string {
       openMatch: null,
       favorites: [...profile.favorites],
       day: profile.day,
+      room: { placed: profile.room.placed.map((p) => ({ ...p })), stored: [...profile.room.stored], nextUid: profile.room.nextUid },
     },
   };
   return JSON.stringify(file);
@@ -90,7 +95,7 @@ export function loadProfile(
   }
   if (!isRecord(data)) return unreadable('The save is not an object.');
   const version = data.version;
-  if (version !== 1 && version !== 2 && version !== SAVE_VERSION) return unreadable(`Unknown save version ${String(version)}.`);
+  if (version !== 1 && version !== 2 && version !== 3 && version !== SAVE_VERSION) return unreadable(`Unknown save version ${String(version)}.`);
   const saved = data.profile;
   if (!isRecord(saved) || !isRecord(saved.collection) || !Array.isArray(saved.activeDeck)) {
     return unreadable('The save has no collection or active deck.');
@@ -101,8 +106,9 @@ export function loadProfile(
   const collection = repairCollection(saved.collection, known, notes);
   const activeDeck = repairDeck(saved.activeDeck, collection, known, notes);
   const progress = version === 1 ? fresh : repairProgress(saved, fresh, rivals, notes);
-  const room = version === SAVE_VERSION ? repairRoom(saved, collection, known, fresh, notes) : { favorites: fresh.favorites, day: fresh.day };
-  const profile: Profile = { ...progress, ...room, collection, activeDeck, openMatch: null };
+  const display = version >= 3 ? repairDisplay(saved, collection, known, fresh, notes) : { favorites: fresh.favorites, day: fresh.day };
+  const room = version === SAVE_VERSION ? repairLayout(saved.room, fresh.room, notes) : fresh.room;
+  const profile: Profile = { ...progress, ...display, room, collection, activeDeck, openMatch: null };
 
   const upgradedFrom = version === SAVE_VERSION ? null : version;
   const status: LoadStatus = notes.length > 0 ? 'repaired' : upgradedFrom !== null ? 'upgraded' : 'loaded';
@@ -163,7 +169,7 @@ function repairProgress(saved: Record<string, unknown>, fresh: Profile, rivals: 
 }
 
 /** The version 3 fields: owned, known, distinct favourites up to the cabinet's size, and a day of at least 1. */
-function repairRoom(
+function repairDisplay(
   saved: Record<string, unknown>,
   collection: Collection,
   known: ReadonlySet<string>,
@@ -186,6 +192,37 @@ function repairRoom(
   const validDay = isCount(day) && day >= 1;
   if (!validDay) notes.push('Reset a bad value for day.');
   return { favorites, day: validDay ? day : fresh.day };
+}
+
+/**
+ * The version 4 field: the room's layout, checked for shape only (known
+ * pieces, whole cells, unique ids, every piece with a job placed once). The
+ * placement rules live in `src/world`, which `meta` may not import; the game
+ * layer checks them after loading (`layoutProblems`) and falls back to the
+ * default room if they fail. A layout with a bad shape is replaced whole.
+ */
+function repairLayout(saved: unknown, fallback: RoomLayout, notes: string[]): RoomLayout {
+  const reset = (why: string): RoomLayout => {
+    notes.push(`Reset the room's furniture (${why}).`);
+    return fallback;
+  };
+  if (!isRecord(saved) || !Array.isArray(saved.placed) || !Array.isArray(saved.stored) || !isCount(saved.nextUid)) return reset('missing');
+  const known = new Set<string>(FURNITURE_DEFS.map((d) => d.id));
+  const placed: PlacedPiece[] = [];
+  for (const entry of saved.placed as unknown[]) {
+    if (!isRecord(entry) || !isCount(entry.uid) || !isCount(entry.x) || !isCount(entry.y) || typeof entry.def !== 'string' || !known.has(entry.def)) return reset('a bad piece');
+    if (entry.uid >= saved.nextUid || placed.some((p) => p.uid === entry.uid)) return reset('a repeated id');
+    placed.push({ uid: entry.uid, def: entry.def as FurnitureId, x: entry.x, y: entry.y });
+  }
+  const stored: FurnitureId[] = [];
+  for (const entry of saved.stored as unknown[]) {
+    if (typeof entry !== 'string' || !known.has(entry)) return reset('a bad stored piece');
+    stored.push(entry as FurnitureId);
+  }
+  for (const id of ['bed', 'computer', 'bookshelf', 'cabinet', 'desk'] as const) {
+    if (placed.filter((p) => p.def === id).length !== 1 || stored.includes(id)) return reset(`the ${id} is missing`);
+  }
+  return { placed, stored, nextUid: saved.nextUid };
 }
 
 /** Known rival ids, in ladder order, always including the first rival. */

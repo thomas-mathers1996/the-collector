@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
 import { CARDS } from '../../content/cards';
 import { isChampionDefeated, profileStats } from '../../meta';
-import { FURNITURE, ROOM, START_SPOT } from '../../world';
+import { ROOM, startSpot } from '../../world';
 import { COLORS, FONT_FAMILY, GAME_HEIGHT } from '../layout';
 import { getProfile, lastLoad, resetProfile } from '../profileStore';
 import { drawRoomFrame } from '../room/roomArt';
-import { resetRoomState } from '../room/roomState';
+import { currentRoom, resetRoomState } from '../room/roomState';
+import { RoomView } from '../room/RoomView';
 import { Button } from '../ui/Button';
 import { addText } from '../ui/text';
 import type { RoomSceneData } from './RoomScene';
@@ -28,6 +29,7 @@ const CONTROLS: readonly (readonly [string, string])[] = [
   ['WASD or arrows', 'walk'],
   ['E, Space or Enter', 'use what you face'],
   ['Esc', 'close a screen, back to the room'],
+  ['R', 'decorate: move your furniture'],
   ['On the computer', ''],
   ['1, 2, 3', 'Rivals, Shop, Settings'],
   ['In a duel', ''],
@@ -209,20 +211,15 @@ export class TitleScene extends Phaser.Scene {
   private drawRoomPreview(): void {
     const { x, y } = PREVIEW;
     drawRoomFrame(this, { x, y }, PREVIEW_SCALE, -3);
-    this.add.image(x, y, TEXTURE_KEYS.roomBase).setOrigin(0, 0).setScale(PREVIEW_SCALE).setDepth(-2);
-    // Sorted like the room: flat things under everything, the rest (and the player) by where they meet the floor.
-    for (const piece of FURNITURE) {
-      this.add
-        .image(x + piece.sprite.x * PREVIEW_SCALE, y + piece.sprite.y * PREVIEW_SCALE, TEXTURE_KEYS.furniture(piece.id))
-        .setOrigin(0, 0)
-        .setScale(PREVIEW_SCALE)
-        .setDepth(piece.collision === null ? -1 : piece.sprite.y + piece.sprite.height);
-    }
+    // The player's own room, as they arranged it, sorted like the room.
+    const room = currentRoom();
+    new RoomView(this, { x, y }, PREVIEW_SCALE).draw(room, getProfile().favorites);
+    const start = startSpot(room);
     this.add
-      .image(x + START_SPOT.x * PREVIEW_SCALE, y + START_SPOT.y * PREVIEW_SCALE, TEXTURE_KEYS.player(START_SPOT.facing, 0))
+      .image(x + start.x * PREVIEW_SCALE, y + start.y * PREVIEW_SCALE, TEXTURE_KEYS.player(start.facing, 0))
       .setOrigin(0.5, 1)
       .setScale(PREVIEW_SCALE)
-      .setDepth(START_SPOT.y);
+      .setDepth(start.y);
   }
 
   /** The controls card, over the room preview. */

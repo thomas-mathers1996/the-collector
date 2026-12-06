@@ -10,6 +10,7 @@ import { RoomScene } from './game/scenes/RoomScene';
 import { ComputerScene } from './game/scenes/ComputerScene';
 import { DeskScene } from './game/scenes/DeskScene';
 import { CabinetScene } from './game/scenes/CabinetScene';
+import { DecorateScene } from './game/scenes/DecorateScene';
 import { TitleScene } from './game/scenes/TitleScene';
 import './game/profileStore';
 import { sound } from './game/audio/sound';
@@ -30,7 +31,7 @@ function startGame(): Phaser.Game {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
-    scene: [BootScene, TitleScene, MenuScene, BattleScene, BinderScene, DeckbuilderScene, ShopScene, RoomScene, ComputerScene, DeskScene, CabinetScene],
+    scene: [BootScene, TitleScene, MenuScene, BattleScene, BinderScene, DeckbuilderScene, ShopScene, RoomScene, ComputerScene, DeskScene, CabinetScene, DecorateScene],
   });
 }
 

@@ -1,16 +1,16 @@
 import Phaser from 'phaser';
-import { furniture, type InteractableId, type Point } from '../../world';
+import { furniture, type InteractableId, type Point, type ResolvedRoom } from '../../world';
 import { TEXTURE_KEYS } from '../scenes/keys';
 import { twinkle } from '../ui/fx';
-import { ARROW_ROWS, COMPUTER_CURSOR, ROOM_PALETTE, ROOM_WINDOW, TABLE_BOOSTERS } from './roomArt';
+import { ARROW_ROWS, COMPUTER_CURSOR, ROOM_PALETTE, TABLE_BOOSTERS, windowGlassAt } from './roomArt';
+import { pieceDepth } from './RoomView';
 
 /** Arrow bob and cursor blink, in milliseconds per step. */
 const ARROW_BOB_MS = 320;
 const CURSOR_BLINK_MS = 530;
 /** Dust in the window light: how many specks, how often they drift a pixel, how long each lives (in drifts). */
 const MOTES = { count: 4, stepMs: 380, life: 14 } as const;
-/** Room pixels: the window on the back wall, the computer's text cursor, and the boosters on the card table. */
-const WINDOW = ROOM_WINDOW;
+/** Sprite pixels: the computer's text cursor and the boosters on the card table. */
 const CURSOR = COMPUTER_CURSOR;
 const BOOSTERS = TABLE_BOOSTERS;
 const ARROW_WIDTH = ARROW_ROWS[0].length;
@@ -33,29 +33,35 @@ export class RoomTouches {
   private readonly arrow: Phaser.GameObjects.Image;
   private bob = 0;
   private readonly motes: Mote[] = [];
+  /** Room pixels: the window's glass, where the dust drifts. */
+  private readonly window: { x: number; y: number; width: number; height: number };
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly origin: Point,
     private readonly scale: number,
+    private readonly room: ResolvedRoom,
     boostersWaiting: boolean,
   ) {
     this.arrow = scene.add.image(0, 0, TEXTURE_KEYS.roomArrow).setOrigin(0, 1).setScale(scale).setDepth(900).setVisible(false);
     scene.time.addEvent({ delay: ARROW_BOB_MS, loop: true, callback: () => { this.bob = 1 - this.bob; } });
 
-    const computer = furniture('computer').sprite;
-    const cursor = this.pixelRect(computer.x + CURSOR.x, computer.y + CURSOR.y, CURSOR.width, CURSOR.height, ROOM_PALETTE.highlight).setDepth(computer.y + computer.height + 0.1);
+    this.window = windowGlassAt(furniture('window', room).sprite);
+    const computerPiece = furniture('computer', room);
+    const computer = computerPiece.sprite;
+    const cursor = this.pixelRect(computer.x + CURSOR.x, computer.y + CURSOR.y, CURSOR.width, CURSOR.height, ROOM_PALETTE.highlight).setDepth(pieceDepth(computerPiece) + 0.1);
     scene.time.addEvent({ delay: CURSOR_BLINK_MS, loop: true, callback: () => { cursor.setVisible(!cursor.visible); } });
 
     if (boostersWaiting) {
-      const desk = furniture('desk').sprite;
+      const deskPiece = furniture('desk', room);
+      const desk = deskPiece.sprite;
       const centre = this.toScreen(desk.x + BOOSTERS.x + BOOSTERS.width / 2, desk.y + BOOSTERS.y + BOOSTERS.height / 2);
       twinkle(scene, centre.x, centre.y, BOOSTERS.width * scale, BOOSTERS.height * scale, {
         color: ROOM_PALETTE.coin,
         everyMs: 650,
         scale: 2,
         duration: 600,
-        depth: desk.y + desk.height + 0.1,
+        depth: pieceDepth(deskPiece) + 0.1,
       });
     }
 
@@ -73,7 +79,7 @@ export class RoomTouches {
       this.arrow.setVisible(false);
       return;
     }
-    const sprite = furniture(target).sprite;
+    const sprite = furniture(target, this.room).sprite;
     const x = Math.round(sprite.x + sprite.width / 2) - Math.floor(ARROW_WIDTH / 2);
     // Pieces against the top wall keep the arrow inside the room.
     const y = Math.max(ARROW_ROWS.length, sprite.y - 1) - this.bob;
@@ -106,14 +112,14 @@ export class RoomTouches {
       // Dust sinks slowly and wanders a little, one room pixel at a time.
       if (Math.random() < 0.55) mote.y += 1;
       if (Math.random() < 0.35) mote.x += Math.random() < 0.5 ? -1 : 1;
-      mote.x = Phaser.Math.Clamp(mote.x, WINDOW.x - 3, WINDOW.x + WINDOW.width + 2);
+      mote.x = Phaser.Math.Clamp(mote.x, this.window.x - 3, this.window.x + this.window.width + 2);
       this.placeMote(mote);
     }
   }
 
   private respawn(mote: Mote, life: number): void {
-    mote.x = Phaser.Math.Between(WINDOW.x, WINDOW.x + WINDOW.width - 1);
-    mote.y = Phaser.Math.Between(WINDOW.y, WINDOW.y + WINDOW.height / 2);
+    mote.x = Phaser.Math.Between(this.window.x, this.window.x + this.window.width - 1);
+    mote.y = Phaser.Math.Between(this.window.y, this.window.y + this.window.height / 2);
     mote.life = life;
     this.placeMote(mote);
   }

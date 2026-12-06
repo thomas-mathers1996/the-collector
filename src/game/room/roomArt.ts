@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
-import { furniture, FURNITURE, ROOM, type Facing, type FurnitureId, type Point } from '../../world';
+import { FURNITURE_DEFS } from '../../content/furniture';
+import { ROOM, type Facing, type Furniture, type FurnitureId, type Point, type ResolvedRoom } from '../../world';
 import { TEXTURE_KEYS } from '../scenes/keys';
 
 /**
@@ -109,12 +110,9 @@ export const PLAYER_SIZE = { width: 24, height: 40 } as const;
 /** A small down arrow: ink outline (o) around coin gold (f). */
 export const ARROW_ROWS = ['ooooooooo', 'offfffffo', '.offfffo.', '..offfo..', '...ofo...', '....o....'] as const;
 
-/** Room pixels: the window's glass on the back wall, where dust drifts in the light (roomTouches). */
-export const ROOM_WINDOW = windowGlass();
 
-/** The window's glass, from where the window hangs (its sprite has the glass 5 pixels in and 6 down). */
-function windowGlass(): { x: number; y: number; width: number; height: number } {
-  const sprite = furniture('window').sprite;
+/** Room pixels: the window's glass, from where the window hangs (its sprite has the glass 5 pixels in and 6 down); dust drifts in its light (roomTouches). */
+export function windowGlassAt(sprite: Point): { x: number; y: number; width: number; height: number } {
   return { x: sprite.x + 5, y: sprite.y + 6, width: 30, height: 12 };
 }
 
@@ -191,10 +189,9 @@ function shade(color: number, factor: number): number {
 }
 
 export function makeRoomTextures(scene: Phaser.Scene): void {
-  draw(scene, TEXTURE_KEYS.roomBase, ROOM.width, ROOM.height, paintRoom);
-  for (const piece of FURNITURE) {
-    draw(scene, TEXTURE_KEYS.furniture(piece.id), piece.sprite.width, piece.sprite.height, (g) => {
-      paintFurniture(g, piece.id, piece.sprite.width, piece.sprite.height);
+  for (const def of FURNITURE_DEFS) {
+    draw(scene, TEXTURE_KEYS.furniture(def.id), def.sprite.width, def.sprite.height, (g) => {
+      paintFurniture(g, def.id, def.sprite.width, def.sprite.height);
     });
   }
   for (const facing of ['down', 'up', 'left', 'right'] as const) {
@@ -230,12 +227,34 @@ export function drawRoomFrame(scene: Phaser.Scene, origin: Point, scale: number,
   return scene.add.container(0, 0, [shadow, shell]).setDepth(depth);
 }
 
-function paintRoom(g: Graphics): void {
-  const light = new LightMap(ROOM.width, ROOM.height);
-  paintStringLights(g);
-  addLight(light);
-  addFloorShadows(light);
-  light.paint(g);
+/** The room-light textures made so far, newest last (a few are kept, so going back and forth while decorating is instant). */
+const lightKeys: string[] = [];
+const LIGHT_KEYS_KEPT = 6;
+
+/**
+ * The texture over the shell for one arrangement of the room (decorating,
+ * docs/ROOM_PLACEMENT_PLAN.md §8): the string lights, which never move, and
+ * the light and shade of every piece where it stands now: its soft drop
+ * shadow and its lamps. `hidden` leaves a piece out (the one being carried).
+ * Textures are cached by arrangement; returns the key.
+ */
+export function roomLightTexture(scene: Phaser.Scene, room: ResolvedRoom, hidden: number | null = null): string {
+  const pieces = room.pieces.filter((p) => p.uid !== hidden);
+  const key = `${TEXTURE_KEYS.roomBase}:${pieces.map((p) => `${p.id}@${String(p.footprint.x)},${String(p.footprint.y)}`).join(';')}`;
+  if (scene.textures.exists(key)) return key;
+  draw(scene, key, ROOM.width, ROOM.height, (g) => {
+    const light = new LightMap(ROOM.width, ROOM.height);
+    paintStringLights(g);
+    addLight(light, pieces);
+    addFloorShadows(light, pieces);
+    light.paint(g);
+  });
+  lightKeys.push(key);
+  while (lightKeys.length > LIGHT_KEYS_KEPT) {
+    const old = lightKeys.shift();
+    if (old !== undefined) scene.textures.remove(old);
+  }
+  return key;
 }
 
 /** A 4×4 ordered-dither threshold for a pixel, in [0, 1). */
@@ -390,40 +409,73 @@ function paintStringLights(g: Graphics): void {
   }
 }
 
-/** Light sources in room pixels: lanterns on the nightstand, the desk and the low shelf. */
-const LANTERNS: readonly (readonly [number, number])[] = [
-  [48, 34],
-  [130, 30],
-  [30, 152],
-];
+/** A light on a piece, relative to its sprite: a warm lantern, the amber strip under a shelf, a screen's glow or a window's. */
+type PieceLight =
+  | { kind: 'lantern'; x: number; y: number }
+  | { kind: 'shelfGlow' }
+  | { kind: 'screen'; x: number; y: number }
+  | { kind: 'window' };
+
+/** Where each piece's lights sit on its sprite, so they move with it (docs/ROOM_PLACEMENT_PLAN.md §8). */
+const PIECE_LIGHTS: Partial<Record<FurnitureId, readonly PieceLight[]>> = {
+  nightstand: [{ kind: 'lantern', x: 10, y: 4 }],
+  computer: [
+    { kind: 'lantern', x: 58, y: 10 },
+    { kind: 'screen', x: 36, y: 10 },
+  ],
+  lowShelf: [{ kind: 'lantern', x: 22, y: 14 }],
+  bookshelf: [{ kind: 'shelfGlow' }],
+  cabinet: [{ kind: 'shelfGlow' }],
+  window: [{ kind: 'window' }],
+};
 
 /**
  * Light over the shell (STYLE_GUIDE.md §2; the shell image has its own
- * shading): warm pools around the lanterns, the
- * string lights, the window, an amber glow under the collection shelves and
- * the monitor's teal glow.
+ * shading): the string lights, then each piece's own lights: warm pools
+ * around the lanterns, an amber glow under the collection shelves, the
+ * monitor's teal glow and the window's.
  */
-function addLight(light: LightMap): void {
+function addLight(light: LightMap, pieces: readonly Furniture[]): void {
   for (const b of stringBulbs()) light.glow(b.x + 1, b.y + 1, 6, 5, P.glow, 0.3);
-  for (const [lx, ly] of LANTERNS) {
-    light.glow(lx, ly, 22, 16, P.glow, 0.32);
-    light.glow(lx, ly + 18, 30, 14, P.glow, 0.2);
+  for (const piece of pieces) {
+    const { x: sx, y: sy, width } = piece.sprite;
+    for (const spec of PIECE_LIGHTS[piece.id] ?? []) {
+      switch (spec.kind) {
+        case 'lantern':
+          light.glow(sx + spec.x, sy + spec.y, 22, 16, P.glow, 0.32);
+          light.glow(sx + spec.x, sy + spec.y + 18, 30, 14, P.glow, 0.2);
+          break;
+        case 'shelfGlow': {
+          // Amber glow under the shelf, spilling onto the floor.
+          const left = sx + 2;
+          const right = sx + width - 2;
+          const top = sy + 38;
+          light.light(P.glow, { x: left, y: top, width: right - left, height: 14 }, (x, y) => {
+            const edge = Math.min(1, (x - left) / 6, (right - x) / 6);
+            return Math.max(0, edge) * (1 - (y - top) / 14) ** 2 * 0.4;
+          });
+          break;
+        }
+        case 'screen':
+          light.glow(sx + spec.x, sy + spec.y, 22, 14, P.screenLight, 0.14);
+          break;
+        case 'window': {
+          const glass = windowGlassAt(piece.sprite);
+          light.glow(glass.x + glass.width / 2, glass.y + glass.height / 2, glass.width / 2 + 14, glass.height / 2 + 10, P.skyGlow, 0.12);
+          break;
+        }
+        default: {
+          const unknown: never = spec;
+          throw new Error(`Unknown light ${JSON.stringify(unknown)}`);
+        }
+      }
+    }
   }
-  // Amber glow under the collection shelves, spilling onto the floor.
-  light.light(P.glow, { x: 146, y: 50, width: 76, height: 14 }, (x, y) => {
-    const edge = Math.min(1, (x - 146) / 6, (222 - x) / 6);
-    return Math.max(0, edge) * (1 - (y - 50) / 14) ** 2 * 0.4;
-  });
-  // The monitor's cool glow on the wall behind it.
-  light.glow(108, 30, 22, 14, P.screenLight, 0.14);
-  // The window glows on the wall and lets a little light onto the floor.
-  const glass = ROOM_WINDOW;
-  light.glow(glass.x + glass.width / 2, glass.y + glass.height / 2, glass.width / 2 + 14, glass.height / 2 + 10, P.skyGlow, 0.12);
 }
 
 /** Soft drop shadows below and to the right of every standing piece (light from the top left), fading out. */
-function addFloorShadows(light: LightMap): void {
-  for (const piece of FURNITURE) {
+function addFloorShadows(light: LightMap, pieces: readonly Furniture[]): void {
+  for (const piece of pieces) {
     const c = piece.collision;
     if (c === null) continue;
     const bottom = c.y + c.height;

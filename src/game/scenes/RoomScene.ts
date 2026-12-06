@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
-import { CARD_BY_ID, CARDS } from '../../content/cards';
-import { DISPLAY_SLOTS, profileStats, sleep } from '../../meta';
-import { DEFAULT_ROOM, facingTarget, furniture, FURNITURE, move, ROOM, spotFor, type Facing, type InteractableId, type Point } from '../../world';
-import { COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH, GROUP_COLORS } from '../layout';
+import { CARDS } from '../../content/cards';
+import { profileStats, sleep } from '../../meta';
+import { facingTarget, furniture, isFree, isReachable, move, ROOM, spotFor, startSpot, type Facing, type InteractableId, type Point, type ResolvedRoom, type Spot } from '../../world';
+import { COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH } from '../layout';
 import { getProfile, lastLoad, saveBlocked, setProfile } from '../profileStore';
 import { drawGridOverlay } from '../room/gridOverlay';
-import { CABINET_CARDS, drawRoomFrame, ROOM_PALETTE } from '../room/roomArt';
-import { firstVisit, rememberSpot, savedSpot } from '../room/roomState';
+import { drawRoomFrame } from '../room/roomArt';
+import { currentRoom, firstVisit, rememberSpot, savedSpot } from '../room/roomState';
+import { ROOM_DEPTHS, RoomView } from '../room/RoomView';
 import { RoomTouches } from '../room/roomTouches';
 import { addText, setTextSize } from '../ui/text';
 import type { BinderSceneData } from './BinderScene';
@@ -31,8 +32,6 @@ const WALK_CYCLE = [1, 0, 2, 0] as const;
 const FADE_MS = 160;
 /** Sleeping: fade to dark, show the new day, fade back (GDD §3 "Bed"). */
 const SLEEP = { fadeMs: 700, holdMs: 1100 } as const;
-/** Favourite cards on the room cabinet's shelves: two per shelf, as tiny cards (room pixels). */
-const MINI_CARD = CABINET_CARDS;
 
 const DIRECTION_KEYS: Readonly<Record<string, Facing>> = {
   ArrowUp: 'up',
@@ -73,6 +72,8 @@ export class RoomScene extends Phaser.Scene {
   private lastFrame = 0;
   private lastFeet: Point = { x: 0, y: 0 };
   private touches!: RoomTouches;
+  /** The saved layout, resolved: where everything stands, what blocks the way, the use spots. */
+  private room!: ResolvedRoom;
 
   constructor() {
     super(SCENE_KEYS.room);
@@ -84,7 +85,8 @@ export class RoomScene extends Phaser.Scene {
    * would put the player back at the computer.
    */
   init(data: RoomSceneData): void {
-    const spot = data.spot === undefined ? savedSpot() : spotFor(data.spot);
+    this.room = currentRoom();
+    const spot = data.spot === undefined ? this.standingSpot(savedSpot()) : spotFor(data.spot, this.room);
     this.feet = { x: spot.x, y: spot.y };
     this.lastFeet = { x: spot.x, y: spot.y };
     this.lastFrame = 0;
@@ -100,20 +102,11 @@ export class RoomScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(COLORS.background);
     // A thick orange frame around the cutaway room (STYLE_GUIDE.md §4).
     drawRoomFrame(this, ROOM_ORIGIN, ROOM_SCALE, -3);
-    this.add.image(ROOM_ORIGIN.x, ROOM_ORIGIN.y, TEXTURE_KEYS.roomBase).setOrigin(0, 0).setScale(ROOM_SCALE).setDepth(-2);
-    for (const piece of FURNITURE) {
-      const image = this.add
-        .image(ROOM_ORIGIN.x + piece.sprite.x * ROOM_SCALE, ROOM_ORIGIN.y + piece.sprite.y * ROOM_SCALE, TEXTURE_KEYS.furniture(piece.id))
-        .setOrigin(0, 0)
-        .setScale(ROOM_SCALE);
-      // Flat things lie under everything; the rest sort by where they meet the floor.
-      image.setDepth(piece.collision === null ? -1 : piece.sprite.y + piece.sprite.height);
-    }
-    this.drawFavorites();
-    if (import.meta.env.DEV) this.gridOverlay = drawGridOverlay(this, ROOM_ORIGIN, ROOM_SCALE, DEFAULT_ROOM);
-    this.shadow = this.add.image(0, 0, TEXTURE_KEYS.shadow).setScale(ROOM_SCALE).setDepth(-0.5);
+    new RoomView(this, ROOM_ORIGIN, ROOM_SCALE).draw(this.room, getProfile().favorites);
+    if (import.meta.env.DEV) this.gridOverlay = drawGridOverlay(this, ROOM_ORIGIN, ROOM_SCALE, this.room);
+    this.shadow = this.add.image(0, 0, TEXTURE_KEYS.shadow).setScale(ROOM_SCALE).setDepth(ROOM_DEPTHS.playerShadow);
     this.player = this.add.image(0, 0, TEXTURE_KEYS.player(this.facing, 0)).setOrigin(0.5, 1).setScale(ROOM_SCALE);
-    this.touches = new RoomTouches(this, ROOM_ORIGIN, ROOM_SCALE, getProfile().unopenedPacks > 0);
+    this.touches = new RoomTouches(this, ROOM_ORIGIN, ROOM_SCALE, this.room, getProfile().unopenedPacks > 0);
 
     this.addStatusLine();
     this.promptBox = this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT - 32, 520, 40, COLORS.panel, 0.95).setStrokeStyle(2, COLORS.activeEdge).setDepth(1000);
@@ -149,10 +142,17 @@ export class RoomScene extends Phaser.Scene {
       this.walkMs = 0;
     } else {
       this.facing = direction;
-      this.feet = move(this.feet, direction, (WALK_SPEED * Math.min(delta, 50)) / 1000, DEFAULT_ROOM.solid);
+      this.feet = move(this.feet, direction, (WALK_SPEED * Math.min(delta, 50)) / 1000, this.room.solid);
       this.walkMs += delta;
     }
     this.render();
+  }
+
+  /** Where the player stood last, if it is still free and reachable in this layout (it may have been rearranged), else beside the bed. */
+  private standingSpot(spot: Spot): Spot {
+    const snapped = { x: Math.round(spot.x / 4) * 4, y: Math.round(spot.y / 4) * 4 };
+    if (isFree(spot, this.room.solid) && isReachable(this.room.reachable, snapped)) return spot;
+    return startSpot(this.room);
   }
 
   /** Where the player stands, in room pixels; for the dev console and tests. */
@@ -168,7 +168,7 @@ export class RoomScene extends Phaser.Scene {
   private addStatusLine(): void {
     this.statusLine = addText(this, ROOM_ORIGIN.x - 12, 24, this.statusText(), { fontFamily: FONT_FAMILY, fontSize: '18px', color: COLORS.text, fontStyle: 'bold' });
     // The controls sit in the margin right of the room, clear of the status line.
-    addText(this, GAME_WIDTH - ROOM_ORIGIN.x + 24, ROOM_ORIGIN.y, 'Move\nWASD or arrows\n\nUse\nE or Space\n\nDev menu\n` (backtick)', {
+    addText(this, GAME_WIDTH - ROOM_ORIGIN.x + 24, ROOM_ORIGIN.y, 'Move\nWASD or arrows\n\nUse\nE or Space\n\nDecorate\nR\n\nDev menu\n` (backtick)', {
       fontFamily: FONT_FAMILY,
       fontSize: '13px',
       color: COLORS.mutedText,
@@ -188,8 +188,13 @@ export class RoomScene extends Phaser.Scene {
     if (USE_KEYS.has(event.code)) {
       event.preventDefault();
       if (event.repeat) return;
-      const target = facingTarget(this.feet, this.facing, FURNITURE);
+      const target = facingTarget(this.feet, this.facing, this.room.pieces);
       if (target !== null) this.use(target);
+      return;
+    }
+    if (event.code === 'KeyR') {
+      if (event.repeat) return;
+      this.leave(SCENE_KEYS.decorate, {});
       return;
     }
     if (event.code === 'KeyG' && import.meta.env.DEV) {
@@ -236,28 +241,6 @@ export class RoomScene extends Phaser.Scene {
     }
   }
 
-  /** The favourites (GDD §3) as tiny cards in their group colours on the cabinet's shelves, in the cabinet screen's order. */
-  private drawFavorites(): void {
-    const cabinet = furniture('cabinet');
-    const g = this.add.graphics().setDepth(cabinet.sprite.y + cabinet.sprite.height + 0.1);
-    const pixel = (x: number, y: number, width: number, height: number, color: number): void => {
-      g.fillStyle(color);
-      g.fillRect(ROOM_ORIGIN.x + x * ROOM_SCALE, ROOM_ORIGIN.y + y * ROOM_SCALE, width * ROOM_SCALE, height * ROOM_SCALE);
-    };
-    getProfile()
-      .favorites.slice(0, DISPLAY_SLOTS)
-      .forEach((cardId, i) => {
-        const card = CARD_BY_ID.get(cardId);
-        if (card === undefined) return;
-        const colors = GROUP_COLORS[card.group];
-        const x = cabinet.sprite.x + MINI_CARD.left + (i % MINI_CARD.perShelf) * MINI_CARD.step;
-        const y = cabinet.sprite.y + MINI_CARD.top + Math.floor(i / MINI_CARD.perShelf) * MINI_CARD.shelfStep;
-        pixel(x, y, MINI_CARD.width, MINI_CARD.height, ROOM_PALETTE.ink);
-        pixel(x + 1, y + 1, MINI_CARD.width - 2, MINI_CARD.height - 2, colors.face);
-        pixel(x + 1, y + 2, MINI_CARD.width - 2, 2, colors.art);
-      });
-  }
-
   /** GDD §3 "Bed": fade out, start the next day, show it, fade back in with the player beside the bed. */
   private sleep(): void {
     this.leaving = true;
@@ -278,7 +261,7 @@ export class RoomScene extends Phaser.Scene {
       onComplete: () => {
         setProfile(next);
         this.statusLine.setText(this.statusText());
-        const bed = spotFor('bed');
+        const bed = spotFor('bed', this.room);
         this.feet = { x: bed.x, y: bed.y };
         this.facing = 'down';
         this.render();
@@ -313,7 +296,7 @@ export class RoomScene extends Phaser.Scene {
 
   /** The prompt for the piece the player faces; the desk also says how many boosters wait there. */
   private promptFor(target: InteractableId): string | null {
-    const prompt = furniture(target).use?.prompt ?? null;
+    const prompt = furniture(target, this.room).use?.prompt ?? null;
     const packs = getProfile().unopenedPacks;
     if (target !== 'desk' || prompt === null || packs === 0) return prompt;
     return `${prompt} (${packs === 1 ? '1 booster' : `${packs} boosters`} to open)`;
@@ -357,7 +340,7 @@ export class RoomScene extends Phaser.Scene {
     this.player.setTexture(TEXTURE_KEYS.player(this.facing, frame)).setPosition(x, y).setDepth(this.feet.y);
     this.shadow.setPosition(x, y);
 
-    const target = this.leaving ? null : facingTarget(this.feet, this.facing, FURNITURE);
+    const target = this.leaving ? null : facingTarget(this.feet, this.facing, this.room.pieces);
     this.touches.point(target);
     const prompt = target === null ? null : this.promptFor(target);
     const text = this.message !== '' ? this.message : prompt === null ? '' : `E   ${prompt}`;

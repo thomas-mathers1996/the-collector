@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { seedRng } from '../../src/engine';
 import { CARDS } from '../../src/content/cards';
 import { STARTER_DECK } from '../../src/content/decks';
+import { DEFAULT_LAYOUT, type RoomLayout } from '../../src/content/roomLayout';
 import {
   activeDeckProblems,
   collectionOf,
@@ -74,7 +75,7 @@ describe('save', () => {
   it('writes a versioned, plain JSON file', () => {
     const parsed: unknown = JSON.parse(serializeProfile(startingProfile(5)));
     expect(parsed).toEqual({
-      version: 3,
+      version: 4,
       profile: {
         collection: startingProfile().collection,
         activeDeck: STARTER_DECK.cards,
@@ -87,6 +88,7 @@ describe('save', () => {
         openMatch: null,
         favorites: [],
         day: 1,
+        room: DEFAULT_LAYOUT,
       },
     });
   });
@@ -112,7 +114,7 @@ describe('save', () => {
       ['[1,2]', 'not an object'],
       ['"hello"', 'not an object'],
       [saveText({}, 99), 'Unknown save version 99'],
-      [saveText({}, 4), 'Unknown save version 4'],
+      [saveText({}, 5), 'Unknown save version 5'],
       [JSON.stringify({ profile: startingProfile() }), 'Unknown save version undefined'],
       [JSON.stringify({ version: 2, profile: { collection: {} } }), 'no collection or active deck'],
       [JSON.stringify({ version: 2, profile: { collection: [], activeDeck: [] } }), 'no collection or active deck'],
@@ -222,10 +224,47 @@ describe('save: display cabinet and day counter (version 3)', () => {
   });
 });
 
+describe('save: version 4 (decorating)', () => {
+  const moved: RoomLayout = {
+    ...DEFAULT_LAYOUT,
+    placed: DEFAULT_LAYOUT.placed.filter((p) => p.def !== 'plant').map((p) => (p.def === 'stool' ? { ...p, x: 12, y: 12 } : p)),
+    stored: ['plant'],
+  };
+
+  it('round-trips a rearranged room with a stored piece', () => {
+    const profile = { ...PLAYED, room: moved };
+    expect(loadProfile(serializeProfile(profile))).toEqual({ profile, status: 'loaded', notes: [], upgradedFrom: null });
+  });
+
+  it('upgrades a version 3 save to the default room, keeping everything else', () => {
+    const { room: _room, ...rest } = (JSON.parse(serializeProfile({ ...PLAYED, favorites: ['spark'], day: 4 })) as { profile: Record<string, unknown> }).profile;
+    const result = loadProfile(JSON.stringify({ version: 3, profile: rest }));
+    expect(result).toEqual({ profile: { ...PLAYED, favorites: ['spark'], day: 4, room: DEFAULT_LAYOUT }, status: 'upgraded', notes: [], upgradedFrom: 3 });
+  });
+
+  it('replaces a room of the wrong shape with the default, saying so', () => {
+    const cases: [unknown, string][] = [
+      [undefined, 'missing'],
+      [{ ...moved, placed: [...moved.placed, { uid: 50, def: 'throne', x: 1, y: 5 }], nextUid: 51 }, 'a bad piece'],
+      [{ ...moved, placed: [...moved.placed, { uid: 50, def: 'stool', x: 1.5, y: 5 }], nextUid: 51 }, 'a bad piece'],
+      [{ ...moved, placed: [...moved.placed, { uid: 3, def: 'stool', x: 1, y: 5 }] }, 'a repeated id'],
+      [{ ...moved, nextUid: 5 }, 'a repeated id'],
+      [{ ...moved, stored: ['plant', 'lamp'] }, 'a bad stored piece'],
+      [{ ...moved, placed: moved.placed.filter((p) => p.def !== 'bed') }, 'the bed is missing'],
+    ];
+    for (const [room, why] of cases) {
+      const result = loadProfile(saveText({ room }));
+      expect(result.status, why).toBe('repaired');
+      expect(result.profile.room, why).toEqual(DEFAULT_LAYOUT);
+      expect(result.notes, why).toEqual([`Reset the room's furniture (${why}).`]);
+    }
+  });
+});
+
 describe('save: version 2 (Phase 4) upgrade', () => {
   it('keeps everything and adds an empty cabinet on day 1', () => {
     const result = loadProfile(v2Text(), CARDS, 99);
-    expect(result).toEqual({ profile: { ...PLAYED, favorites: [], day: 1 }, status: 'upgraded', notes: [], upgradedFrom: 2 });
+    expect(result).toEqual({ profile: { ...PLAYED, favorites: [], day: 1, room: DEFAULT_LAYOUT }, status: 'upgraded', notes: [], upgradedFrom: 2 });
     expect(loadProfile(serializeProfile(result.profile)).status).toBe('loaded');
   });
 

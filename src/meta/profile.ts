@@ -2,6 +2,7 @@ import { RULES, seedRng, type CardDefinition, type CardId, type RngState, type R
 import { CARDS } from '../content/cards';
 import { STARTER_DECK } from '../content/decks';
 import { RIVALS, type RivalDefinition } from '../content/rivals';
+import { DEFAULT_LAYOUT, type RoomLayout } from '../content/roomLayout';
 import { addCards, collectionOf, type Collection } from './collection';
 import { isSaveBlocking, validatePlayerDeck, type PlayerDeckProblem } from './deck';
 import { ECONOMY, type Economy } from './economy';
@@ -33,6 +34,8 @@ export interface OpenMatch {
  * - `favorites` are the owned cards on the display cabinet's shelves, in
  *   shelf order, each at most once (GDD §3).
  * - `day` is the day counter, starting at 1; the bed advances it (GDD §3).
+ * - `room` is where each piece of furniture stands, in placement cells
+ *   (docs/ROOM_PLACEMENT_PLAN.md); `src/world` checks every change to it.
  */
 export interface Profile {
   collection: Collection;
@@ -46,6 +49,7 @@ export interface Profile {
   openMatch: OpenMatch | null;
   favorites: readonly CardId[];
   day: number;
+  room: RoomLayout;
 }
 
 /**
@@ -66,6 +70,7 @@ export function startingProfile(packSeed = 1, rivals: readonly RivalDefinition[]
     openMatch: null,
     favorites: [],
     day: 1,
+    room: DEFAULT_LAYOUT,
   };
 }
 
@@ -96,4 +101,9 @@ export function isRivalUnlocked(profile: Profile, rivalId: string): boolean {
 
 export function rivalRecord(profile: Profile, rivalId: string): RivalRecord {
   return profile.rivalRecords[rivalId] ?? { wins: 0, losses: 0 };
+}
+
+/** Replaces the room's layout (the decorate screen checks it with `src/world` first). */
+export function withRoom(profile: Profile, room: RoomLayout): Profile {
+  return { ...profile, room };
 }

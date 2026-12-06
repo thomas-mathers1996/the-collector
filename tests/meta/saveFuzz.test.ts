@@ -21,12 +21,14 @@ import {
   type MatchOutcome,
   type Profile,
 } from '../../src/meta';
+import { furnitureDef } from '../../src/content/furniture';
+import { candidateCells, movePiece, placeFromStorage, storePiece, type PlaceResult } from '../../src/world';
 
 /**
  * Phase 6 plan, GDD §11 ("collection, deck, currency, unlocks and display
  * choices survive a game reload"): whatever a player does, saving and loading
  * gives the same profile back, apart from an unsettled match, which is never
- * saved.
+ * saved. Rearranging the room (decorating) is part of it too.
  */
 const OUTCOMES: readonly MatchOutcome[] = ['win', 'loss', 'draw'];
 const STEPS = 60;
@@ -71,7 +73,27 @@ const STEP_KINDS: readonly Step[] = [
   (p, pick) => removeFavorite(p, p.favorites[pick(Math.max(1, p.favorites.length))] ?? 'quick_jab'),
   (p) => sleep(p),
   (p, pick) => (pick(20) === 0 ? unlockAllRivals(p) : p),
+  // Decorating: move a piece, store one or take one out (only moves the placement rules accept).
+  (p, pick) => {
+    const piece = p.room.placed[pick(p.room.placed.length)];
+    if (piece === undefined) return p;
+    const cells = candidateCells(furnitureDef(piece.def));
+    const cell = cells[pick(cells.length)] ?? { x: piece.x, y: piece.y };
+    return withLayout(p, movePiece(p.room, piece.uid, cell.x, cell.y));
+  },
+  (p, pick) => withLayout(p, storePiece(p.room, p.room.placed[pick(p.room.placed.length)]?.uid ?? 0)),
+  (p, pick) => {
+    const id = p.room.stored[pick(p.room.stored.length)];
+    if (id === undefined) return p;
+    const cells = candidateCells(furnitureDef(id));
+    const cell = cells[pick(cells.length)] ?? { x: 0, y: 0 };
+    return withLayout(p, placeFromStorage(p.room, id, cell.x, cell.y));
+  },
 ];
+
+function withLayout(profile: Profile, result: PlaceResult): Profile {
+  return result.ok ? { ...profile, room: result.layout } : profile;
+}
 
 function playCareer(seed: number): Profile[] {
   let rng: RngState = seedRng(seed);
@@ -113,5 +135,7 @@ describe('save round trip over random careers', () => {
     expect(all.some((p) => p.unlockedRivals.length > 1)).toBe(true);
     expect(all.some((p) => p.activeDeck.length < 15)).toBe(true);
     expect(all.some((p) => Object.keys(p.rivalRecords).length > 0)).toBe(true);
+    expect(all.some((p) => p.room.stored.length > 0)).toBe(true);
+    expect(all.some((p) => p.room.nextUid > 22)).toBe(true);
   });
 });

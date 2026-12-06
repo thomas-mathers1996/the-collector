@@ -1,30 +1,11 @@
 import { furnitureDef, type FurnitureDef, type FurnitureId, type InteractableId, type UseSide } from '../content/furniture';
+import { DEFAULT_LAYOUT, type PlacedPiece, type RoomLayout } from '../content/roomLayout';
+
+export { DEFAULT_LAYOUT };
+export type { PlacedPiece, RoomLayout };
 import type { Point, Rect } from './geometry';
 import { HITBOX, isFree, solidsOf } from './movement';
 import { GRID, INTERACTABLE_IDS, placementOf, type Furniture, type Spot } from './room';
-
-/**
- * Where each piece stands (docs/ROOM_PLACEMENT_PLAN.md §3.2): a layout is
- * plain JSON in placement cells, so it can be saved with the profile later.
- * `resolveLayout` turns it into room pixels, collision and use spots.
- */
-export interface PlacedPiece {
-  /** Unique in the layout, so two copies of one piece can be told apart. */
-  uid: number;
-  def: FurnitureId;
-  /** Cells from the room's left edge. */
-  x: number;
-  /** Cells from the room's top edge (wall pieces: 0; floor pieces: 4 and below). */
-  y: number;
-}
-
-export interface RoomLayout {
-  /** In placement order. */
-  placed: readonly PlacedPiece[];
-  /** Owned pieces that are not in the room. */
-  stored: readonly FurnitureId[];
-  nextUid: number;
-}
 
 /** The doorway in the bottom frame; no standing piece may block the floor in front of it. */
 export const DOOR_ZONE: Rect = { x: 112, y: 176, width: 32, height: 16 };
@@ -37,43 +18,6 @@ export const LATTICE = 4;
 
 /** The gap between a piece and the player's hitbox at a use spot. */
 const USE_GAP = 4;
-
-const p = (uid: number, def: FurnitureId, x: number, y: number): PlacedPiece => ({ uid, def, x, y });
-
-/** Today's room (the dark-plank target, docs/ROOM_ART_PLAN.md §9), and the layout every new player starts with. */
-export const DEFAULT_LAYOUT: RoomLayout = {
-  placed: [
-    // Bed corner.
-    p(1, 'bed', 0, 4),
-    p(2, 'nightstand', 5, 4),
-    // The computer desk, then the collection: binders on the left, card boxes and figurines on the right.
-    p(3, 'computer', 9, 4),
-    p(4, 'bookshelf', 18, 4),
-    p(5, 'cabinet', 23, 4),
-    p(6, 'tallPlant', 29, 5),
-    // The middle of the room and the card table.
-    p(7, 'rug', 9, 10),
-    p(8, 'desk', 24, 10),
-    p(9, 'stool', 22, 13),
-    // Bottom left: a low shelf and a plant.
-    p(10, 'lowShelf', 1, 20),
-    p(11, 'plant', 6, 22),
-    // Bottom right: a cushion, a pouf and a plant.
-    p(12, 'cushion', 22, 20),
-    p(13, 'pouf', 25, 21),
-    p(14, 'cornerPlant', 29, 21),
-    p(15, 'doormat', 14, 22),
-    // On the back wall.
-    p(16, 'hangingPlant', 0, 0),
-    p(17, 'window', 4, 0),
-    p(18, 'poster', 9, 0),
-    p(19, 'corkBoard', 12, 0),
-    p(20, 'smallPoster', 16, 0),
-    p(21, 'picture', 29, 0),
-  ],
-  stored: [],
-  nextUid: 22,
-};
 
 export function footprintRect(def: FurnitureDef, x: number, y: number): Rect {
   return { x: x * GRID, y: y * GRID, width: def.footprint.w * GRID, height: def.footprint.h * GRID };

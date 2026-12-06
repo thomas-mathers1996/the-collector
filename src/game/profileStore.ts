@@ -1,5 +1,6 @@
 import { CARDS } from '../content/cards';
-import { loadProfile, presetProfile, serializeProfile, type CollectionPreset, type LoadResult, type Profile } from '../meta';
+import { loadProfile, presetProfile, serializeProfile, withRoom, type CollectionPreset, type LoadResult, type Profile } from '../meta';
+import { DEFAULT_LAYOUT, layoutProblems } from '../world';
 
 /**
  * The player's profile while the game runs, kept in the browser's local
@@ -41,12 +42,28 @@ function newPackSeed(): number {
 
 function initialLoad(): LoadResult {
   const text = readStorage(SAVE_KEY);
-  const result = loadProfile(text, CARDS, newPackSeed());
+  const result = checkRoom(loadProfile(text, CARDS, newPackSeed()));
   if (result.status === 'unreadable' && text !== null) writeStorage(UNREADABLE_SAVE_KEY, text);
   // Write an upgraded save straight away, so it is upgraded (and its free booster given) only once.
   if (result.status === 'upgraded') writeStorage(SAVE_KEY, serializeProfile(result.profile));
   if (result.status === 'repaired' || result.status === 'unreadable') console.warn(`Save ${result.status}:`, result.notes);
   return result;
+}
+
+/**
+ * The save checks the room layout's shape; the placement rules live in
+ * `src/world`, so they are checked here. A layout that breaks them (from an
+ * older version of the rules, or edited by hand) becomes the default room.
+ */
+function checkRoom(result: LoadResult): LoadResult {
+  const problems = layoutProblems(result.profile.room);
+  if (problems.length === 0) return result;
+  return {
+    ...result,
+    profile: withRoom(result.profile, DEFAULT_LAYOUT),
+    status: 'repaired',
+    notes: [...result.notes, `Reset the room's furniture (${problems[0] ?? 'it broke a placement rule'}).`],
+  };
 }
 
 /** Whether the browser lets the game write to local storage (private windows and strict settings may not). */
