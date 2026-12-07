@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FURNITURE_DEFS, furnitureDef, MAX_SPRITE_OVERHANG, type FurnitureId } from '../../src/content/furniture';
+import { anchorOf, FURNITURE_DEFS, furnitureDef, MAX_SPRITE_OVERHANG, type FurnitureId } from '../../src/content/furniture';
 import { nextInt, seedRng } from '../../src/engine';
 import {
   candidateCells,
@@ -53,6 +53,22 @@ describe('furniture catalogue (docs/ROOM_PLACEMENT_PLAN.md §3)', () => {
 
   it('lists exactly the pieces that have a use as usable', () => {
     expect(FURNITURE_DEFS.filter((d) => d.use !== undefined).map((d) => d.id).sort()).toEqual([...INTERACTABLE_IDS].sort());
+  });
+
+  it('keeps every anchor and light inside its sprite', () => {
+    for (const d of FURNITURE_DEFS) {
+      for (const r of [d.anchors?.cursor, d.anchors?.boosters, d.anchors?.glass]) {
+        if (!r) continue;
+        expect(r.x >= 0 && r.y >= 0 && r.x + r.width <= d.sprite.width && r.y + r.height <= d.sprite.height, d.id).toBe(true);
+      }
+      for (const l of d.lights ?? []) {
+        if ('x' in l) expect(l.x >= 0 && l.x <= d.sprite.width && l.y >= 0 && l.y <= d.sprite.height, d.id).toBe(true);
+      }
+    }
+    expect(anchorOf('computer', 'cursor')).toBeDefined();
+    expect(anchorOf('desk', 'boosters')).toBeDefined();
+    expect(anchorOf('window', 'glass')).toBeDefined();
+    expect(() => anchorOf('stool', 'cursor')).toThrow();
   });
 });
 

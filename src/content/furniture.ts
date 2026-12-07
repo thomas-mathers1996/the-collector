@@ -63,6 +63,32 @@ export type FurnitureKind = 'free' | 'backWall' | 'corner' | 'flat' | 'wallHung'
 /** A side of a footprint where the player can stand to use the piece; `front` is below it, facing up. */
 export type UseSide = 'front' | 'left' | 'right' | 'back';
 
+/** A rectangle in sprite pixels, from the sprite's top-left corner. */
+export interface SpriteRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * A light the piece casts, in sprite pixels, so it moves with the piece
+ * (docs/ROOM_PLACEMENT_PLAN.md §8): a warm lantern, the amber strip under a
+ * shelf, a screen's glow or a window's (its `glass` anchor).
+ */
+export type PieceLight =
+  | { kind: 'lantern'; x: number; y: number }
+  | { kind: 'shelfGlow' }
+  | { kind: 'screen'; x: number; y: number }
+  | { kind: 'window' };
+
+/** Spots on a piece's sprite that the room's touches use: the computer's blinking cursor, the boosters twinkling on the card table, the window's glass where dust drifts. */
+export interface PieceAnchors {
+  cursor?: SpriteRect;
+  boosters?: SpriteRect;
+  glass?: SpriteRect;
+}
+
 export interface FurnitureDef {
   id: FurnitureId;
   name: string;
@@ -77,6 +103,9 @@ export interface FurnitureDef {
   use?: { prompt: string; sides: readonly UseSide[] };
   /** False for the pieces with a job: they always stay in the room. */
   storable: boolean;
+  /** The lights it casts (drawn by the game layer's light map). */
+  lights?: readonly PieceLight[];
+  anchors?: PieceAnchors;
   /** True for a piece that never moves (the doormat in the doorway). */
   fixed?: boolean;
 }
@@ -90,15 +119,17 @@ const sprite = (dx: number, dy: number, width: number, height: number): Furnitur
 export const FURNITURE_DEFS: readonly FurnitureDef[] = [
   // The five pieces with a job.
   def({ id: 'bed', name: 'Bed', kind: 'backWall', footprint: { w: 5, h: 11 }, sprite: sprite(0, 0, 40, 88), use: { prompt: 'Sleep', sides: ['front', 'right'] }, storable: false }),
-  def({ id: 'computer', name: 'Computer desk', kind: 'backWall', footprint: { w: 8, h: 5 }, sprite: sprite(0, -12, 64, 54), use: { prompt: 'Use the computer', sides: ['front'] }, storable: false }),
-  def({ id: 'bookshelf', name: 'Binder shelf', kind: 'backWall', footprint: { w: 5, h: 3 }, sprite: sprite(0, -20, 40, 44), use: { prompt: 'Open the binder', sides: ['front'] }, storable: false }),
-  def({ id: 'cabinet', name: 'Box shelf', kind: 'backWall', footprint: { w: 5, h: 3 }, sprite: sprite(0, -20, 40, 44), use: { prompt: 'Look at the display cabinet', sides: ['front'] }, storable: false }),
-  def({ id: 'desk', name: 'Card table', kind: 'free', footprint: { w: 7, h: 7 }, sprite: sprite(0, -8, 56, 64), use: { prompt: 'Use the desk', sides: ['front', 'left', 'right', 'back'] }, storable: false }),
+  def({ id: 'computer', name: 'Computer desk', kind: 'backWall', footprint: { w: 8, h: 5 }, sprite: sprite(0, -12, 64, 54), use: { prompt: 'Use the computer', sides: ['front'] }, storable: false,
+    lights: [{ kind: 'lantern', x: 53, y: 16 }, { kind: 'screen', x: 31, y: 13 }], anchors: { cursor: { x: 33, y: 10, width: 2, height: 2 } } }),
+  def({ id: 'bookshelf', name: 'Binder shelf', kind: 'backWall', footprint: { w: 5, h: 3 }, sprite: sprite(0, -20, 40, 44), use: { prompt: 'Open the binder', sides: ['front'] }, storable: false, lights: [{ kind: 'shelfGlow' }] }),
+  def({ id: 'cabinet', name: 'Box shelf', kind: 'backWall', footprint: { w: 5, h: 3 }, sprite: sprite(0, -20, 40, 44), use: { prompt: 'Look at the display cabinet', sides: ['front'] }, storable: false, lights: [{ kind: 'shelfGlow' }] }),
+  def({ id: 'desk', name: 'Card table', kind: 'free', footprint: { w: 7, h: 7 }, sprite: sprite(0, -8, 56, 64), use: { prompt: 'Use the desk', sides: ['front', 'left', 'right', 'back'] }, storable: false,
+    anchors: { boosters: { x: 34, y: 6, width: 16, height: 12 } } }),
   // Standing decoration.
-  def({ id: 'nightstand', name: 'Nightstand', kind: 'backWall', footprint: { w: 3, h: 3 }, sprite: sprite(2, -8, 20, 31), storable: true }),
+  def({ id: 'nightstand', name: 'Nightstand', kind: 'backWall', footprint: { w: 3, h: 3 }, sprite: sprite(2, -8, 20, 31), storable: true, lights: [{ kind: 'lantern', x: 10, y: 4 }] }),
   def({ id: 'tallPlant', name: 'Plant by the shelf', kind: 'free', footprint: { w: 2, h: 2 }, sprite: sprite(-2, -16, 20, 32), storable: true }),
   def({ id: 'stool', name: 'Stool', kind: 'free', footprint: { w: 2, h: 1 }, sprite: sprite(0, -12, 16, 20), storable: true }),
-  def({ id: 'lowShelf', name: 'Low shelf', kind: 'free', footprint: { w: 4, h: 3 }, sprite: sprite(0, -22, 32, 50), storable: true }),
+  def({ id: 'lowShelf', name: 'Low shelf', kind: 'free', footprint: { w: 4, h: 3 }, sprite: sprite(0, -22, 32, 50), storable: true, lights: [{ kind: 'lantern', x: 24, y: 17 }] }),
   def({ id: 'plant', name: 'Floor plant', kind: 'free', footprint: { w: 2, h: 1 }, sprite: sprite(-4, -22, 24, 32), storable: true }),
   def({ id: 'pouf', name: 'Pouf', kind: 'free', footprint: { w: 3, h: 2 }, sprite: sprite(-2, -10, 28, 26), storable: true }),
   def({ id: 'cornerPlant', name: 'Corner plant', kind: 'free', footprint: { w: 2, h: 2 }, sprite: sprite(-2, -24, 22, 36), storable: true }),
@@ -108,7 +139,8 @@ export const FURNITURE_DEFS: readonly FurnitureDef[] = [
   def({ id: 'doormat', name: 'Doormat', kind: 'flat', footprint: { w: 4, h: 2 }, sprite: sprite(0, 4, 32, 12), storable: false, fixed: true }),
   // On the back wall.
   def({ id: 'hangingPlant', name: 'Hanging plant', kind: 'wallHung', footprint: { w: 3, h: WALL_ROWS }, sprite: sprite(2, 1, 19, 31), storable: true }),
-  def({ id: 'window', name: 'Window', kind: 'wallHung', footprint: { w: 5, h: WALL_ROWS }, sprite: sprite(0, 4, 40, 24), storable: false }),
+  def({ id: 'window', name: 'Window', kind: 'wallHung', footprint: { w: 5, h: WALL_ROWS }, sprite: sprite(0, 4, 40, 24), storable: false,
+    lights: [{ kind: 'window' }], anchors: { glass: { x: 5, y: 6, width: 30, height: 12 } } }),
   def({ id: 'poster', name: 'Poster', kind: 'wallHung', footprint: { w: 3, h: WALL_ROWS }, sprite: sprite(1, 2, 22, 28), storable: true }),
   def({ id: 'corkBoard', name: 'Cork board', kind: 'wallHung', footprint: { w: 4, h: WALL_ROWS }, sprite: sprite(1, 4, 30, 24), storable: true }),
   def({ id: 'smallPoster', name: 'Small picture', kind: 'wallHung', footprint: { w: 2, h: WALL_ROWS }, sprite: sprite(0, 6, 16, 21), storable: true }),
@@ -118,5 +150,12 @@ export const FURNITURE_DEFS: readonly FurnitureDef[] = [
 export function furnitureDef(id: FurnitureId): FurnitureDef {
   const found = FURNITURE_DEFS.find((d) => d.id === id);
   if (found === undefined) throw new Error(`No furniture "${id}".`);
+  return found;
+}
+
+/** An anchor every piece of that kind must have (a missing one is a data error, caught by the tests). */
+export function anchorOf(id: FurnitureId, name: keyof PieceAnchors): SpriteRect {
+  const found = furnitureDef(id).anchors?.[name];
+  if (found === undefined) throw new Error(`Furniture "${id}" has no "${name}" anchor.`);
   return found;
 }

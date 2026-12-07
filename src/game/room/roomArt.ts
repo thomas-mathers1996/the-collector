@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { FURNITURE_DEFS } from '../../content/furniture';
+import { anchorOf, FURNITURE_DEFS, furnitureDef } from '../../content/furniture';
 import { ROOM, type Facing, type Furniture, type FurnitureId, type Point, type ResolvedRoom } from '../../world';
 import { TEXTURE_KEYS } from '../scenes/keys';
 
@@ -118,16 +118,11 @@ export const PLAYER_SIZE = { width: 24, height: 40 } as const;
 export const ARROW_ROWS = ['ooooooooo', 'offfffffo', '.offfffo.', '..offfo..', '...ofo...', '....o....'] as const;
 
 
-/** Room pixels: the window's glass, from where the window hangs (its sprite has the glass 5 pixels in and 6 down); dust drifts in its light (roomTouches). */
+/** Room pixels: the window's glass where it hangs (its `glass` anchor); dust drifts in its light (roomTouches). */
 export function windowGlassAt(sprite: Point): { x: number; y: number; width: number; height: number } {
-  return { x: sprite.x + 5, y: sprite.y + 6, width: 30, height: 12 };
+  const glass = anchorOf('window', 'glass');
+  return { x: sprite.x + glass.x, y: sprite.y + glass.y, width: glass.width, height: glass.height };
 }
-
-/** Sprite pixels on the computer: where its text cursor blinks (roomTouches). */
-export const COMPUTER_CURSOR = { x: 33, y: 10, width: 2, height: 2 } as const;
-
-/** Sprite pixels on the card table: where boosters twinkle while some wait to be opened (roomTouches). */
-export const TABLE_BOOSTERS = { x: 34, y: 6, width: 16, height: 12 } as const;
 
 /** Sprite pixels on the box shelf (the display cabinet): where RoomScene draws the favourites, three per shelf. */
 export const CABINET_CARDS = { width: 6, height: 8, left: 5, step: 11, top: 21, shelfStep: 10, perShelf: 3 } as const;
@@ -417,26 +412,6 @@ function paintStringLights(g: Graphics): void {
   }
 }
 
-/** A light on a piece, relative to its sprite: a warm lantern, the amber strip under a shelf, a screen's glow or a window's. */
-type PieceLight =
-  | { kind: 'lantern'; x: number; y: number }
-  | { kind: 'shelfGlow' }
-  | { kind: 'screen'; x: number; y: number }
-  | { kind: 'window' };
-
-/** Where each piece's lights sit on its sprite, so they move with it (docs/ROOM_PLACEMENT_PLAN.md §8). */
-const PIECE_LIGHTS: Partial<Record<FurnitureId, readonly PieceLight[]>> = {
-  nightstand: [{ kind: 'lantern', x: 10, y: 4 }],
-  computer: [
-    { kind: 'lantern', x: 53, y: 16 },
-    { kind: 'screen', x: 31, y: 13 },
-  ],
-  lowShelf: [{ kind: 'lantern', x: 24, y: 17 }],
-  bookshelf: [{ kind: 'shelfGlow' }],
-  cabinet: [{ kind: 'shelfGlow' }],
-  window: [{ kind: 'window' }],
-};
-
 /**
  * Light over the shell (STYLE_GUIDE.md §2; the shell image has its own
  * shading): the string lights, then each piece's own lights: warm pools
@@ -447,7 +422,7 @@ function addLight(light: LightMap, pieces: readonly Furniture[]): void {
   for (const b of stringBulbs()) light.glow(b.x + 1, b.y + 1, 6, 5, P.glow, 0.3);
   for (const piece of pieces) {
     const { x: sx, y: sy, width } = piece.sprite;
-    for (const spec of PIECE_LIGHTS[piece.id] ?? []) {
+    for (const spec of furnitureDef(piece.id).lights ?? []) {
       switch (spec.kind) {
         case 'lantern':
           light.glow(sx + spec.x, sy + spec.y, 30, 22, P.glow, 0.55);

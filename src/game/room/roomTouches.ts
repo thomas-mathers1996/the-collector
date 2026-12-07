@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { furniture, type InteractableId, type Point, type ResolvedRoom } from '../../world';
 import { TEXTURE_KEYS } from '../scenes/keys';
 import { twinkle } from '../ui/fx';
-import { ARROW_ROWS, COMPUTER_CURSOR, ROOM_PALETTE, TABLE_BOOSTERS, windowGlassAt } from './roomArt';
+import { anchorOf } from '../../content/furniture';
+import { ARROW_ROWS, ROOM_PALETTE, windowGlassAt } from './roomArt';
 import { pieceDepth } from './RoomView';
 
 /** Arrow bob and cursor blink, in milliseconds per step. */
@@ -11,8 +12,8 @@ const CURSOR_BLINK_MS = 530;
 /** Dust in the window light: how many specks, how often they drift a pixel, how long each lives (in drifts). */
 const MOTES = { count: 4, stepMs: 380, life: 14 } as const;
 /** Sprite pixels: the computer's text cursor and the boosters on the card table. */
-const CURSOR = COMPUTER_CURSOR;
-const BOOSTERS = TABLE_BOOSTERS;
+const CURSOR = anchorOf('computer', 'cursor');
+const BOOSTERS = anchorOf('desk', 'boosters');
 const ARROW_WIDTH = ARROW_ROWS[0].length;
 
 interface Mote {
