@@ -22,6 +22,42 @@ export function beginMatch(profile: Profile, rivalId: string, rivals: readonly R
   return { ok: true, matchId, profile: { ...profile, nextMatchId: matchId + 1, openMatch: { id: matchId, rivalId } } };
 }
 
+/** The deck id the player's saved active deck goes by when a duel is set up. */
+export const MY_DECK_ID = 'my_deck';
+
+/** Why a duel pays nothing (Phase 4 plan: only real matches pay). */
+export type PracticeReason = 'player_deck' | 'rival_deck' | 'seed' | 'locked';
+
+/**
+ * A real match pays coins, counts in the rival's record and can unlock the
+ * next rival. Everything else is practice.
+ */
+export type MatchMode = { kind: 'real' } | { kind: 'practice'; reason: PracticeReason };
+
+/** The choices behind a duel that decide whether it pays. */
+export interface MatchChoice {
+  playerDeckId: string;
+  rivalId: string;
+  rivalDeckId: string;
+  /** False for a chosen seed (the same-seed rematch or a `?seed=` URL). */
+  freshSeed: boolean;
+}
+
+/**
+ * Only My deck against the rival's own deck, on a fresh random seed, against
+ * an unlocked rival, is a real match. A chosen seed is practice, so a known
+ * winning seed cannot be farmed. An unknown rival counts as locked.
+ */
+export function matchMode(profile: Profile, choice: MatchChoice, rivals: readonly RivalDefinition[] = RIVALS): MatchMode {
+  const practice = (reason: PracticeReason): MatchMode => ({ kind: 'practice', reason });
+  const rival = rivals.find((r) => r.id === choice.rivalId);
+  if (choice.playerDeckId !== MY_DECK_ID) return practice('player_deck');
+  if (rival !== undefined && choice.rivalDeckId !== rival.deck.id) return practice('rival_deck');
+  if (!choice.freshSeed) return practice('seed');
+  if (rival === undefined || !isRivalUnlocked(profile, rival.id)) return practice('locked');
+  return { kind: 'real' };
+}
+
 /** What a settled match paid and changed, for the results screen. */
 export interface MatchReward {
   rivalId: string;

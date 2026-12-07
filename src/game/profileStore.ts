@@ -122,7 +122,7 @@ export function applyPreset(preset: CollectionPreset, seed: number): void {
 }
 
 // Development aid: `profile.get()`, `profile.preset('all')`, `profile.reset()` and `profile.undoReset()` in the browser console.
-if (import.meta.env.DEV) {
+if (import.meta.env.DEV && typeof window !== 'undefined') {
   (window as unknown as { profile: unknown }).profile = {
     get: getProfile,
     set: setProfile,

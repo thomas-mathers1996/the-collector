@@ -99,6 +99,8 @@ export default defineConfig(
   { files: ['src/meta/**/*.ts'], rules: { ...boundary(['ai', 'world', 'game']), ...determinism } },
   { files: ['src/world/**/*.ts'], rules: { ...boundary(['ai', 'game']), ...determinism } },
   { files: ['tests/**/*.ts', 'scripts/**/*.ts'], rules: boundary(['game']) },
+  // Tests of the Phaser-free parts of the game layer (BattleController, describeEvent): game is allowed, Phaser still is not.
+  { files: ['tests/game/**/*.ts'], rules: boundary([]) },
   { files: ['src/game/**/*.ts', 'src/main.ts'], rules: { 'no-restricted-imports': 'off' } },
 
   // The browser layer.
