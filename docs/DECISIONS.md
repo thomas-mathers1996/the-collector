@@ -1042,3 +1042,8 @@ The font itself stays Pixel Operator (the user's choice in 6.3); only its colour
 
 **Decision:** The bed is now a back-wall piece instead of a corner piece, so in the decorate screen it slides along the back wall and can stand in either back corner (Tom asked to move the furniture stuck to the walls). Its sprite is finished on both sides, so it needs no mirroring. The back-wall pieces (the computer desk, both shelves, the nightstand, the bed) still stay against the back wall. Turning pieces to face other ways, or letting them stand in the room, waits for PixelLab rotations. The `corner` kind stays in the code for later pieces.
 **Reason:** Their sprites show only a front, so away from the back wall their sides and backs would be missing. Sliding along the wall needs no new art.
+
+## 2026-12-07: Furniture against the back wall can stand anywhere on the floor
+
+**Decision:** The bed, computer desk, binder shelf, box shelf and nightstand are `free` pieces now, so the decorate screen lets them stand anywhere on the floor, like the card table and plants (Tom: everything except the entrance should move). Pictures and the window still hang on the wall strip, the doormat stays fixed in the doorway, and the five pieces with a job still can't be stored. The placement rules are unchanged: no overlaps, the doorway clear, and every piece with a job reachable from the door. The `backWall` and `corner` kinds stay in the code for later pieces.
+**Reason:** In the near top-down view a piece away from the wall still reads well, so this needs no new art; turning pieces to face other ways waits for PixelLab rotations.
