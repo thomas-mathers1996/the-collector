@@ -1,8 +1,13 @@
+import { ROOM } from '../world';
 import type { CardGroup } from '../engine';
 
 /** Logical resolution. The canvas is scaled to fit the window (CLAUDE.md, "Presentation"). */
 export const GAME_WIDTH = 1280;
 export const GAME_HEIGHT = 720;
+
+/** Room pixels are drawn at ×3 (STYLE_GUIDE.md §4), centred between the room's status line and its prompt. */
+export const ROOM_SCALE = 3;
+export const ROOM_ORIGIN = { x: (GAME_WIDTH - ROOM.width * ROOM_SCALE) / 2, y: 72 } as const;
 
 export const COLORS = {
   background: 0x1b1726,

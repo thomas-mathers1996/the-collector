@@ -22,6 +22,13 @@ export const MAX_SPRITE_OVERHANG = 4;
 /** Furniture the player can use, each with one job (GDD §3). The "desk" is the card table; the "cabinet" is the box shelf with the figurines. */
 export type InteractableId = 'computer' | 'desk' | 'bookshelf' | 'cabinet' | 'bed';
 
+/** The usable pieces, in the order the room checks them (bed first). Each is placed exactly once and never stored. */
+export const INTERACTABLE_IDS: readonly InteractableId[] = ['bed', 'computer', 'bookshelf', 'cabinet', 'desk'];
+
+export function isInteractableId(id: string): id is InteractableId {
+  return (INTERACTABLE_IDS as readonly string[]).includes(id);
+}
+
 /** Decoration (STYLE_GUIDE.md §2: cosy and owned). */
 export type DecorId =
   | 'nightstand'

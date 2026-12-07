@@ -1,4 +1,4 @@
-import { CELL, type FurnitureId, type FurnitureKind, type InteractableId } from '../content/furniture';
+import { CELL, type FurnitureId, type FurnitureKind } from '../content/furniture';
 import type { Rect } from './geometry';
 
 export type { DecorId, FurnitureId, FurnitureKind, InteractableId } from '../content/furniture';
@@ -80,8 +80,4 @@ export interface Furniture {
   use: { prompt: string; spot: Spot } | null;
 }
 
-export function isInteractableId(id: FurnitureId): id is InteractableId {
-  return id === 'computer' || id === 'desk' || id === 'bookshelf' || id === 'cabinet' || id === 'bed';
-}
-
-export const INTERACTABLE_IDS: readonly InteractableId[] = ['bed', 'computer', 'bookshelf', 'cabinet', 'desk'];
+export { INTERACTABLE_IDS, isInteractableId } from '../content/furniture';

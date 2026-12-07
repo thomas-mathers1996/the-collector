@@ -22,14 +22,13 @@ import {
   type RoomLayout,
 } from '../../world';
 import { playSfx } from '../audio/sound';
-import { COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH } from '../layout';
+import { COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH, ROOM_ORIGIN, ROOM_SCALE } from '../layout';
 import { getProfile, setProfile } from '../profileStore';
 import { drawRoomFrame } from '../room/roomArt';
 import { pieceDepth, RoomView } from '../room/RoomView';
 import { Button } from '../ui/Button';
 import { addText, setTextSize } from '../ui/text';
 import { SCENE_KEYS, TEXTURE_KEYS } from './keys';
-import { ROOM_ORIGIN, ROOM_SCALE } from './RoomScene';
 
 const FADE_MS = 160;
 const PANEL = { left: 16, leftWidth: ROOM_ORIGIN.x - 36, right: ROOM_ORIGIN.x + ROOM.width * ROOM_SCALE + 20, rightWidth: ROOM_ORIGIN.x - 36 } as const;

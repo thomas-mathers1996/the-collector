@@ -5,7 +5,7 @@ import { collectionOf, ownedCount, type Collection } from './collection';
 import { deckCounts } from './deck';
 import { DISPLAY_SLOTS } from './display';
 import { startingProfile, type Profile, type RivalRecord } from './profile';
-import { FURNITURE_DEFS, type FurnitureId } from '../content/furniture';
+import { FURNITURE_DEFS, INTERACTABLE_IDS, type FurnitureId } from '../content/furniture';
 import type { PlacedPiece, RoomLayout } from '../content/roomLayout';
 
 /**
@@ -219,7 +219,7 @@ function repairLayout(saved: unknown, fallback: RoomLayout, notes: string[]): Ro
     if (typeof entry !== 'string' || !known.has(entry)) return reset('a bad stored piece');
     stored.push(entry as FurnitureId);
   }
-  for (const id of ['bed', 'computer', 'bookshelf', 'cabinet', 'desk'] as const) {
+  for (const id of INTERACTABLE_IDS) {
     if (placed.filter((p) => p.def === id).length !== 1 || stored.includes(id)) return reset(`the ${id} is missing`);
   }
   return { placed, stored, nextUid: saved.nextUid };

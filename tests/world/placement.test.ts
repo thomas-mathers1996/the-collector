@@ -50,6 +50,10 @@ describe('furniture catalogue (docs/ROOM_PLACEMENT_PLAN.md §3)', () => {
   it('keeps the pieces with a job in the room', () => {
     for (const id of INTERACTABLE_IDS) expect(furnitureDef(id).storable, id).toBe(false);
   });
+
+  it('lists exactly the pieces that have a use as usable', () => {
+    expect(FURNITURE_DEFS.filter((d) => d.use !== undefined).map((d) => d.id).sort()).toEqual([...INTERACTABLE_IDS].sort());
+  });
 });
 
 describe('the default layout', () => {

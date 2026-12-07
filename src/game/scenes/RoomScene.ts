@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { CARDS } from '../../content/cards';
 import { profileStats, sleep } from '../../meta';
-import { facingTarget, furniture, isFree, isReachable, move, ROOM, spotFor, startSpot, type Facing, type InteractableId, type Point, type ResolvedRoom, type Spot } from '../../world';
-import { COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH } from '../layout';
+import { facingTarget, furniture, isFree, isReachable, move, spotFor, startSpot, type Facing, type InteractableId, type Point, type ResolvedRoom, type Spot } from '../../world';
+import { COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH, ROOM_ORIGIN, ROOM_SCALE } from '../layout';
 import { getProfile, lastLoad, saveBlocked, setProfile } from '../profileStore';
 import { drawGridOverlay } from '../room/gridOverlay';
 import { drawRoomFrame } from '../room/roomArt';
@@ -21,9 +21,6 @@ export interface RoomSceneData {
   spot?: InteractableId;
 }
 
-/** Room pixels are drawn at ×3 (STYLE_GUIDE.md §4), centred between the status line and the prompt. */
-export const ROOM_SCALE = 3;
-export const ROOM_ORIGIN = { x: (GAME_WIDTH - ROOM.width * ROOM_SCALE) / 2, y: 72 } as const;
 /** Walking speed in room pixels per second (5 tiles a second: the same speed on screen as 60 at ×4). */
 const WALK_SPEED = 80;
 /** How long each walk frame shows. */
@@ -168,7 +165,9 @@ export class RoomScene extends Phaser.Scene {
   private addStatusLine(): void {
     this.statusLine = addText(this, ROOM_ORIGIN.x - 12, 24, this.statusText(), { fontFamily: FONT_FAMILY, fontSize: '18px', color: COLORS.text, fontStyle: 'bold' });
     // The controls sit in the margin right of the room, clear of the status line.
-    addText(this, GAME_WIDTH - ROOM_ORIGIN.x + 24, ROOM_ORIGIN.y, 'Move\nWASD or arrows\n\nUse\nE or Space\n\nDecorate\nR\n\nDev menu\n` (backtick)', {
+    // The dev menu exists only in development builds (MenuScene sends a release build straight back).
+    const devMenu = import.meta.env.DEV ? '\n\nDev menu\n` (backtick)' : '';
+    addText(this, GAME_WIDTH - ROOM_ORIGIN.x + 24, ROOM_ORIGIN.y, `Move\nWASD or arrows\n\nUse\nE or Space\n\nDecorate\nR${devMenu}`, {
       fontFamily: FONT_FAMILY,
       fontSize: '13px',
       color: COLORS.mutedText,
@@ -201,7 +200,7 @@ export class RoomScene extends Phaser.Scene {
       this.gridOverlay?.setVisible(!this.gridOverlay.visible);
       return;
     }
-    if (event.code === 'Backquote') {
+    if (event.code === 'Backquote' && import.meta.env.DEV) {
       const data: MenuSceneData = {};
       this.leave(SCENE_KEYS.menu, data);
     }

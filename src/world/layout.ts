@@ -5,7 +5,7 @@ export { DEFAULT_LAYOUT };
 export type { PlacedPiece, RoomLayout };
 import type { Point, Rect } from './geometry';
 import { HITBOX, isFree, solidsOf } from './movement';
-import { GRID, INTERACTABLE_IDS, placementOf, type Furniture, type Spot } from './room';
+import { GRID, isInteractableId, placementOf, type Furniture, type Spot } from './room';
 
 /** The doorway in the bottom frame; no standing piece may block the floor in front of it. */
 export const DOOR_ZONE: Rect = { x: 112, y: 176, width: 32, height: 16 };
@@ -107,7 +107,7 @@ export function resolveLayout(layout: RoomLayout): ResolvedRoom {
     if (def.use !== undefined) {
       const candidates = def.use.sides.map((side) => useSpot(footprint, side));
       const spot = candidates.find((s) => isFree(s, solid) && isReachable(reachable, s));
-      if (spot === undefined && isInteractable(def.id)) unreachable.push(def.id);
+      if (spot === undefined && isInteractableId(def.id)) unreachable.push(def.id);
       const first = candidates[0];
       if (first === undefined) throw new Error(`"${def.id}" has no side to use it from.`);
       use = { prompt: def.use.prompt, spot: spot ?? first };
@@ -115,10 +115,6 @@ export function resolveLayout(layout: RoomLayout): ResolvedRoom {
     return { uid: placed.uid, id: def.id, kind: def.kind, placement, sprite: spriteRect(def, placed.x, placed.y), footprint, collision, use };
   });
   return { pieces, solid, reachable, unreachable };
-}
-
-function isInteractable(id: FurnitureId): id is InteractableId {
-  return (INTERACTABLE_IDS as readonly FurnitureId[]).includes(id);
 }
 
 /** The default room, resolved once. */
