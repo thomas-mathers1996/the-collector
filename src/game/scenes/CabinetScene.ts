@@ -11,8 +11,8 @@ import { GROUP_LABEL, RARITY_COLOR } from '../ui/labels';
 import { addText } from '../ui/text';
 import { SCENE_KEYS } from './keys';
 import { playSfx } from '../audio/sound';
+import { fadeIn, fadeToScene } from '../ui/transitions';
 
-const FADE_MS = 160;
 /** Two glass shelves of three cards (DISPLAY_SLOTS = 6). */
 const PER_SHELF = 3;
 const SHELF_GAP = 24;
@@ -75,7 +75,7 @@ export class CabinetScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
       if (event.key === 'Escape') this.leave();
     });
-    this.cameras.main.fadeIn(FADE_MS);
+    fadeIn(this);
     this.refresh();
   }
 
@@ -189,9 +189,6 @@ export class CabinetScene extends Phaser.Scene {
   private leave(): void {
     if (this.leaving) return;
     this.leaving = true;
-    this.cameras.main.fadeOut(FADE_MS);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start(SCENE_KEYS.room, {});
-    });
+    fadeToScene(this, SCENE_KEYS.room, {});
   }
 }

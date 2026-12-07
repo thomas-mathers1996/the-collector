@@ -10,8 +10,8 @@ import { PackReveal, revealSummary } from '../ui/PackReveal';
 import { addText } from '../ui/text';
 import type { DeckbuilderSceneData } from './DeckbuilderScene';
 import { SCENE_KEYS, TEXTURE_KEYS } from './keys';
+import { fadeIn, fadeToScene } from '../ui/transitions';
 
-const FADE_MS = 160;
 const SURFACE = { x: 32, y: 20, width: GAME_WIDTH - 64, height: GAME_HEIGHT - 40 } as const;
 const TILE_TOP = 92;
 const TILE_HEIGHT = 140;
@@ -114,7 +114,7 @@ export class DeskScene extends Phaser.Scene {
       this.onKey(event);
     });
     if (getProfile().unopenedPacks === 0) this.setMessage('No boosters waiting. Buy them in the Shop on your computer.', COLORS.text);
-    this.cameras.main.fadeIn(FADE_MS);
+    fadeIn(this);
     this.refresh();
   }
 
@@ -177,10 +177,7 @@ export class DeskScene extends Phaser.Scene {
   private leave(key: string, data: object): void {
     if (this.leaving) return;
     this.leaving = true;
-    this.cameras.main.fadeOut(FADE_MS);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start(key, data);
-    });
+    fadeToScene(this, key, data);
   }
 
   private setMessage(text: string, color: string): void {

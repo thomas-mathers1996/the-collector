@@ -29,8 +29,8 @@ import { pieceDepth, RoomView } from '../room/RoomView';
 import { Button } from '../ui/Button';
 import { addText, setTextSize } from '../ui/text';
 import { SCENE_KEYS, TEXTURE_KEYS } from './keys';
+import { fadeIn, fadeToScene } from '../ui/transitions';
 
-const FADE_MS = 160;
 const PANEL = { left: 16, leftWidth: ROOM_ORIGIN.x - 36, right: ROOM_ORIGIN.x + ROOM.width * ROOM_SCALE + 20, rightWidth: ROOM_ORIGIN.x - 36 } as const;
 const OK_COLOR = 0x6fd36f;
 const BAD_COLOR = 0xff5c5c;
@@ -163,7 +163,7 @@ export class DecorateScene extends Phaser.Scene {
     });
 
     this.redraw();
-    this.cameras.main.fadeIn(FADE_MS);
+    fadeIn(this);
     playSfx('open');
     if (import.meta.env.DEV) (window as unknown as { decorate: unknown }).decorate = { scene: this };
   }
@@ -383,10 +383,7 @@ export class DecorateScene extends Phaser.Scene {
       return;
     }
     this.leaving = true;
-    this.cameras.main.fadeOut(FADE_MS);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start(SCENE_KEYS.room, {});
-    });
+    fadeToScene(this, SCENE_KEYS.room, {});
   }
 
   // ---- Drawing ----

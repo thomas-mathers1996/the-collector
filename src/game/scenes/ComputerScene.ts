@@ -14,6 +14,7 @@ import { addText } from '../ui/text';
 import type { RoomSceneData } from './RoomScene';
 import { SCENE_KEYS, TEXTURE_KEYS } from './keys';
 import { playSfx } from '../audio/sound';
+import { fadeIn, fadeToScene } from '../ui/transitions';
 
 export interface ComputerSceneData {
   /** The app whose window is open; none shows the bare desktop. */
@@ -24,7 +25,6 @@ export interface ComputerSceneData {
 
 const INK = '#302616';
 const HIGHLIGHT = '#fffdf4';
-const FADE_MS = 160;
 
 /** The monitor: a cream bezel around the screen, with a chin below it (STYLE_GUIDE.md §6.2). */
 const BEZEL = { x: 16, y: 8, width: 1248, height: 704 } as const;
@@ -86,7 +86,7 @@ export class ComputerScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
       this.onKey(event);
     });
-    if (!this.quiet) this.cameras.main.fadeIn(FADE_MS);
+    if (!this.quiet) fadeIn(this);
     if (import.meta.env.DEV) (window as unknown as { computer: unknown }).computer = { scene: this };
   }
 
@@ -237,9 +237,6 @@ export class ComputerScene extends Phaser.Scene {
   private leave(key: string, data: object): void {
     if (this.leaving) return;
     this.leaving = true;
-    this.cameras.main.fadeOut(FADE_MS);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start(key, data);
-    });
+    fadeToScene(this, key, data);
   }
 }

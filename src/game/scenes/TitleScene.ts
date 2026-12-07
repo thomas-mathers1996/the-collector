@@ -12,8 +12,10 @@ import { addText } from '../ui/text';
 import type { RoomSceneData } from './RoomScene';
 import { SCENE_KEYS, TEXTURE_KEYS } from './keys';
 import { playSfx } from '../audio/sound';
+import { fadeIn, fadeToScene } from '../ui/transitions';
 
-const FADE_MS = 200;
+/** The title fades a little slower than other screens. */
+const TITLE_FADE_MS = 200;
 const LEFT = 96;
 const BUTTON = { width: 380, height: 58, gap: 16, top: 300 } as const;
 /** The bedroom shown beside the menu, at ×2 (the room itself is ×3). */
@@ -99,7 +101,7 @@ export class TitleScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
       this.onKey(event);
     });
-    this.cameras.main.fadeIn(FADE_MS);
+    fadeIn(this, TITLE_FADE_MS);
     this.refresh();
     if (import.meta.env.DEV) (window as unknown as { title: unknown }).title = { scene: this };
   }
@@ -181,11 +183,8 @@ export class TitleScene extends Phaser.Scene {
     if (this.leaving) return;
     this.leaving = true;
     playSfx('confirm');
-    this.cameras.main.fadeOut(FADE_MS);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      const data: RoomSceneData = {};
-      this.scene.start(SCENE_KEYS.room, data);
-    });
+    const data: RoomSceneData = {};
+    fadeToScene(this, SCENE_KEYS.room, data, TITLE_FADE_MS);
   }
 
   private refresh(): void {

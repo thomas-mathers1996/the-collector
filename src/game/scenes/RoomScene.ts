@@ -15,6 +15,7 @@ import type { ComputerSceneData } from './ComputerScene';
 import type { MenuSceneData } from './MenuScene';
 import { SCENE_KEYS, TEXTURE_KEYS } from './keys';
 import { playSfx } from '../audio/sound';
+import { fadeIn, fadeToScene } from '../ui/transitions';
 
 export interface RoomSceneData {
   /** Stand in front of this furniture, facing it. Without it the player is where they last left the room. */
@@ -26,7 +27,6 @@ const WALK_SPEED = 80;
 /** How long each walk frame shows. */
 const STEP_MS = 140;
 const WALK_CYCLE = [1, 0, 2, 0] as const;
-const FADE_MS = 160;
 /** Sleeping: fade to dark, show the new day, fade back (GDD §3 "Bed"). */
 const SLEEP = { fadeMs: 700, holdMs: 1100 } as const;
 
@@ -124,7 +124,7 @@ export class RoomScene extends Phaser.Scene {
     this.game.events.on(Phaser.Core.Events.BLUR, forget);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(Phaser.Core.Events.BLUR, forget));
 
-    this.cameras.main.fadeIn(FADE_MS);
+    fadeIn(this);
     // Coming back from another screen closes it with a sound; the first visit of a session greets instead.
     if (firstVisit()) this.greet();
     else playSfx('close');
@@ -316,10 +316,7 @@ export class RoomScene extends Phaser.Scene {
     this.held = [];
     rememberSpot({ x: this.feet.x, y: this.feet.y, facing: this.facing });
     playSfx('open');
-    this.cameras.main.fadeOut(FADE_MS);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start(key, data);
-    });
+    fadeToScene(this, key, data);
   }
 
   private render(): void {
