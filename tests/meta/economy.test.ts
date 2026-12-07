@@ -12,6 +12,7 @@ import {
   loadProfile,
   openPack,
   ownedCount,
+  packSize,
   serializeProfile,
   settleMatch,
   startingProfile,
@@ -41,6 +42,12 @@ function play(profile: Profile, outcome: MatchOutcome, rivalId = 'max') {
 describe('economy numbers (GDD §7 suggestions)', () => {
   it('start from the GDD values', () => {
     expect(ECONOMY).toEqual({ startingCoins: 0, startingPacks: 1, winReward: 50, lossReward: 10, firstWinBonus: 25, packPrice: 50, commonSlots: 3, rareChance: 0.2 });
+  });
+
+  it('packSize counts every slot of an opened booster', () => {
+    expect(packSize()).toBe(5);
+    const opened = openPack(startingProfile(7));
+    expect(opened.ok && opened.cards.length).toBe(packSize());
   });
 });
 

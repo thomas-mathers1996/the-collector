@@ -1,5 +1,5 @@
 import type { Action } from '../../engine';
-import { DECKS, MAX_DECK, STARTER_DECK, type DeckDefinition } from '../../content/decks';
+import { DECKS, STARTER_DECK, type DeckDefinition } from '../../content/decks';
 import { MAX, RIVALS, type RivalDefinition } from '../../content/rivals';
 import { isRivalUnlocked, type Profile } from '../../meta';
 import { getProfile } from '../profileStore';
@@ -90,10 +90,6 @@ export function myDeck(): DeckDefinition {
 /** Like `findDeck`, but also knows "My deck". */
 export function findPlayerDeck(id: string | null, fallback: DeckDefinition): DeckDefinition {
   return id === MY_DECK_ID ? myDeck() : findDeck(id, fallback);
-}
-
-export function defaultSetup(): MatchSetup {
-  return newMatch({ playerDeck: myDeck(), rival: MAX, rivalDeck: MAX_DECK });
 }
 
 /**

@@ -17,6 +17,18 @@ describe('card data', () => {
     expect(CARDS.filter((c) => c.type === 'power').map((c) => c.id)).toEqual(['spore_engine', 'iron_memory', 'resonance']);
   });
 
+  // Rules text is written by hand next to the effect data, so tuning a number in one could miss the other.
+  it('mentions only numbers that its effects use (a percentage as a fraction)', () => {
+    for (const card of CARDS) {
+      const data = JSON.stringify([card.effects, card.triggers ?? [], card.passives ?? []]);
+      const used = new Set((data.match(/\d+(\.\d+)?/g) ?? []).map(Number));
+      for (const [text, value, percent] of card.text.matchAll(/(\d+)(%?)/g)) {
+        const number = percent === '%' ? Number(value) / 100 : Number(value);
+        expect(used.has(number), `${card.id}: "${text}" in "${card.text}"`).toBe(true);
+      }
+    }
+  });
+
   it('uses unique snake_case ids', () => {
     const ids = CARDS.map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);

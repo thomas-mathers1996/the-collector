@@ -28,3 +28,8 @@ export const ECONOMY: Readonly<Economy> = {
   commonSlots: 3,
   rareChance: 0.2,
 };
+
+/** How many cards a booster holds: the common slots, the uncommon slot and the rare-or-uncommon slot. */
+export function packSize(economy: Economy = ECONOMY): number {
+  return economy.commonSlots + 2;
+}

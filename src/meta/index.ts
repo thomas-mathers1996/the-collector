@@ -19,7 +19,7 @@ export {
   validatePlayerDeck,
 } from './deck';
 export type { AddRefusal, DeckEdit, DeckStats, PlayerDeckProblem } from './deck';
-export { ECONOMY } from './economy';
+export { ECONOMY, packSize } from './economy';
 export type { Economy } from './economy';
 export { activeDeckProblems, grantCards, isRivalUnlocked, rivalRecord, saveActiveDeck, startingProfile, withRoom } from './profile';
 export type { OpenMatch, Profile, RivalRecord, SaveDeckResult } from './profile';

@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { CARDS } from '../../content/cards';
-import { buyPack, distinctOwned, ECONOMY, openPack, totalCopies, type Collection, type PackCard } from '../../meta';
+import { buyPack, distinctOwned, ECONOMY, openPack, packSize, totalCopies, type Collection, type PackCard } from '../../meta';
 import { COLORS, FONT_FAMILY } from '../layout';
 import { getProfile, setProfile } from '../profileStore';
 import { Button } from '../ui/Button';
@@ -51,7 +51,7 @@ export class ShopApp implements ComputerApp {
     const textLeft = left + 16 + BOOSTER_SIZE.width * UI_SCALE + 20;
     addText(scene, textLeft, tileTop + 18, 'Booster pack', { fontFamily: FONT_FAMILY, fontSize: '20px', color: COLORS.text, fontStyle: 'bold' }).setDepth(depth);
     addText(scene, textLeft, tileTop + 50, `${ECONOMY.packPrice} coins`, { fontFamily: FONT_FAMILY, fontSize: '18px', color: COLORS.gold, fontStyle: 'bold' }).setDepth(depth);
-    addText(scene, textLeft, tileTop + 80, `${ECONOMY.commonSlots + 2} cards`, { fontFamily: FONT_FAMILY, fontSize: '14px', color: COLORS.mutedText }).setDepth(depth);
+    addText(scene, textLeft, tileTop + 80, `${packSize()} cards`, { fontFamily: FONT_FAMILY, fontSize: '14px', color: COLORS.mutedText }).setDepth(depth);
 
     const rightLeft = left + TILE.width + 20;
     addText(
