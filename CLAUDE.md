@@ -170,13 +170,14 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 
 ## Version control
 
-- The project is a git repository, created in milestone 1.1. Work happens on `main` unless the user asks for branches.
+- The project is a git repository, created in milestone 1.1. Work happens on `claude/...` branches (one per piece of work), and `main` is the last verified state.
+- Push every verified commit to its branch straight away, so no work exists only on one machine. Merge a branch into `main` at each milestone (a fast-forward where possible), not only at the end of the work. If a push is blocked, say so and give the user the command to run.
 - Commit after every finished, verified step (typecheck, lint, tests and build all pass). Never leave `main` broken.
 - Keep commits small and focused. The message says what changed and why, for example `engine: poison ticks at end of the poisoned player's turn`.
 - `.gitignore` covers `node_modules/`, `dist/`, `coverage/`, `.env*`, and editor and OS files. Commit `package-lock.json`.
 - `.gitattributes` contains `* text=auto eol=lf` so Windows line endings don't clutter diffs.
 - Never commit secrets.
-- The remote `origin` is the private GitHub repository https://github.com/thomas-mathers1996/the-collector, set up in milestone 1.1. Push to `origin main` after each verified commit so the backup stays current.
+- The remote `origin` is the private GitHub repository https://github.com/thomas-mathers1996/the-collector, set up in milestone 1.1. It is the backup, so it must stay current (see above).
 - Keep the repository private. Ask the user before changing its visibility, adding another remote, force-pushing or rewriting history.
 - The user signs in to GitHub themselves. Never handle their passwords or tokens.
 
