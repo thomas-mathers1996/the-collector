@@ -7,7 +7,6 @@ export const SCENE_KEYS = {
   battle: 'battle',
   binder: 'binder',
   deckbuilder: 'deckbuilder',
-  shop: 'shop',
   room: 'room',
   computer: 'computer',
   desk: 'desk',

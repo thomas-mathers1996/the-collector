@@ -54,7 +54,8 @@ export class BootScene extends Phaser.Scene {
     makeComputerTextures(this);
 
     // The title screen comes first, then the bedroom (GDD §3).
-    const fromUrl = setupFromUrl(window.location.search);
+    // `?seed=` URLs are a dev aid: in a release build the game always starts at the title.
+    const fromUrl = import.meta.env.DEV ? setupFromUrl(window.location.search) : null;
     if (fromUrl === null) this.scene.start(SCENE_KEYS.title);
     else this.scene.start(SCENE_KEYS.battle, fromUrl);
   }
