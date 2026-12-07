@@ -4,7 +4,7 @@ import { activeDeckProblems, describePlayerDeckProblem, distinctOwned, openPack,
 import { BOOSTER_SIZE, UI_SCALE } from '../computer/computerArt';
 import { COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH } from '../layout';
 import { getProfile, setProfile } from '../profileStore';
-import { ROOM_PALETTE } from '../room/roomArt';
+import { ROOM_PALETTE } from '../room/palette';
 import { Button } from '../ui/Button';
 import { PackReveal, revealSummary } from '../ui/PackReveal';
 import { addText } from '../ui/text';

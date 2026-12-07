@@ -4,7 +4,7 @@ import { CARD_BY_ID, CARDS } from '../../content/cards';
 import { addFavorite, describeFavoriteRefusal, DISPLAY_SLOTS, ownedCount, removeFavorite } from '../../meta';
 import { CARD_HEIGHT, CARD_WIDTH, COLORS, FONT_FAMILY, GAME_WIDTH } from '../layout';
 import { getProfile, setProfile } from '../profileStore';
-import { ROOM_PALETTE } from '../room/roomArt';
+import { ROOM_PALETTE } from '../room/palette';
 import { Button } from '../ui/Button';
 import { CardView } from '../ui/CardView';
 import { GROUP_LABEL, RARITY_COLOR } from '../ui/labels';

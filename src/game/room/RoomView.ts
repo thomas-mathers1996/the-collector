@@ -5,7 +5,9 @@ import { DISPLAY_SLOTS } from '../../meta';
 import type { Furniture, Point, ResolvedRoom } from '../../world';
 import { GROUP_COLORS } from '../layout';
 import { TEXTURE_KEYS } from '../scenes/keys';
-import { CABINET_CARDS, ROOM_PALETTE, roomLightTexture } from './roomArt';
+import { roomLightTexture } from './lighting';
+import { ROOM_PALETTE } from './palette';
+import { CABINET_CARDS } from './roomArt';
 
 /** Depths below every standing piece (which sort by their floor line, 32 and up). */
 export const ROOM_DEPTHS = { light: -2, wallPieces: -1.2, flatPieces: -1, playerShadow: -0.5 } as const;

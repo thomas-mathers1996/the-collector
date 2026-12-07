@@ -3,7 +3,8 @@ import { furniture, type InteractableId, type Point, type ResolvedRoom } from '.
 import { TEXTURE_KEYS } from '../scenes/keys';
 import { twinkle } from '../ui/fx';
 import { anchorOf } from '../../content/furniture';
-import { ARROW_ROWS, ROOM_PALETTE, windowGlassAt } from './roomArt';
+import { ROOM_PALETTE } from './palette';
+import { ARROW_ROWS, windowGlassAt } from './roomArt';
 import { pieceDepth } from './RoomView';
 
 /** Arrow bob and cursor blink, in milliseconds per step. */
