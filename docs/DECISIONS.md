@@ -2,6 +2,8 @@
 
 Meaningful design and architecture decisions, newest last. Each entry has a date, the decision and the reason. Important ones are also copied into "Key decisions" in `CLAUDE.md`.
 
+**Current state (2026-12-07):** the MVP is complete (Phases 1–6, history in `docs/HISTORY.md`). The room art pass and decorating (save version 4, the decorate screen) are on `main`, and the art continues on `claude/` branches. A technical health review (project files, `reviews/tech-health-review.md`) set an incremental refactoring plan that Tom approved: step 1 is done (the dev menu and `?seed=` URLs are development-only, the dev menu's own shop screen is gone, a card-text test). Open questions are at the end of `CLAUDE.md`.
+
 ## 2026-12-03: Phaser 4 rather than Phaser 3
 
 **Decision:** Use Phaser 4 (4.2.1 at scaffold time).
