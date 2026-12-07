@@ -1,17 +1,11 @@
 import type { Action } from '../../engine';
 import { DECKS, STARTER_DECK, type DeckDefinition } from '../../content/decks';
 import { MAX, RIVALS, type RivalDefinition } from '../../content/rivals';
-import { isRivalUnlocked, type Profile } from '../../meta';
+import { matchMode as metaMatchMode, MY_DECK_ID, type MatchMode, type PracticeReason, type Profile } from '../../meta';
 import { getProfile } from '../profileStore';
 
-/** Why a duel pays nothing (Phase 4 plan: only real matches pay). */
-export type PracticeReason = 'player_deck' | 'rival_deck' | 'seed' | 'locked';
-
-/**
- * A real match pays coins, counts in the rival's record and can unlock the
- * next rival. Everything else is practice.
- */
-export type MatchMode = { kind: 'real' } | { kind: 'practice'; reason: PracticeReason };
+export { MY_DECK_ID };
+export type { MatchMode, PracticeReason };
 
 export const PRACTICE_REASON_TEXT: Record<PracticeReason, string> = {
   player_deck: 'you are not using My deck',
@@ -31,22 +25,13 @@ export interface MatchSetup {
   fromRoom?: boolean;
 }
 
-/**
- * Only My deck against the rival's own deck, on a fresh random seed, against
- * an unlocked rival, is a real match. A chosen seed (the same-seed rematch or
- * a `?seed=` URL) is practice, so a known winning seed cannot be farmed.
- */
+/** Whether a duel pays (the rule is `matchMode` in `src/meta/matches.ts`). */
 export function matchMode(
   setup: Pick<MatchSetup, 'playerDeck' | 'rival' | 'rivalDeck'>,
   freshSeed: boolean,
   profile: Profile = getProfile(),
 ): MatchMode {
-  const practice = (reason: PracticeReason): MatchMode => ({ kind: 'practice', reason });
-  if (setup.playerDeck.id !== MY_DECK_ID) return practice('player_deck');
-  if (setup.rivalDeck.id !== setup.rival.deck.id) return practice('rival_deck');
-  if (!freshSeed) return practice('seed');
-  if (!isRivalUnlocked(profile, setup.rival.id)) return practice('locked');
-  return { kind: 'real' };
+  return metaMatchMode(profile, { playerDeckId: setup.playerDeck.id, rivalId: setup.rival.id, rivalDeckId: setup.rivalDeck.id, freshSeed });
 }
 
 /** A new duel on a fresh random seed. */
@@ -79,8 +64,6 @@ export function randomSeed(): number {
 export function findDeck(id: string | null, fallback: DeckDefinition): DeckDefinition {
   return DECKS.find((d) => d.id === id) ?? fallback;
 }
-
-export const MY_DECK_ID = 'my_deck';
 
 /** The player's saved active deck (from the deckbuilder), as a deck the menu and battle can use. */
 export function myDeck(): DeckDefinition {
