@@ -431,7 +431,7 @@ const PIECE_LIGHTS: Partial<Record<FurnitureId, readonly PieceLight[]>> = {
     { kind: 'lantern', x: 53, y: 16 },
     { kind: 'screen', x: 31, y: 13 },
   ],
-  lowShelf: [{ kind: 'lantern', x: 24, y: 16 }],
+  lowShelf: [{ kind: 'lantern', x: 24, y: 17 }],
   bookshelf: [{ kind: 'shelfGlow' }],
   cabinet: [{ kind: 'shelfGlow' }],
   window: [{ kind: 'window' }],
