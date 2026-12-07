@@ -25,7 +25,7 @@ import { DIFFICULTY_LABEL } from '../ui/labels';
 import { addText, fitText, setTextSize } from '../ui/text';
 import type { BinderSceneData } from './BinderScene';
 import type { DeckbuilderSceneData } from './DeckbuilderScene';
-import type { ShopSceneData } from './ShopScene';
+import type { ComputerSceneData } from './ComputerScene';
 import { SCENE_KEYS, TEXTURE_KEYS } from './keys';
 
 export interface MenuSceneData {
@@ -102,6 +102,12 @@ export class MenuScene extends Phaser.Scene {
   }
 
   create(): void {
+    // The dev menu (with its coin and unlock cheats) is for development builds only: in a release build
+    // the backtick key in the room lands straight back in the room (tech health review F5).
+    if (!import.meta.env.DEV) {
+      this.scene.start(SCENE_KEYS.room, {});
+      return;
+    }
     this.cameras.main.setBackgroundColor(COLORS.background);
     addText(this, GAME_WIDTH / 2, 30, 'The Collector', { fontFamily: FONT_FAMILY, fontSize: '40px', color: COLORS.gold, fontStyle: 'bold' })
       .setOrigin(0.5, 0);
@@ -303,7 +309,7 @@ export class MenuScene extends Phaser.Scene {
 
   private remindBoosters(): void {
     const packs = getProfile().unopenedPacks;
-    if (packs > 0) this.setNotice(`You have ${packs === 1 ? 'a booster' : `${packs} boosters`} to open. Press S for the shop.`, COLORS.gold);
+    if (packs > 0) this.setNotice(`You have ${packs === 1 ? 'a booster' : `${packs} boosters`} to open at the desk in the room.`, COLORS.gold);
   }
 
   private setNotice(text: string, color: string): void {
@@ -365,9 +371,10 @@ export class MenuScene extends Phaser.Scene {
     this.scene.start(SCENE_KEYS.deckbuilder, data);
   }
 
+  /** The computer's Shop app (the dev menu's own shop screen was retired; tech health review F4). Esc there returns to the room. */
   private openShop(): void {
-    const data: ShopSceneData = { menu: this.choices() };
-    this.scene.start(SCENE_KEYS.shop, data);
+    const data: ComputerSceneData = { app: 'shop' };
+    this.scene.start(SCENE_KEYS.computer, data);
   }
 
   /** GDD §5: an incomplete or illegal deck is refused before the duel starts. */

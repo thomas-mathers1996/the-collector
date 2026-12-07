@@ -442,8 +442,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
       const name = RIVALS.find((r) => r.id === reward.unlocked)?.name ?? reward.unlocked;
       lines.push({ text: `${name} is now unlocked.`, color: COLORS.heal });
     }
-    const shop = this.setup.fromRoom === true ? "buy one in the computer's Shop" : 'S in the menu opens the shop';
-    if (getProfile().coins >= ECONOMY.packPrice) lines.push({ text: `Enough coins for a booster (${ECONOMY.packPrice}): ${shop}.`, color: COLORS.mutedText });
+    if (getProfile().coins >= ECONOMY.packPrice) lines.push({ text: `Enough coins for a booster (${ECONOMY.packPrice}): buy one in the computer's Shop.`, color: COLORS.mutedText });
     return lines;
   }
 
