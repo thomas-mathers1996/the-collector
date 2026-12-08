@@ -301,7 +301,7 @@ export class DecorateScene extends Phaser.Scene {
       return;
     }
     if (turnsOf(held.def).length < 2) {
-      this.say(`The ${held.def.name.toLowerCase()} only faces one way.`, COLORS.warning);
+      this.say(`The ${held.def.name.toLowerCase()} can't turn yet: its other views aren't drawn.`, COLORS.mutedText);
       playSfx('deny');
       return;
     }
