@@ -8,6 +8,7 @@ const KIND_COLORS: Record<FurnitureKind, number> = {
   corner: 0xc07bff,
   flat: 0xf3d36b,
   wallHung: 0xff8a5c,
+  onTop: 0xffffff,
 };
 
 /**

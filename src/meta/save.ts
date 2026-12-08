@@ -5,8 +5,8 @@ import { collectionOf, ownedCount, type Collection } from './collection';
 import { deckCounts } from './deck';
 import { DISPLAY_SLOTS } from './display';
 import { startingProfile, type Profile, type RivalRecord } from './profile';
-import { FURNITURE_DEFS, furnitureDef, INTERACTABLE_IDS, turnsOf, type FurnitureId, type Turn } from '../content/furniture';
-import type { PlacedPiece, RoomLayout } from '../content/roomLayout';
+import { FURNITURE_DEFS, furnitureDef, INTERACTABLE_IDS, slotsFor, turnsOf, type FurnitureId, type Turn } from '../content/furniture';
+import { DEFAULT_LAYOUT, type PlacedPiece, type RoomLayout } from '../content/roomLayout';
 
 /**
  * The local save (GDD §8: versioned, safe with missing or invalid data).
@@ -213,6 +213,11 @@ function repairLayout(saved: unknown, fallback: RoomLayout, notes: string[]): Ro
     if (!isRecord(entry) || !isCount(entry.uid) || !isCount(entry.x) || !isCount(entry.y) || typeof entry.def !== 'string' || !known.has(entry.def)) return reset('a bad piece');
     if (entry.uid >= saved.nextUid || placed.some((p) => p.uid === entry.uid)) return reset('a repeated id');
     const piece: PlacedPiece = { uid: entry.uid, def: entry.def as FurnitureId, x: entry.x, y: entry.y };
+    if (entry.on !== undefined) {
+      // Checked against its host below, once every piece is read.
+      if (!isRecord(entry.on) || !isCount(entry.on.uid) || !isCount(entry.on.slot)) return reset('a bad piece');
+      piece.on = { uid: entry.on.uid, slot: entry.on.slot };
+    }
     if (entry.turn !== undefined) {
       // A turn the piece has no sprite for is a bad piece; 'down' is the default and stays left out.
       if (typeof entry.turn !== 'string' || !turnsOf(furnitureDef(piece.def)).includes(entry.turn as Turn)) return reset('a bad piece');
@@ -220,15 +225,26 @@ function repairLayout(saved: unknown, fallback: RoomLayout, notes: string[]): Ro
     }
     placed.push(piece);
   }
+  // A piece on top of another needs a host with that slot, one piece per slot; only such pieces stand on others.
+  for (const piece of placed) {
+    const onTop = furnitureDef(piece.def).kind === 'onTop';
+    const on = piece.on;
+    if (onTop !== (on !== undefined)) return reset('a bad piece');
+    if (on === undefined) continue;
+    const host = placed.find((p) => p.uid === on.uid);
+    if (host === undefined || host.on !== undefined || slotsFor(furnitureDef(host.def), host.turn ?? 'down')[on.slot] === undefined) return reset('a bad piece');
+    if (placed.some((p) => p !== piece && p.on?.uid === on.uid && p.on.slot === on.slot)) return reset('a bad piece');
+  }
   const stored: FurnitureId[] = [];
   for (const entry of saved.stored as unknown[]) {
     if (typeof entry !== 'string' || !known.has(entry)) return reset('a bad stored piece');
     stored.push(entry as FurnitureId);
   }
+  addNewPieces(placed, stored, saved.nextUid);
   for (const id of INTERACTABLE_IDS) {
     if (placed.filter((p) => p.def === id).length !== 1 || stored.includes(id)) return reset(`the ${id} is missing`);
   }
-  return { placed, stored, nextUid: saved.nextUid };
+  return { placed, stored, nextUid: placed.length === 0 ? saved.nextUid : Math.max(saved.nextUid, ...placed.map((p) => p.uid + 1)) };
 }
 
 /** Known rival ids, in ladder order, always including the first rival. */
@@ -275,4 +291,29 @@ function isCount(value: unknown): value is number {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * A piece of the default room that a save has neither placed nor stored came
+ * with an update (the lamp, 2026-12-08, used to be part of the nightstand's
+ * picture). It goes where the default room has it when that spot is free (on
+ * top of the same kind of piece), otherwise into storage. Changes `placed`
+ * and `stored`; no note, since nothing of the player's was lost.
+ */
+function addNewPieces(placed: PlacedPiece[], stored: FurnitureId[], nextUid: number): void {
+  let uid = Math.max(nextUid, ...placed.map((p) => p.uid + 1));
+  for (const piece of DEFAULT_LAYOUT.placed) {
+    if (placed.some((p) => p.def === piece.def) || stored.includes(piece.def)) continue;
+    const on = piece.on;
+    const defaultHost = on === undefined ? undefined : DEFAULT_LAYOUT.placed.find((p) => p.uid === on.uid);
+    const host = defaultHost === undefined ? undefined : placed.find((p) => p.def === defaultHost.def && p.on === undefined);
+    const fits = (h: PlacedPiece, slot: number): boolean =>
+      slotsFor(furnitureDef(h.def), h.turn ?? 'down')[slot] !== undefined && !placed.some((p) => p.on?.uid === h.uid && p.on.slot === slot);
+    if (host !== undefined && on !== undefined && fits(host, on.slot)) {
+      placed.push({ uid, def: piece.def, x: 0, y: 0, on: { uid: host.uid, slot: on.slot } });
+      uid += 1;
+    } else {
+      stored.push(piece.def);
+    }
+  }
 }

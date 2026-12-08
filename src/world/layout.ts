@@ -1,4 +1,4 @@
-import { footprintFor, furnitureDef, spriteFor, turnSide, type FurnitureDef, type FurnitureId, type InteractableId, type Turn, type UseSide } from '../content/furniture';
+import { footprintFor, furnitureDef, slotsFor, spriteFor, turnSide, type FurnitureDef, type FurnitureId, type InteractableId, type Turn, type UseSide } from '../content/furniture';
 import { DEFAULT_LAYOUT, type PlacedPiece, type RoomLayout } from '../content/roomLayout';
 
 export { DEFAULT_LAYOUT };
@@ -95,13 +95,15 @@ export interface ResolvedRoom {
  * placement rules never accept such a layout).
  */
 export function resolveLayout(layout: RoomLayout): ResolvedRoom {
-  const base = layout.placed.map((placed) => {
-    const def = furnitureDef(placed.def);
-    const turn = placed.turn ?? 'down';
-    const footprint = footprintRect(def, placed.x, placed.y, turn);
-    const placement = placementOf(def.kind);
-    return { def, placed, turn, footprint, placement, collision: placement === 'floor' ? footprint : null };
-  });
+  const base = layout.placed
+    .filter((placed) => placed.on === undefined)
+    .map((placed) => {
+      const def = furnitureDef(placed.def);
+      const turn = placed.turn ?? 'down';
+      const footprint = footprintRect(def, placed.x, placed.y, turn);
+      const placement = placementOf(def.kind);
+      return { def, placed, turn, footprint, placement, collision: placement === 'floor' ? footprint : null };
+    });
   const solid = solidsOf(base);
   const reachable = reachableFrom(DOOR_SPOT, solid);
   const unreachable: InteractableId[] = [];
@@ -115,9 +117,37 @@ export function resolveLayout(layout: RoomLayout): ResolvedRoom {
       if (first === undefined) throw new Error(`"${def.id}" has no side to use it from.`);
       use = { prompt: def.use.prompt, spot: spot ?? first };
     }
-    return { uid: placed.uid, id: def.id, kind: def.kind, turn, placement, sprite: spriteRect(def, placed.x, placed.y, turn), footprint, collision, use };
+    const sprite = spriteRect(def, placed.x, placed.y, turn);
+    return { uid: placed.uid, id: def.id, kind: def.kind, turn, placement, sprite, footprint, floorLine: footprint.y + footprint.height, on: null, collision, use };
   });
+  // Pieces on top of others, where their host stands (one whose host or slot is missing is left out; the placement rules refuse it).
+  for (const placed of layout.placed) {
+    if (placed.on === undefined) continue;
+    const host = pieces.find((p) => p.uid === placed.on?.uid);
+    const slot = host === undefined ? undefined : slotsFor(furnitureDef(host.id), host.turn)[placed.on.slot];
+    if (host === undefined || slot === undefined) continue;
+    pieces.push(onTopPiece(placed, host, slot));
+  }
   return { pieces, solid, reachable, unreachable };
+}
+
+/** A piece standing in a slot of `host`: its sprite's base on the slot, sorting just in front of the host. */
+function onTopPiece(placed: PlacedPiece, host: Furniture, slot: { x: number; y: number }): Furniture {
+  const def = furnitureDef(placed.def);
+  const sprite = { x: host.sprite.x + slot.x + def.sprite.dx, y: host.sprite.y + slot.y + def.sprite.dy, width: def.sprite.width, height: def.sprite.height };
+  return {
+    uid: placed.uid,
+    id: def.id,
+    kind: def.kind,
+    turn: 'down',
+    placement: 'top',
+    sprite,
+    footprint: sprite,
+    floorLine: host.floorLine + 0.5,
+    on: { uid: host.uid, slot: placed.on?.slot ?? 0 },
+    collision: null,
+    use: null,
+  };
 }
 
 /** The default room, resolved once. */

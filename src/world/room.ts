@@ -36,8 +36,8 @@ export const CELLS = {
 
 export type Facing = 'up' | 'down' | 'left' | 'right';
 
-/** Where a piece lives, as drawing and collision see it: standing on the floor (it blocks the way), lying flat on the floor, or hung on the back wall. */
-export type Placement = 'floor' | 'flat' | 'wall';
+/** Where a piece lives, as drawing and collision see it: standing on the floor (it blocks the way), lying flat on the floor, hung on the back wall, or standing on top of another piece. */
+export type Placement = 'floor' | 'flat' | 'wall' | 'top';
 
 export function placementOf(kind: FurnitureKind): Placement {
   switch (kind) {
@@ -49,6 +49,8 @@ export function placementOf(kind: FurnitureKind): Placement {
       return 'flat';
     case 'wallHung':
       return 'wall';
+    case 'onTop':
+      return 'top';
     default: {
       const unknown: never = kind;
       throw new Error(`Unknown furniture kind ${String(unknown)}`);
@@ -74,8 +76,12 @@ export interface Furniture {
   placement: Placement;
   /** Where the sprite is drawn (a standing piece may rise into the back wall). */
   sprite: Rect;
-  /** The cells the piece takes, in room pixels, for every kind (wall pieces: on the wall). */
+  /** The cells the piece takes, in room pixels, for every kind (wall pieces: on the wall; pieces on top of another: their sprite). */
   footprint: Rect;
+  /** The line it sorts by when drawn: where it meets the floor (for a piece on top of another, just in front of that one's). */
+  floorLine: number;
+  /** For a piece on top of another: that piece's uid and the slot. */
+  on: { uid: number; slot: number } | null;
   /** The floor area the player cannot walk through, on the grid; null for flat and wall pieces. */
   collision: Rect | null;
   /** For usable furniture: the prompt verb and where the player stands to use it (and after closing its screen), facing it. */

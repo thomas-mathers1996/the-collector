@@ -16,7 +16,7 @@ export const ROOM_DEPTHS = { light: -2, wallPieces: -1.2, flatPieces: -1, player
 export function pieceDepth(piece: Furniture): number {
   if (piece.placement === 'wall') return ROOM_DEPTHS.wallPieces;
   if (piece.placement === 'flat') return ROOM_DEPTHS.flatPieces;
-  return piece.footprint.y + piece.footprint.height;
+  return piece.floorLine;
 }
 
 /**
@@ -36,13 +36,13 @@ export class RoomView {
     private readonly scale: number,
   ) {}
 
-  /** Draws `room`, leaving out the piece `hidden` (the one being carried) and its light and shadow. */
-  draw(room: ResolvedRoom, favorites: readonly CardId[], hidden: number | null = null): void {
+  /** Draws `room`, leaving out the pieces `hidden` (the one being carried and what stands on it) and their light and shadow. */
+  draw(room: ResolvedRoom, favorites: readonly CardId[], hidden: readonly number[] = []): void {
     this.clear();
     const lightKey = roomLightTexture(this.scene, room, hidden);
     this.objects.push(this.scene.add.image(this.origin.x, this.origin.y, lightKey).setOrigin(0, 0).setScale(this.scale).setDepth(ROOM_DEPTHS.light));
     for (const piece of room.pieces) {
-      if (piece.uid === hidden) continue;
+      if (hidden.includes(piece.uid)) continue;
       const image = this.scene.add
         .image(this.origin.x + piece.sprite.x * this.scale, this.origin.y + piece.sprite.y * this.scale, TEXTURE_KEYS.furniture(piece.id, piece.turn))
         .setOrigin(0, 0)
@@ -52,7 +52,7 @@ export class RoomView {
       this.objects.push(image);
     }
     const cabinet = room.pieces.find((p) => p.id === 'cabinet');
-    if (cabinet !== undefined && cabinet.uid !== hidden) this.drawFavorites(cabinet, favorites);
+    if (cabinet !== undefined && !hidden.includes(cabinet.uid)) this.drawFavorites(cabinet, favorites);
   }
 
   /** The sprite of a placed piece, if drawn. */

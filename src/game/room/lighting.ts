@@ -23,11 +23,11 @@ const LIGHT_KEYS_KEPT = 6;
  * The texture over the shell for one arrangement of the room (decorating,
  * docs/ROOM_PLACEMENT_PLAN.md §8): the string lights, which never move, and
  * the light and shade of every piece where it stands now: its soft drop
- * shadow and its lamps. `hidden` leaves a piece out (the one being carried).
+ * shadow and its lamps. `hidden` leaves pieces out (the one being carried and what stands on it).
  * Textures are cached by arrangement; returns the key.
  */
-export function roomLightTexture(scene: Phaser.Scene, room: ResolvedRoom, hidden: number | null = null): string {
-  const pieces = room.pieces.filter((p) => p.uid !== hidden);
+export function roomLightTexture(scene: Phaser.Scene, room: ResolvedRoom, hidden: readonly number[] = []): string {
+  const pieces = room.pieces.filter((p) => !hidden.includes(p.uid));
   const key = `${TEXTURE_KEYS.roomBase}:${pieces.map((p) => `${p.id}@${String(p.footprint.x)},${String(p.footprint.y)},${p.turn}`).join(';')}`;
   if (scene.textures.exists(key)) return key;
   draw(scene, key, ROOM.width, ROOM.height, (g) => {

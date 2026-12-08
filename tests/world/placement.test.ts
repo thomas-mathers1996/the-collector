@@ -13,6 +13,8 @@ import {
   layoutProblems,
   movePiece,
   placeFromStorage,
+  placeOnTopFromStorage,
+  putOnTop,
   refusalText,
   resolveLayout,
   ROOM,
@@ -260,5 +262,62 @@ describe('turning pieces (the bed, 2026-12-08)', () => {
     const refused = movePiece(DEFAULT_LAYOUT, stool.uid, stool.x, stool.y, 'left');
     expect(refusalOf(refused)).toBe('cannot_turn');
     expect(refusalText({ reason: 'cannot_turn' })).toBe('That piece only faces one way.');
+  });
+});
+
+describe('pieces on top of others (the lamp, 2026-12-08)', () => {
+  const lampOf = (layout: RoomLayout) => resolveLayout(layout).pieces.find((p) => p.id === 'lamp');
+  const lampUid = uidOf(DEFAULT_LAYOUT, 'lamp');
+  const nightstandUid = uidOf(DEFAULT_LAYOUT, 'nightstand');
+  const tableUid = uidOf(DEFAULT_LAYOUT, 'desk');
+
+  it('stands the lamp on the nightstand, drawn in front of it, with no collision', () => {
+    const lamp = lampOf(DEFAULT_LAYOUT);
+    const nightstand = resolveLayout(DEFAULT_LAYOUT).pieces.find((p) => p.id === 'nightstand');
+    expect(lamp?.on).toEqual({ uid: nightstandUid, slot: 0 });
+    expect(lamp?.collision).toBeNull();
+    expect(lamp?.floorLine).toBeGreaterThan(nightstand?.floorLine ?? Infinity);
+    // Exactly where the lamp used to be drawn in the nightstand's picture.
+    expect(lamp?.sprite).toEqual({ x: (nightstand?.sprite.x ?? 0) + 6, y: nightstand?.sprite.y ?? 0, width: 8, height: 11 });
+  });
+
+  it('carries the lamp along when the nightstand moves', () => {
+    const before = lampOf(DEFAULT_LAYOUT);
+    const moved = movePiece(DEFAULT_LAYOUT, nightstandUid, 6, 16);
+    if (!moved.ok) throw new Error(refusalText(moved.refusal));
+    const after = lampOf(moved.layout);
+    expect((after?.sprite.x ?? 0) - (before?.sprite.x ?? 0)).toBe(8);
+    expect((after?.sprite.y ?? 0) - (before?.sprite.y ?? 0)).toBe(12 * 8);
+  });
+
+  it('moves the lamp to a free slot on another piece, and refuses a taken slot or a piece with no slots', () => {
+    const onTable = putOnTop(DEFAULT_LAYOUT, lampUid, tableUid, 2);
+    expect(onTable.ok && layoutProblems(onTable.layout)).toEqual([]);
+    expect(onTable.ok && lampOf(onTable.layout)?.on).toEqual({ uid: tableUid, slot: 2 });
+    expect(refusalOf(putOnTop(DEFAULT_LAYOUT, lampUid, uidOf(DEFAULT_LAYOUT, 'stool'), 0))).toBe('needs_surface');
+    expect(refusalOf(putOnTop(DEFAULT_LAYOUT, lampUid, tableUid, 9))).toBe('needs_surface');
+    expect(refusalOf(putOnTop(DEFAULT_LAYOUT, lampUid, lampUid, 0))).toBe('needs_surface');
+    const stored = storePiece(DEFAULT_LAYOUT, lampUid);
+    if (!stored.ok) throw new Error('not stored');
+    const back = placeOnTopFromStorage(stored.layout, 'lamp', nightstandUid, 0);
+    expect(back.ok && layoutProblems(back.layout)).toEqual([]);
+    if (!back.ok) return;
+    const another = { ...back.layout, stored: ['lamp' as const] };
+    expect(refusalOf(placeOnTopFromStorage(another, 'lamp', nightstandUid, 0))).toBe('slot_taken');
+  });
+
+  it('keeps the lamp off the floor', () => {
+    expect(refusalOf(placeFromStorage({ ...DEFAULT_LAYOUT, stored: ['lamp'] }, 'lamp', 10, 16))).toBe('needs_surface');
+    expect(refusalOf(movePiece(DEFAULT_LAYOUT, lampUid, 10, 16))).toBe('off_grid');
+  });
+
+  it('puts what stands on a piece into storage with it', () => {
+    const result = storePiece(DEFAULT_LAYOUT, nightstandUid);
+    expect(result.ok && result.layout.stored).toEqual(['nightstand', 'lamp']);
+    expect(result.ok && result.layout.placed.some((p) => p.def === 'lamp')).toBe(false);
+  });
+
+  it('gives no piece both turned views and slots (slots are on the down-facing picture)', () => {
+    for (const def of FURNITURE_DEFS) expect(def.turned !== undefined && (def.slots?.length ?? 0) > 0, def.id).toBe(false);
   });
 });

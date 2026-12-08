@@ -16,6 +16,8 @@ export interface PlacedPiece {
   y: number;
   /** Which way it faces; left out when it faces down (the way every piece is drawn first). */
   turn?: Turn;
+  /** For an `onTop` piece: the piece it stands on and which of its `slots` (x and y are then 0 and unused). */
+  on?: { uid: number; slot: number };
 }
 
 export interface RoomLayout {
@@ -58,8 +60,10 @@ export const DEFAULT_LAYOUT: RoomLayout = {
     p(19, 'corkBoard', 12, 0),
     p(20, 'smallPoster', 16, 0),
     p(21, 'picture', 29, 0),
+    // On the nightstand.
+    { uid: 22, def: 'lamp', x: 0, y: 0, on: { uid: 2, slot: 0 } },
   ],
   stored: [],
-  nextUid: 22,
+  nextUid: 23,
 };
 

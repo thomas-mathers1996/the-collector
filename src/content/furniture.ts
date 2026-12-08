@@ -32,6 +32,7 @@ export function isInteractableId(id: string): id is InteractableId {
 /** Decoration (STYLE_GUIDE.md §2: cosy and owned). */
 export type DecorId =
   | 'nightstand'
+  | 'lamp'
   | 'stool'
   | 'pouf'
   | 'cushion'
@@ -57,8 +58,9 @@ export type FurnitureId = InteractableId | DecorId;
  * - `corner`: a back-wall piece whose finished side also touches a side wall (`side`).
  * - `flat`: lies on the floor and can be walked over; may lie under standing pieces.
  * - `wallHung`: hangs in the back-wall strip; its footprint is the full strip height, so it slides left and right.
+ * - `onTop`: a small thing that stands on another piece, in one of that piece's `slots` (Tom, 2026-12-08: the lamp on the nightstand). It moves and goes into storage with that piece.
  */
-export type FurnitureKind = 'free' | 'backWall' | 'corner' | 'flat' | 'wallHung';
+export type FurnitureKind = 'free' | 'backWall' | 'corner' | 'flat' | 'wallHung' | 'onTop';
 
 /** A side of a footprint where the player can stand to use the piece; `front` is below it, facing up. */
 export type UseSide = 'front' | 'left' | 'right' | 'back';
@@ -114,7 +116,7 @@ export interface FurnitureDef {
   side?: 'left' | 'right';
   /** In cells. For wall-hung pieces, the wall area it takes (always the strip's full height). */
   footprint: { w: number; h: number };
-  /** The sprite in room pixels, relative to the footprint's top-left (dy is negative when it rises above it). */
+  /** The sprite in room pixels, relative to the footprint's top-left (dy is negative when it rises above it). For an `onTop` piece, relative to the point it stands on (the middle of its base), and its footprint is unused. */
   sprite: PieceSprite;
   /** Sprites for the other ways the piece can face, relative to the turned footprint (width and height swap for left and right). A PNG named `<id>-<turn>.png` draws each. */
   turned?: Partial<Record<Exclude<Turn, 'down'>, PieceSprite>>;
@@ -127,6 +129,14 @@ export interface FurnitureDef {
   anchors?: PieceAnchors;
   /** True for a piece that never moves (the doormat in the doorway). */
   fixed?: boolean;
+  /** Where `onTop` pieces can stand on this one, in sprite pixels of the down-facing sprite: the point under the middle of each one's base. */
+  slots?: readonly SpritePoint[];
+}
+
+/** A point in sprite pixels, from the sprite's top-left corner. */
+export interface SpritePoint {
+  x: number;
+  y: number;
 }
 
 /** The back-wall strip is 4 cells high; wall-hung pieces take all of it. */
@@ -144,15 +154,17 @@ export const FURNITURE_DEFS: readonly FurnitureDef[] = [
   def({ id: 'bookshelf', name: 'Binder shelf', kind: 'free', footprint: { w: 5, h: 3 }, sprite: sprite(0, -20, 40, 44), use: { prompt: 'Open the binder', sides: ['front'] }, storable: false, lights: [{ kind: 'shelfGlow' }] }),
   def({ id: 'cabinet', name: 'Box shelf', kind: 'free', footprint: { w: 5, h: 3 }, sprite: sprite(0, -20, 40, 44), use: { prompt: 'Look at the display cabinet', sides: ['front'] }, storable: false, lights: [{ kind: 'shelfGlow' }] }),
   def({ id: 'desk', name: 'Card table', kind: 'free', footprint: { w: 7, h: 7 }, sprite: sprite(0, -8, 56, 64), use: { prompt: 'Use the desk', sides: ['front', 'left', 'right', 'back'] }, storable: false,
-    anchors: { boosters: { x: 34, y: 6, width: 16, height: 12 } } }),
+    anchors: { boosters: { x: 34, y: 6, width: 16, height: 12 } }, slots: [{ x: 12, y: 22 }, { x: 14, y: 46 }, { x: 44, y: 46 }] }),
   // Standing decoration.
-  def({ id: 'nightstand', name: 'Nightstand', kind: 'free', footprint: { w: 3, h: 3 }, sprite: sprite(2, -8, 20, 31), storable: true, lights: [{ kind: 'lantern', x: 10, y: 4 }] }),
+  def({ id: 'nightstand', name: 'Nightstand', kind: 'free', footprint: { w: 3, h: 3 }, sprite: sprite(2, -8, 20, 31), storable: true, slots: [{ x: 10, y: 11 }] }),
   def({ id: 'tallPlant', name: 'Plant by the shelf', kind: 'free', footprint: { w: 2, h: 2 }, sprite: sprite(-2, -16, 20, 32), storable: true }),
   def({ id: 'stool', name: 'Stool', kind: 'free', footprint: { w: 2, h: 1 }, sprite: sprite(0, -12, 16, 20), storable: true }),
   def({ id: 'lowShelf', name: 'Low shelf', kind: 'free', footprint: { w: 4, h: 3 }, sprite: sprite(0, -22, 32, 50), storable: true, lights: [{ kind: 'lantern', x: 24, y: 17 }] }),
   def({ id: 'plant', name: 'Floor plant', kind: 'free', footprint: { w: 2, h: 1 }, sprite: sprite(-4, -22, 24, 32), storable: true }),
   def({ id: 'pouf', name: 'Pouf', kind: 'free', footprint: { w: 3, h: 2 }, sprite: sprite(-2, -10, 28, 26), storable: true }),
   def({ id: 'cornerPlant', name: 'Corner plant', kind: 'free', footprint: { w: 2, h: 2 }, sprite: sprite(-2, -24, 22, 36), storable: true }),
+  // On top of other pieces.
+  def({ id: 'lamp', name: 'Lamp', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-4, -11, 8, 11), storable: true, lights: [{ kind: 'lantern', x: 4, y: 4 }] }),
   // Flat on the floor.
   def({ id: 'rug', name: 'Rug', kind: 'flat', footprint: { w: 12, h: 8 }, sprite: sprite(0, 0, 96, 64), storable: true }),
   def({ id: 'cushion', name: 'Floor cushion', kind: 'flat', footprint: { w: 3, h: 3 }, sprite: sprite(0, 2, 24, 18), storable: true }),
@@ -171,6 +183,11 @@ export function furnitureDef(id: FurnitureId): FurnitureDef {
   const found = FURNITURE_DEFS.find((d) => d.id === id);
   if (found === undefined) throw new Error(`No furniture "${id}".`);
   return found;
+}
+
+/** Where `onTop` pieces can stand on a piece facing `turn` (slots are on the down-facing sprite, so a turned piece has none). */
+export function slotsFor(def: FurnitureDef, turn: Turn): readonly SpritePoint[] {
+  return turn === 'down' ? (def.slots ?? []) : [];
 }
 
 /** The ways a piece can face, `down` first, in clockwise order. */

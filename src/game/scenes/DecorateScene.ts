@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { footprintFor, furnitureDef, nextTurn, spriteFor, turnsOf, type FurnitureDef, type FurnitureId, type Turn } from '../../content/furniture';
+import { footprintFor, furnitureDef, nextTurn, slotsFor, spriteFor, turnsOf, type FurnitureDef, type FurnitureId, type Turn } from '../../content/furniture';
 import { withRoom } from '../../meta';
 import {
   CELLS,
@@ -9,6 +9,8 @@ import {
   INTERACTABLE_IDS,
   movePiece,
   placeFromStorage,
+  placeOnTopFromStorage,
+  putOnTop,
   refusalText,
   resolveLayout,
   ROOM,
@@ -36,10 +38,26 @@ const OK_COLOR = 0x6fd36f;
 const BAD_COLOR = 0xff5c5c;
 const PICK_COLOR = 0xf2c14e;
 
-/** What the player is carrying: a piece lifted from the room, or one taken out of storage. */
+/** A slot on a piece where an `onTop` piece can stand. */
+interface Slot {
+  uid: number;
+  slot: number;
+}
+
+/**
+ * What the player is carrying: a piece lifted from the room, or one taken out
+ * of storage. A piece that stands on others (`onTop`) is carried by its `base`
+ * point and goes into a `slot` (null while it is over no free slot); `cell` is
+ * unused for it.
+ */
 type Held =
-  | { from: 'room'; uid: number; def: FurnitureDef; home: Point; homeTurn: Turn; grab: Point; cell: Point; turn: Turn; result: PlaceResult }
-  | { from: 'storage'; def: FurnitureDef; grab: Point; cell: Point; turn: Turn; result: PlaceResult };
+  | { from: 'room'; uid: number; def: FurnitureDef; home: Point; homeTurn: Turn; homeSlot: Slot | null; grab: Point; cell: Point; turn: Turn; base: Point; slot: Slot | null; result: PlaceResult }
+  | { from: 'storage'; def: FurnitureDef; grab: Point; cell: Point; turn: Turn; base: Point; slot: Slot | null; result: PlaceResult };
+
+/** How close (room pixels) a carried piece's base must come to a free slot to go into it. */
+const SLOT_REACH = 14;
+
+const NO_SURFACE: PlaceResult = { ok: false, refusal: { reason: 'needs_surface' } };
 
 /**
  * Decorate mode (docs/ROOM_PLACEMENT_PLAN.md §9): R in the room opens it.
@@ -180,7 +198,8 @@ export class DecorateScene extends Phaser.Scene {
     if (this.leaving) return;
     const at = this.toRoom(pointer);
     if (this.held !== null) {
-      this.moveHeld(this.snap(this.held.def, this.held.turn, { x: at.x - this.held.grab.x, y: at.y - this.held.grab.y }));
+      if (this.held.def.kind === 'onTop') this.moveHeldOnTop(at);
+      else this.moveHeld(this.snap(this.held.def, this.held.turn, { x: at.x - this.held.grab.x, y: at.y - this.held.grab.y }));
       return;
     }
     const piece = this.pieceAt(at);
@@ -215,6 +234,10 @@ export class DecorateScene extends Phaser.Scene {
     if (arrow !== undefined) {
       event.preventDefault();
       if (this.held === null) return;
+      if (this.held.def.kind === 'onTop') {
+        this.stepSlot(arrow.x + arrow.y > 0 ? 1 : -1);
+        return;
+      }
       const cell = this.clampCell(this.held.def, this.held.turn, { x: this.held.cell.x + arrow.x, y: this.held.cell.y + arrow.y });
       if (cell.x !== this.held.cell.x || cell.y !== this.held.cell.y) playSfx('tick');
       this.moveHeld(cell);
@@ -266,7 +289,21 @@ export class DecorateScene extends Phaser.Scene {
       return;
     }
     const home = { x: piece.footprint.x / GRID, y: piece.footprint.y / GRID };
-    this.held = { from: 'room', uid: piece.uid, def, home, homeTurn: piece.turn, grab, cell: home, turn: piece.turn, result: { ok: true, layout: this.working } };
+    const base = { x: piece.sprite.x - def.sprite.dx, y: piece.sprite.y - def.sprite.dy };
+    this.held = {
+      from: 'room',
+      uid: piece.uid,
+      def,
+      home,
+      homeTurn: piece.turn,
+      homeSlot: piece.on,
+      grab,
+      cell: home,
+      turn: piece.turn,
+      base,
+      slot: piece.on,
+      result: { ok: true, layout: this.working },
+    };
     this.selected = piece.uid;
     this.confirmDefault = false;
     playSfx('click');
@@ -279,9 +316,73 @@ export class DecorateScene extends Phaser.Scene {
     const def = furnitureDef(id);
     const grab = { x: (def.footprint.w * GRID) / 2, y: (def.footprint.h * GRID) / 2 };
     const cell = this.snap(def, 'down', { x: ROOM.width / 2 - grab.x, y: (def.kind === 'wallHung' ? 0 : ROOM.floor.y + ROOM.floor.height / 2) - grab.y });
-    this.held = { from: 'storage', def, grab, cell, turn: 'down', result: placeFromStorage(this.working, id, cell.x, cell.y) };
+    if (def.kind === 'onTop') {
+      // Straight onto the first free slot, if there is one.
+      const first = this.freeSlots(null)[0];
+      const base = first?.at ?? { x: ROOM.width / 2, y: ROOM.floor.y + ROOM.floor.height / 2 };
+      this.held = { from: 'storage', def, grab, cell, turn: 'down', base, slot: null, result: NO_SURFACE };
+      this.redraw();
+      this.placeHeldOnTop(base, first?.slot ?? null);
+      playSfx('click');
+      return;
+    }
+    this.held = { from: 'storage', def, grab, cell, turn: 'down', base: { x: 0, y: 0 }, slot: null, result: placeFromStorage(this.working, id, cell.x, cell.y) };
     playSfx('click');
     this.redraw();
+  }
+
+  /** Every slot no other piece stands in, with where it is in the room (the carried piece's own slot counts as free). */
+  private freeSlots(carried: number | null): { slot: Slot; at: Point }[] {
+    const hidden = this.hiddenUids();
+    const found: { slot: Slot; at: Point }[] = [];
+    for (const host of this.room.pieces) {
+      if (host.on !== null || hidden.includes(host.uid)) continue;
+      slotsFor(furnitureDef(host.id), host.turn).forEach((point, slot) => {
+        const taken = this.room.pieces.some((p) => p.uid !== carried && p.on?.uid === host.uid && p.on.slot === slot);
+        if (!taken) found.push({ slot: { uid: host.uid, slot }, at: { x: host.sprite.x + point.x, y: host.sprite.y + point.y } });
+      });
+    }
+    return found;
+  }
+
+  /** Moves a carried `onTop` piece with the pointer: into the nearest free slot within reach, otherwise loose (and refused). */
+  private moveHeldOnTop(at: Point): void {
+    const held = this.held;
+    if (held === null) return;
+    const base = { x: at.x - held.grab.x + held.def.sprite.width / 2, y: at.y - held.grab.y + held.def.sprite.height };
+    let best: { slot: Slot; at: Point } | null = null;
+    let bestDistance = SLOT_REACH;
+    for (const candidate of this.freeSlots(held.from === 'room' ? held.uid : null)) {
+      const distance = Math.hypot(candidate.at.x - base.x, candidate.at.y - base.y);
+      if (distance <= bestDistance) {
+        best = candidate;
+        bestDistance = distance;
+      }
+    }
+    this.placeHeldOnTop(best?.at ?? { x: Math.round(base.x), y: Math.round(base.y) }, best?.slot ?? null);
+  }
+
+  /** Keyboard: moves a carried `onTop` piece to the next or previous free slot. */
+  private stepSlot(direction: 1 | -1): void {
+    const held = this.held;
+    if (held === null) return;
+    const slots = this.freeSlots(held.from === 'room' ? held.uid : null);
+    if (slots.length === 0) return;
+    const index = slots.findIndex((s) => s.slot.uid === held.slot?.uid && s.slot.slot === held.slot.slot);
+    const next = slots[index < 0 ? 0 : (index + direction + slots.length) % slots.length];
+    if (next === undefined) return;
+    playSfx('tick');
+    this.placeHeldOnTop(next.at, next.slot);
+  }
+
+  private placeHeldOnTop(base: Point, slot: Slot | null): void {
+    const held = this.held;
+    if (held === null) return;
+    held.base = base;
+    held.slot = slot;
+    if (slot === null) held.result = NO_SURFACE;
+    else held.result = held.from === 'room' ? putOnTop(this.working, held.uid, slot.uid, slot.slot) : placeOnTopFromStorage(this.working, held.def.id, slot.uid, slot.slot);
+    this.refreshMarks();
   }
 
   private moveHeld(cell: Point, force = false): void {
@@ -323,7 +424,13 @@ export class DecorateScene extends Phaser.Scene {
       playSfx('deny');
       return;
     }
-    const moved = held.from === 'storage' || held.cell.x !== held.home.x || held.cell.y !== held.home.y || held.turn !== held.homeTurn;
+    const moved =
+      held.from === 'storage' ||
+      held.cell.x !== held.home.x ||
+      held.cell.y !== held.home.y ||
+      held.turn !== held.homeTurn ||
+      held.slot?.uid !== held.homeSlot?.uid ||
+      held.slot?.slot !== held.homeSlot?.slot;
     this.working = held.result.layout;
     this.held = null;
     if (held.from === 'storage') this.selected = this.working.placed.at(-1)?.uid ?? null;
@@ -355,6 +462,8 @@ export class DecorateScene extends Phaser.Scene {
       playSfx('deny');
       return;
     }
+    const along = this.working.placed.filter((p) => p.on?.uid === held.uid).map((p) => furnitureDef(p.def).name.toLowerCase());
+    if (along.length > 0) this.say(`The ${along.join(' and the ')} went into storage with it.`, COLORS.mutedText);
     this.working = result.layout;
     this.held = null;
     this.selected = null;
@@ -418,14 +527,20 @@ export class DecorateScene extends Phaser.Scene {
   /** Draws the room as it is now, without the carried piece, plus the storage list and the marks. */
   private redraw(): void {
     this.room = resolveLayout(this.working);
-    const hidden = this.held !== null && this.held.from === 'room' ? this.held.uid : null;
-    this.view.draw(this.room, getProfile().favorites, hidden);
+    this.view.draw(this.room, getProfile().favorites, this.hiddenUids());
     this.ghost?.destroy();
     this.ghost = null;
     if (this.held !== null) this.ghost = this.add.image(0, 0, TEXTURE_KEYS.furniture(this.held.def.id, this.held.turn)).setOrigin(0, 0).setScale(ROOM_SCALE).setAlpha(0.8).setDepth(950);
     if (!this.confirmDefault) this.defaultButton.setText('Default room');
     this.drawStorage();
     this.refreshMarks();
+  }
+
+  /** The carried piece and anything standing on it: left out of the room while it is carried. */
+  private hiddenUids(): number[] {
+    const held = this.held;
+    if (held === null || held.from !== 'room') return [];
+    return [held.uid, ...this.working.placed.filter((p) => p.on?.uid === held.uid).map((p) => p.uid)];
   }
 
   private drawStorage(): void {
@@ -466,12 +581,21 @@ export class DecorateScene extends Phaser.Scene {
     let prompt: string;
     let color: string = COLORS.text;
     if (held !== null) {
-      const size = footprintFor(held.def, held.turn);
-      const sprite = spriteFor(held.def, held.turn);
-      const foot = { x: held.cell.x * GRID, y: held.cell.y * GRID, width: size.w * GRID, height: size.h * GRID };
       const ok = held.result.ok;
-      outline(foot, ok ? OK_COLOR : BAD_COLOR, ok ? 0.18 : 0.28);
-      this.ghost?.setPosition(this.sx(foot.x + sprite.dx), this.sy(foot.y + sprite.dy)).setTint(ok ? 0xffffff : 0xffb0b0);
+      if (held.def.kind === 'onTop') {
+        // The free slots to aim for, then the piece itself.
+        g.fillStyle(PICK_COLOR, 0.9);
+        for (const free of this.freeSlots(held.from === 'room' ? held.uid : null)) g.fillRect(this.sx(free.at.x) - 3, this.sy(free.at.y) - 3, 6, 6);
+        const sprite = { x: held.base.x + held.def.sprite.dx, y: held.base.y + held.def.sprite.dy, width: held.def.sprite.width, height: held.def.sprite.height };
+        outline(sprite, ok ? OK_COLOR : BAD_COLOR, ok ? 0.18 : 0.28);
+        this.ghost?.setPosition(this.sx(sprite.x), this.sy(sprite.y)).setTint(ok ? 0xffffff : 0xffb0b0);
+      } else {
+        const size = footprintFor(held.def, held.turn);
+        const sprite = spriteFor(held.def, held.turn);
+        const foot = { x: held.cell.x * GRID, y: held.cell.y * GRID, width: size.w * GRID, height: size.h * GRID };
+        outline(foot, ok ? OK_COLOR : BAD_COLOR, ok ? 0.18 : 0.28);
+        this.ghost?.setPosition(this.sx(foot.x + sprite.dx), this.sy(foot.y + sprite.dy)).setTint(ok ? 0xffffff : 0xffb0b0);
+      }
       if (held.result.ok) {
         // Where the player would stand to use each piece with a job.
         const next = resolveLayout(held.result.layout);
@@ -561,6 +685,8 @@ export class DecorateScene extends Phaser.Scene {
         return { x, y: CELLS.wallRows };
       case 'corner':
         return { x: def.side === 'right' ? maxX : 0, y: CELLS.wallRows };
+      case 'onTop':
+        return cell;
       case 'free':
       case 'flat':
         return { x, y: Phaser.Math.Clamp(cell.y, CELLS.wallRows, CELLS.wallRows + CELLS.floorRows - size.h) };

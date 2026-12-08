@@ -244,6 +244,15 @@ describe('save: version 4 (decorating)', () => {
     expect(loadProfile(saveText({ room: down }))).toMatchObject({ profile: { room: moved }, status: 'loaded', notes: [] });
   });
 
+  it('puts the lamp (once part of the nightstand) on the nightstand of a save from before it, or in storage', () => {
+    const withoutLamp = { ...moved, placed: moved.placed.filter((p) => p.def !== 'lamp'), nextUid: 22 };
+    expect(loadProfile(saveText({ room: withoutLamp }))).toMatchObject({ profile: { room: moved }, status: 'loaded', notes: [] });
+    const noNightstand = { ...withoutLamp, placed: withoutLamp.placed.filter((p) => p.def !== 'nightstand'), stored: ['plant', 'nightstand'] };
+    const result = loadProfile(saveText({ room: noNightstand }));
+    expect(result.profile.room.stored).toEqual(['plant', 'nightstand', 'lamp']);
+    expect(result.notes).toEqual([]);
+  });
+
   it('upgrades a version 3 save to the default room, keeping everything else', () => {
     const { room: _room, ...rest } = (JSON.parse(serializeProfile({ ...PLAYED, favorites: ['spark'], day: 4 })) as { profile: Record<string, unknown> }).profile;
     const result = loadProfile(JSON.stringify({ version: 3, profile: rest }));
@@ -257,10 +266,14 @@ describe('save: version 4 (decorating)', () => {
       [{ ...moved, placed: [...moved.placed, { uid: 50, def: 'stool', x: 1.5, y: 5 }], nextUid: 51 }, 'a bad piece'],
       [{ ...moved, placed: [...moved.placed, { uid: 3, def: 'stool', x: 1, y: 5 }] }, 'a repeated id'],
       [{ ...moved, nextUid: 5 }, 'a repeated id'],
-      [{ ...moved, stored: ['plant', 'lamp'] }, 'a bad stored piece'],
+      [{ ...moved, stored: ['plant', 'throne'] }, 'a bad stored piece'],
       [{ ...moved, placed: moved.placed.filter((p) => p.def !== 'bed') }, 'the bed is missing'],
       [{ ...moved, placed: moved.placed.map((p) => (p.def === 'stool' ? { ...p, turn: 'left' } : p)) }, 'a bad piece'],
       [{ ...moved, placed: moved.placed.map((p) => (p.def === 'bed' ? { ...p, turn: 'sideways' } : p)) }, 'a bad piece'],
+      [{ ...moved, placed: moved.placed.map((p) => (p.def === 'lamp' ? { ...p, on: { uid: 99, slot: 0 } } : p)) }, 'a bad piece'],
+      [{ ...moved, placed: moved.placed.map((p) => (p.def === 'lamp' ? { ...p, on: { uid: 2, slot: 1 } } : p)) }, 'a bad piece'],
+      [{ ...moved, placed: moved.placed.map((p) => (p.def === 'stool' ? { ...p, on: { uid: 8, slot: 0 } } : p)) }, 'a bad piece'],
+      [{ ...moved, placed: moved.placed.map((p) => (p.def === 'lamp' ? { uid: p.uid, def: p.def, x: 3, y: 9 } : p)) }, 'a bad piece'],
     ];
     for (const [room, why] of cases) {
       const result = loadProfile(saveText({ room }));
