@@ -5,7 +5,7 @@ import { collectionOf, ownedCount, type Collection } from './collection';
 import { deckCounts } from './deck';
 import { DISPLAY_SLOTS } from './display';
 import { startingProfile, type Profile, type RivalRecord } from './profile';
-import { FURNITURE_DEFS, INTERACTABLE_IDS, type FurnitureId } from '../content/furniture';
+import { FURNITURE_DEFS, furnitureDef, INTERACTABLE_IDS, turnsOf, type FurnitureId, type Turn } from '../content/furniture';
 import type { PlacedPiece, RoomLayout } from '../content/roomLayout';
 
 /**
@@ -212,7 +212,13 @@ function repairLayout(saved: unknown, fallback: RoomLayout, notes: string[]): Ro
   for (const entry of saved.placed as unknown[]) {
     if (!isRecord(entry) || !isCount(entry.uid) || !isCount(entry.x) || !isCount(entry.y) || typeof entry.def !== 'string' || !known.has(entry.def)) return reset('a bad piece');
     if (entry.uid >= saved.nextUid || placed.some((p) => p.uid === entry.uid)) return reset('a repeated id');
-    placed.push({ uid: entry.uid, def: entry.def as FurnitureId, x: entry.x, y: entry.y });
+    const piece: PlacedPiece = { uid: entry.uid, def: entry.def as FurnitureId, x: entry.x, y: entry.y };
+    if (entry.turn !== undefined) {
+      // A turn the piece has no sprite for is a bad piece; 'down' is the default and stays left out.
+      if (typeof entry.turn !== 'string' || !turnsOf(furnitureDef(piece.def)).includes(entry.turn as Turn)) return reset('a bad piece');
+      if (entry.turn !== 'down') piece.turn = entry.turn as Turn;
+    }
+    placed.push(piece);
   }
   const stored: FurnitureId[] = [];
   for (const entry of saved.stored as unknown[]) {

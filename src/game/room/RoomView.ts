@@ -44,7 +44,7 @@ export class RoomView {
     for (const piece of room.pieces) {
       if (piece.uid === hidden) continue;
       const image = this.scene.add
-        .image(this.origin.x + piece.sprite.x * this.scale, this.origin.y + piece.sprite.y * this.scale, TEXTURE_KEYS.furniture(piece.id))
+        .image(this.origin.x + piece.sprite.x * this.scale, this.origin.y + piece.sprite.y * this.scale, TEXTURE_KEYS.furniture(piece.id, piece.turn))
         .setOrigin(0, 0)
         .setScale(this.scale)
         .setDepth(pieceDepth(piece));

@@ -1,4 +1,4 @@
-import type { FurnitureId } from './furniture';
+import type { FurnitureId, Turn } from './furniture';
 
 /**
  * Where each piece stands (docs/ROOM_PLACEMENT_PLAN.md §3.2): a layout is
@@ -14,6 +14,8 @@ export interface PlacedPiece {
   x: number;
   /** Cells from the room's top edge (wall pieces: 0; floor pieces: 4 and below). */
   y: number;
+  /** Which way it faces; left out when it faces down (the way every piece is drawn first). */
+  turn?: Turn;
 }
 
 export interface RoomLayout {

@@ -30,7 +30,8 @@ export const TEXTURE_KEYS = {
   roomArrow: 'room-arrow',
   roomBase: 'room-base',
   roomShell: 'room-shell',
-  furniture: (id: string) => `furniture-${id}`,
+  /** A piece's sprite; a piece turned away from `down` has its own texture (`<id>-<turn>.png`). */
+  furniture: (id: string, turn: string = 'down') => (turn === 'down' ? `furniture-${id}` : `furniture-${id}-${turn}`),
   player: (facing: string, frame: number) => `player-${facing}-${String(frame)}`,
   shadow: 'shadow',
   desktopIcon: (app: string) => `desktop-icon-${app}`,

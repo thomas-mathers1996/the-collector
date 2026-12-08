@@ -236,6 +236,14 @@ describe('save: version 4 (decorating)', () => {
     expect(loadProfile(serializeProfile(profile))).toEqual({ profile, status: 'loaded', notes: [], upgradedFrom: null });
   });
 
+  it('round-trips a turned bed and leaves out a turn of "down"', () => {
+    const turned: RoomLayout = { ...moved, placed: moved.placed.map((p) => (p.def === 'bed' ? { ...p, turn: 'up' } : p)) };
+    const profile = { ...PLAYED, room: turned };
+    expect(loadProfile(serializeProfile(profile))).toEqual({ profile, status: 'loaded', notes: [], upgradedFrom: null });
+    const down = { ...moved, placed: moved.placed.map((p) => (p.def === 'bed' ? { ...p, turn: 'down' } : p)) };
+    expect(loadProfile(saveText({ room: down }))).toMatchObject({ profile: { room: moved }, status: 'loaded', notes: [] });
+  });
+
   it('upgrades a version 3 save to the default room, keeping everything else', () => {
     const { room: _room, ...rest } = (JSON.parse(serializeProfile({ ...PLAYED, favorites: ['spark'], day: 4 })) as { profile: Record<string, unknown> }).profile;
     const result = loadProfile(JSON.stringify({ version: 3, profile: rest }));
@@ -251,6 +259,8 @@ describe('save: version 4 (decorating)', () => {
       [{ ...moved, nextUid: 5 }, 'a repeated id'],
       [{ ...moved, stored: ['plant', 'lamp'] }, 'a bad stored piece'],
       [{ ...moved, placed: moved.placed.filter((p) => p.def !== 'bed') }, 'the bed is missing'],
+      [{ ...moved, placed: moved.placed.map((p) => (p.def === 'stool' ? { ...p, turn: 'left' } : p)) }, 'a bad piece'],
+      [{ ...moved, placed: moved.placed.map((p) => (p.def === 'bed' ? { ...p, turn: 'sideways' } : p)) }, 'a bad piece'],
     ];
     for (const [room, why] of cases) {
       const result = loadProfile(saveText({ room }));

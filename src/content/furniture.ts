@@ -63,6 +63,23 @@ export type FurnitureKind = 'free' | 'backWall' | 'corner' | 'flat' | 'wallHung'
 /** A side of a footprint where the player can stand to use the piece; `front` is below it, facing up. */
 export type UseSide = 'front' | 'left' | 'right' | 'back';
 
+/**
+ * Which way a placed piece faces: where its front (the side a `front` use
+ * spot is on) points. Every piece is drawn facing `down`; a piece with
+ * `turned` sprites can also face the other ways (Tom, 2026-12-08), each 90°
+ * clockwise from the one before in `TURNS`.
+ */
+export type Turn = 'down' | 'left' | 'up' | 'right';
+export const TURNS: readonly Turn[] = ['down', 'left', 'up', 'right'];
+
+/** A sprite in room pixels, relative to its footprint's top-left. */
+export interface PieceSprite {
+  dx: number;
+  dy: number;
+  width: number;
+  height: number;
+}
+
 /** A rectangle in sprite pixels, from the sprite's top-left corner. */
 export interface SpriteRect {
   x: number;
@@ -98,7 +115,9 @@ export interface FurnitureDef {
   /** In cells. For wall-hung pieces, the wall area it takes (always the strip's full height). */
   footprint: { w: number; h: number };
   /** The sprite in room pixels, relative to the footprint's top-left (dy is negative when it rises above it). */
-  sprite: { dx: number; dy: number; width: number; height: number };
+  sprite: PieceSprite;
+  /** Sprites for the other ways the piece can face, relative to the turned footprint (width and height swap for left and right). A PNG named `<id>-<turn>.png` draws each. */
+  turned?: Partial<Record<Exclude<Turn, 'down'>, PieceSprite>>;
   /** For usable pieces: the prompt verb and where the player may stand to use it, in order of preference. */
   use?: { prompt: string; sides: readonly UseSide[] };
   /** False for the pieces with a job: they always stay in the room. */
@@ -114,11 +133,12 @@ export interface FurnitureDef {
 export const WALL_ROWS = 4;
 
 const def = (d: FurnitureDef): FurnitureDef => d;
-const sprite = (dx: number, dy: number, width: number, height: number): FurnitureDef['sprite'] => ({ dx, dy, width, height });
+const sprite = (dx: number, dy: number, width: number, height: number): PieceSprite => ({ dx, dy, width, height });
 
 export const FURNITURE_DEFS: readonly FurnitureDef[] = [
   // The five pieces with a job.
-  def({ id: 'bed', name: 'Bed', kind: 'free', footprint: { w: 5, h: 11 }, sprite: sprite(0, 0, 40, 88), use: { prompt: 'Sleep', sides: ['front', 'right'] }, storable: false }),
+  def({ id: 'bed', name: 'Bed', kind: 'free', footprint: { w: 5, h: 11 }, sprite: sprite(0, 0, 40, 88), use: { prompt: 'Sleep', sides: ['front', 'right'] }, storable: false,
+    turned: { left: sprite(0, 0, 88, 40), up: sprite(0, 0, 40, 88), right: sprite(0, 0, 88, 40) } }),
   def({ id: 'computer', name: 'Computer desk', kind: 'free', footprint: { w: 8, h: 5 }, sprite: sprite(0, -12, 64, 54), use: { prompt: 'Use the computer', sides: ['front'] }, storable: false,
     lights: [{ kind: 'lantern', x: 53, y: 16 }, { kind: 'screen', x: 31, y: 13 }], anchors: { cursor: { x: 33, y: 10, width: 2, height: 2 } } }),
   def({ id: 'bookshelf', name: 'Binder shelf', kind: 'free', footprint: { w: 5, h: 3 }, sprite: sprite(0, -20, 40, 44), use: { prompt: 'Open the binder', sides: ['front'] }, storable: false, lights: [{ kind: 'shelfGlow' }] }),
@@ -150,6 +170,39 @@ export const FURNITURE_DEFS: readonly FurnitureDef[] = [
 export function furnitureDef(id: FurnitureId): FurnitureDef {
   const found = FURNITURE_DEFS.find((d) => d.id === id);
   if (found === undefined) throw new Error(`No furniture "${id}".`);
+  return found;
+}
+
+/** The ways a piece can face, `down` first, in clockwise order. */
+export function turnsOf(def: FurnitureDef): Turn[] {
+  return TURNS.filter((t) => t === 'down' || def.turned?.[t] !== undefined);
+}
+
+/** The next way a piece can face, turning clockwise (the same way if it can't turn). */
+export function nextTurn(def: FurnitureDef, turn: Turn): Turn {
+  const turns = turnsOf(def);
+  return turns[(turns.indexOf(turn) + 1) % turns.length] ?? 'down';
+}
+
+/** The footprint in cells when facing `turn`: width and height swap for left and right. */
+export function footprintFor(def: FurnitureDef, turn: Turn): { w: number; h: number } {
+  return turn === 'left' || turn === 'right' ? { w: def.footprint.h, h: def.footprint.w } : def.footprint;
+}
+
+/** The sprite when facing `turn` (the down sprite for a turn the piece doesn't have). */
+export function spriteFor(def: FurnitureDef, turn: Turn): PieceSprite {
+  return turn === 'down' ? def.sprite : (def.turned?.[turn] ?? def.sprite);
+}
+
+const SIDE_VECTORS: Record<UseSide, readonly [number, number]> = { front: [0, 1], back: [0, -1], left: [-1, 0], right: [1, 0] };
+const TURN_STEPS: Record<Turn, number> = { down: 0, left: 1, up: 2, right: 3 };
+
+/** A use side of the piece facing down, as a side of the footprint once the piece faces `turn` (each step turns 90° clockwise on screen). */
+export function turnSide(side: UseSide, turn: Turn): UseSide {
+  let [x, y] = SIDE_VECTORS[side];
+  for (let i = 0; i < TURN_STEPS[turn]; i++) [x, y] = [-y, x];
+  const found = (Object.keys(SIDE_VECTORS) as UseSide[]).find((s) => SIDE_VECTORS[s][0] === x && SIDE_VECTORS[s][1] === y);
+  if (found === undefined) throw new Error(`No side for ${String(x)},${String(y)}`);
   return found;
 }
 

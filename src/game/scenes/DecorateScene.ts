@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { furnitureDef, type FurnitureDef, type FurnitureId } from '../../content/furniture';
+import { footprintFor, furnitureDef, nextTurn, spriteFor, turnsOf, type FurnitureDef, type FurnitureId, type Turn } from '../../content/furniture';
 import { withRoom } from '../../meta';
 import {
   CELLS,
@@ -38,8 +38,8 @@ const PICK_COLOR = 0xf2c14e;
 
 /** What the player is carrying: a piece lifted from the room, or one taken out of storage. */
 type Held =
-  | { from: 'room'; uid: number; def: FurnitureDef; home: Point; grab: Point; cell: Point; result: PlaceResult }
-  | { from: 'storage'; def: FurnitureDef; grab: Point; cell: Point; result: PlaceResult };
+  | { from: 'room'; uid: number; def: FurnitureDef; home: Point; homeTurn: Turn; grab: Point; cell: Point; turn: Turn; result: PlaceResult }
+  | { from: 'storage'; def: FurnitureDef; grab: Point; cell: Point; turn: Turn; result: PlaceResult };
 
 /**
  * Decorate mode (docs/ROOM_PLACEMENT_PLAN.md §9): R in the room opens it.
@@ -48,8 +48,8 @@ type Held =
  * back-wall pieces slide along the wall, corner pieces stay in their corner),
  * and click to put it down where the rules in `src/world` allow; the reason
  * shows when they don't. X puts a piece in storage, and the panel on the
- * right takes stored pieces out. The keyboard does it all too (Tab, Enter,
- * arrows). Changes are a working copy until saved (S), like the deckbuilder.
+ * right takes stored pieces out. T turns a piece that has turned sprites
+ * (the bed). The keyboard does it all too (Tab, Enter, arrows). Changes are a working copy until saved (S), like the deckbuilder.
  */
 export class DecorateScene extends Phaser.Scene {
   private working: RoomLayout = DEFAULT_LAYOUT;
@@ -116,6 +116,7 @@ export class DecorateScene extends Phaser.Scene {
         'Tab: choose a piece',
         'Enter: pick up / put down',
         'Arrows: move one square',
+        'T: turn it',
         'X: put it in storage',
         'Esc: put it back, or leave',
         'S: save the room',
@@ -179,7 +180,7 @@ export class DecorateScene extends Phaser.Scene {
     if (this.leaving) return;
     const at = this.toRoom(pointer);
     if (this.held !== null) {
-      this.moveHeld(this.snap(this.held.def, { x: at.x - this.held.grab.x, y: at.y - this.held.grab.y }));
+      this.moveHeld(this.snap(this.held.def, this.held.turn, { x: at.x - this.held.grab.x, y: at.y - this.held.grab.y }));
       return;
     }
     const piece = this.pieceAt(at);
@@ -214,7 +215,7 @@ export class DecorateScene extends Phaser.Scene {
     if (arrow !== undefined) {
       event.preventDefault();
       if (this.held === null) return;
-      const cell = this.clampCell(this.held.def, { x: this.held.cell.x + arrow.x, y: this.held.cell.y + arrow.y });
+      const cell = this.clampCell(this.held.def, this.held.turn, { x: this.held.cell.x + arrow.x, y: this.held.cell.y + arrow.y });
       if (cell.x !== this.held.cell.x || cell.y !== this.held.cell.y) playSfx('tick');
       this.moveHeld(cell);
       return;
@@ -237,6 +238,9 @@ export class DecorateScene extends Phaser.Scene {
         if (piece !== undefined) this.pickUp(piece, { x: 0, y: 0 });
         return;
       }
+      case 'KeyT':
+        this.turnHeld();
+        return;
       case 'KeyX':
       case 'Delete':
         this.store();
@@ -262,7 +266,7 @@ export class DecorateScene extends Phaser.Scene {
       return;
     }
     const home = { x: piece.footprint.x / GRID, y: piece.footprint.y / GRID };
-    this.held = { from: 'room', uid: piece.uid, def, home, grab, cell: home, result: { ok: true, layout: this.working } };
+    this.held = { from: 'room', uid: piece.uid, def, home, homeTurn: piece.turn, grab, cell: home, turn: piece.turn, result: { ok: true, layout: this.working } };
     this.selected = piece.uid;
     this.confirmDefault = false;
     playSfx('click');
@@ -274,18 +278,41 @@ export class DecorateScene extends Phaser.Scene {
     if (this.held !== null) this.cancel();
     const def = furnitureDef(id);
     const grab = { x: (def.footprint.w * GRID) / 2, y: (def.footprint.h * GRID) / 2 };
-    const cell = this.snap(def, { x: ROOM.width / 2 - grab.x, y: (def.kind === 'wallHung' ? 0 : ROOM.floor.y + ROOM.floor.height / 2) - grab.y });
-    this.held = { from: 'storage', def, grab, cell, result: placeFromStorage(this.working, id, cell.x, cell.y) };
+    const cell = this.snap(def, 'down', { x: ROOM.width / 2 - grab.x, y: (def.kind === 'wallHung' ? 0 : ROOM.floor.y + ROOM.floor.height / 2) - grab.y });
+    this.held = { from: 'storage', def, grab, cell, turn: 'down', result: placeFromStorage(this.working, id, cell.x, cell.y) };
     playSfx('click');
     this.redraw();
   }
 
-  private moveHeld(cell: Point): void {
+  private moveHeld(cell: Point, force = false): void {
     const held = this.held;
-    if (held === null || (cell.x === held.cell.x && cell.y === held.cell.y)) return;
+    if (held === null || (!force && cell.x === held.cell.x && cell.y === held.cell.y)) return;
     held.cell = cell;
-    held.result = held.from === 'room' ? movePiece(this.working, held.uid, cell.x, cell.y) : placeFromStorage(this.working, held.def.id, cell.x, cell.y);
+    held.result =
+      held.from === 'room' ? movePiece(this.working, held.uid, cell.x, cell.y, held.turn) : placeFromStorage(this.working, held.def.id, cell.x, cell.y, held.turn);
     this.refreshMarks();
+  }
+
+  /** Turns the carried piece 90° clockwise about its middle, if it has sprites for the other ways (the bed). */
+  private turnHeld(): void {
+    const held = this.held;
+    if (held === null) {
+      this.say('Pick up a piece first, then press T to turn it.', COLORS.mutedText);
+      return;
+    }
+    if (turnsOf(held.def).length < 2) {
+      this.say(`The ${held.def.name.toLowerCase()} only faces one way.`, COLORS.warning);
+      playSfx('deny');
+      return;
+    }
+    const before = footprintFor(held.def, held.turn);
+    held.turn = nextTurn(held.def, held.turn);
+    const after = footprintFor(held.def, held.turn);
+    const middle = { x: (held.cell.x + before.w / 2) * GRID, y: (held.cell.y + before.h / 2) * GRID };
+    held.grab = { x: (after.w * GRID) / 2, y: (after.h * GRID) / 2 };
+    playSfx('tick');
+    this.ghost?.setTexture(TEXTURE_KEYS.furniture(held.def.id, held.turn));
+    this.moveHeld(this.snap(held.def, held.turn, { x: middle.x - held.grab.x, y: middle.y - held.grab.y }), true);
   }
 
   private putDown(): void {
@@ -296,7 +323,7 @@ export class DecorateScene extends Phaser.Scene {
       playSfx('deny');
       return;
     }
-    const moved = held.from === 'storage' || held.cell.x !== held.home.x || held.cell.y !== held.home.y;
+    const moved = held.from === 'storage' || held.cell.x !== held.home.x || held.cell.y !== held.home.y || held.turn !== held.homeTurn;
     this.working = held.result.layout;
     this.held = null;
     if (held.from === 'storage') this.selected = this.working.placed.at(-1)?.uid ?? null;
@@ -395,7 +422,7 @@ export class DecorateScene extends Phaser.Scene {
     this.view.draw(this.room, getProfile().favorites, hidden);
     this.ghost?.destroy();
     this.ghost = null;
-    if (this.held !== null) this.ghost = this.add.image(0, 0, TEXTURE_KEYS.furniture(this.held.def.id)).setOrigin(0, 0).setScale(ROOM_SCALE).setAlpha(0.8).setDepth(950);
+    if (this.held !== null) this.ghost = this.add.image(0, 0, TEXTURE_KEYS.furniture(this.held.def.id, this.held.turn)).setOrigin(0, 0).setScale(ROOM_SCALE).setAlpha(0.8).setDepth(950);
     if (!this.confirmDefault) this.defaultButton.setText('Default room');
     this.drawStorage();
     this.refreshMarks();
@@ -439,10 +466,12 @@ export class DecorateScene extends Phaser.Scene {
     let prompt: string;
     let color: string = COLORS.text;
     if (held !== null) {
-      const foot = { x: held.cell.x * GRID, y: held.cell.y * GRID, width: held.def.footprint.w * GRID, height: held.def.footprint.h * GRID };
+      const size = footprintFor(held.def, held.turn);
+      const sprite = spriteFor(held.def, held.turn);
+      const foot = { x: held.cell.x * GRID, y: held.cell.y * GRID, width: size.w * GRID, height: size.h * GRID };
       const ok = held.result.ok;
       outline(foot, ok ? OK_COLOR : BAD_COLOR, ok ? 0.18 : 0.28);
-      this.ghost?.setPosition(this.sx(foot.x + held.def.sprite.dx), this.sy(foot.y + held.def.sprite.dy)).setTint(ok ? 0xffffff : 0xffb0b0);
+      this.ghost?.setPosition(this.sx(foot.x + sprite.dx), this.sy(foot.y + sprite.dy)).setTint(ok ? 0xffffff : 0xffb0b0);
       if (held.result.ok) {
         // Where the player would stand to use each piece with a job.
         const next = resolveLayout(held.result.layout);
@@ -451,7 +480,7 @@ export class DecorateScene extends Phaser.Scene {
           const spot = spotFor(id, next);
           g.fillRect(this.sx(spot.x) - 4, this.sy(spot.y) - 4, 8, 8);
         }
-        prompt = `${held.def.name}: click or Enter to put it down${held.def.storable ? ', X to store it' : ''}, Esc to put it back`;
+        prompt = `${held.def.name}: click or Enter to put it down${turnsOf(held.def).length > 1 ? ', T to turn it' : ''}${held.def.storable ? ', X to store it' : ''}, Esc to put it back`;
       } else {
         prompt = refusalText(held.result.refusal);
         color = COLORS.damage;
@@ -516,13 +545,14 @@ export class DecorateScene extends Phaser.Scene {
   }
 
   /** The cell for a footprint whose top-left is near `topLeft` (room pixels), kept to its kind. */
-  private snap(def: FurnitureDef, topLeft: Point): Point {
-    return this.clampCell(def, { x: Math.round(topLeft.x / GRID), y: Math.round(topLeft.y / GRID) });
+  private snap(def: FurnitureDef, turn: Turn, topLeft: Point): Point {
+    return this.clampCell(def, turn, { x: Math.round(topLeft.x / GRID), y: Math.round(topLeft.y / GRID) });
   }
 
   /** Wall pieces stay on the wall, back-wall pieces on the wall line, corner pieces in their corner, everything inside the room. */
-  private clampCell(def: FurnitureDef, cell: Point): Point {
-    const maxX = CELLS.columns - def.footprint.w;
+  private clampCell(def: FurnitureDef, turn: Turn, cell: Point): Point {
+    const size = footprintFor(def, turn);
+    const maxX = CELLS.columns - size.w;
     const x = Phaser.Math.Clamp(cell.x, 0, maxX);
     switch (def.kind) {
       case 'wallHung':
@@ -533,7 +563,7 @@ export class DecorateScene extends Phaser.Scene {
         return { x: def.side === 'right' ? maxX : 0, y: CELLS.wallRows };
       case 'free':
       case 'flat':
-        return { x, y: Phaser.Math.Clamp(cell.y, CELLS.wallRows, CELLS.wallRows + CELLS.floorRows - def.footprint.h) };
+        return { x, y: Phaser.Math.Clamp(cell.y, CELLS.wallRows, CELLS.wallRows + CELLS.floorRows - size.h) };
       default: {
         const unknown: never = def.kind;
         throw new Error(`Unknown kind ${String(unknown)}`);

@@ -1,4 +1,4 @@
-import { CELL, type FurnitureId, type FurnitureKind } from '../content/furniture';
+import { CELL, type FurnitureId, type FurnitureKind, type Turn } from '../content/furniture';
 import type { Rect } from './geometry';
 
 export type { DecorId, FurnitureId, FurnitureKind, InteractableId } from '../content/furniture';
@@ -69,6 +69,8 @@ export interface Furniture {
   uid: number;
   id: FurnitureId;
   kind: FurnitureKind;
+  /** Which way it faces (its sprite and footprint follow). */
+  turn: Turn;
   placement: Placement;
   /** Where the sprite is drawn (a standing piece may rise into the back wall). */
   sprite: Rect;

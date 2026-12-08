@@ -1,4 +1,4 @@
-import { furnitureDef, type FurnitureDef, type FurnitureId, type InteractableId, type UseSide } from '../content/furniture';
+import { footprintFor, furnitureDef, spriteFor, turnSide, type FurnitureDef, type FurnitureId, type InteractableId, type Turn, type UseSide } from '../content/furniture';
 import { DEFAULT_LAYOUT, type PlacedPiece, type RoomLayout } from '../content/roomLayout';
 
 export { DEFAULT_LAYOUT };
@@ -19,12 +19,14 @@ export const LATTICE = 4;
 /** The gap between a piece and the player's hitbox at a use spot. */
 const USE_GAP = 4;
 
-export function footprintRect(def: FurnitureDef, x: number, y: number): Rect {
-  return { x: x * GRID, y: y * GRID, width: def.footprint.w * GRID, height: def.footprint.h * GRID };
+export function footprintRect(def: FurnitureDef, x: number, y: number, turn: Turn = 'down'): Rect {
+  const f = footprintFor(def, turn);
+  return { x: x * GRID, y: y * GRID, width: f.w * GRID, height: f.h * GRID };
 }
 
-export function spriteRect(def: FurnitureDef, x: number, y: number): Rect {
-  return { x: x * GRID + def.sprite.dx, y: y * GRID + def.sprite.dy, width: def.sprite.width, height: def.sprite.height };
+export function spriteRect(def: FurnitureDef, x: number, y: number, turn: Turn = 'down'): Rect {
+  const s = spriteFor(def, turn);
+  return { x: x * GRID + s.dx, y: y * GRID + s.dy, width: s.width, height: s.height };
 }
 
 const latticeKey = (p: Point): string => `${String(p.x)},${String(p.y)}`;
@@ -95,24 +97,25 @@ export interface ResolvedRoom {
 export function resolveLayout(layout: RoomLayout): ResolvedRoom {
   const base = layout.placed.map((placed) => {
     const def = furnitureDef(placed.def);
-    const footprint = footprintRect(def, placed.x, placed.y);
+    const turn = placed.turn ?? 'down';
+    const footprint = footprintRect(def, placed.x, placed.y, turn);
     const placement = placementOf(def.kind);
-    return { def, placed, footprint, placement, collision: placement === 'floor' ? footprint : null };
+    return { def, placed, turn, footprint, placement, collision: placement === 'floor' ? footprint : null };
   });
   const solid = solidsOf(base);
   const reachable = reachableFrom(DOOR_SPOT, solid);
   const unreachable: InteractableId[] = [];
-  const pieces = base.map(({ def, placed, footprint, placement, collision }): Furniture => {
+  const pieces = base.map(({ def, placed, turn, footprint, placement, collision }): Furniture => {
     let use: Furniture['use'] = null;
     if (def.use !== undefined) {
-      const candidates = def.use.sides.map((side) => useSpot(footprint, side));
+      const candidates = def.use.sides.map((side) => useSpot(footprint, turnSide(side, turn)));
       const spot = candidates.find((s) => isFree(s, solid) && isReachable(reachable, s));
       if (spot === undefined && isInteractableId(def.id)) unreachable.push(def.id);
       const first = candidates[0];
       if (first === undefined) throw new Error(`"${def.id}" has no side to use it from.`);
       use = { prompt: def.use.prompt, spot: spot ?? first };
     }
-    return { uid: placed.uid, id: def.id, kind: def.kind, placement, sprite: spriteRect(def, placed.x, placed.y), footprint, collision, use };
+    return { uid: placed.uid, id: def.id, kind: def.kind, turn, placement, sprite: spriteRect(def, placed.x, placed.y, turn), footprint, collision, use };
   });
   return { pieces, solid, reachable, unreachable };
 }

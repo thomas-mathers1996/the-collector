@@ -28,7 +28,7 @@ const LIGHT_KEYS_KEPT = 6;
  */
 export function roomLightTexture(scene: Phaser.Scene, room: ResolvedRoom, hidden: number | null = null): string {
   const pieces = room.pieces.filter((p) => p.uid !== hidden);
-  const key = `${TEXTURE_KEYS.roomBase}:${pieces.map((p) => `${p.id}@${String(p.footprint.x)},${String(p.footprint.y)}`).join(';')}`;
+  const key = `${TEXTURE_KEYS.roomBase}:${pieces.map((p) => `${p.id}@${String(p.footprint.x)},${String(p.footprint.y)},${p.turn}`).join(';')}`;
   if (scene.textures.exists(key)) return key;
   draw(scene, key, ROOM.width, ROOM.height, (g) => {
     const light = new LightMap(ROOM.width, ROOM.height);
@@ -172,7 +172,8 @@ function addLight(light: LightMap, pieces: readonly Furniture[]): void {
   for (const b of stringBulbs()) light.glow(b.x + 1, b.y + 1, 6, 5, P.glow, 0.3);
   for (const piece of pieces) {
     const { x: sx, y: sy, width } = piece.sprite;
-    for (const spec of furnitureDef(piece.id).lights ?? []) {
+    // Lights are placed on the down-facing sprite; a turned piece casts none until its turned views get their own.
+    for (const spec of piece.turn === 'down' ? (furnitureDef(piece.id).lights ?? []) : []) {
       switch (spec.kind) {
         case 'lantern':
           light.glow(sx + spec.x, sy + spec.y, 30, 22, P.glow, 0.55);

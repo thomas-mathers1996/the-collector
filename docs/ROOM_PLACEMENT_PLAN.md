@@ -164,7 +164,7 @@ Because standing footprints never overlap and the view is almost straight down, 
 
 ## 7. Rotation and mirroring
 
-**No rotation and no automatic mirroring.** In this view a rotated piece is new art (a desk seen from the side), so rotating would multiply Tom's PixelLab work by up to four. Mirroring a sprite would put its light on the wrong side (light comes from the top left) and flip text on binders and posters. If a piece needs a second direction, it gets a second drawn sprite as its own def. This keeps the placement rule for art exactly as Tom wrote it: back edge (and side, for corners) finished, everything else free.
+**Turning (added 2026-12-08).** A rotated piece is new art, so a piece turns only when its other views are drawn: each is its own sprite (`<id>-<turn>.png`) listed in the def's `turned`. Only the bed has them so far. Still no automatic mirroring: it would put the light on the wrong side (light comes from the top left) and flip text on binders and posters.
 
 ## 8. Shadows and glows
 

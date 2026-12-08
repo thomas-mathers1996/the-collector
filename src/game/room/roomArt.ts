@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { anchorOf, FURNITURE_DEFS } from '../../content/furniture';
+import { anchorOf, FURNITURE_DEFS, spriteFor, turnsOf } from '../../content/furniture';
 import { ROOM, type Facing, type FurnitureId, type Point } from '../../world';
 import { TEXTURE_KEYS } from '../scenes/keys';
 import { box, draw, ellipse, pick, rect, rows, shade, type Graphics } from './paint';
@@ -41,9 +41,14 @@ export const SHELL_INSET = { left: 6, top: 8, right: 6, bottom: 11 } as const;
 
 export function makeRoomTextures(scene: Phaser.Scene): void {
   for (const def of FURNITURE_DEFS) {
-    draw(scene, TEXTURE_KEYS.furniture(def.id), def.sprite.width, def.sprite.height, (g) => {
-      paintFurniture(g, def.id, def.sprite.width, def.sprite.height);
-    });
+    for (const turn of turnsOf(def)) {
+      // Turned views are only ever PNGs; a missing one shows as a plain block.
+      const { width, height } = spriteFor(def, turn);
+      draw(scene, TEXTURE_KEYS.furniture(def.id, turn), width, height, (g) => {
+        if (turn === 'down') paintFurniture(g, def.id, width, height);
+        else block(g, 0, 0, width, height, Math.max(2, Math.round(height * 0.6)), P.wood);
+      });
+    }
   }
   for (const facing of ['down', 'up', 'left', 'right'] as const) {
     for (const frame of PLAYER_FRAMES) {

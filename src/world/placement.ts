@@ -1,4 +1,4 @@
-import { FURNITURE_DEFS, furnitureDef, type FurnitureDef, type FurnitureId, type InteractableId } from '../content/furniture';
+import { FURNITURE_DEFS, furnitureDef, turnsOf, type FurnitureDef, type FurnitureId, type InteractableId, type Turn } from '../content/furniture';
 import { overlaps, type Rect } from './geometry';
 import { DOOR_SPOT, DOOR_ZONE, footprintRect, resolveLayout, type PlacedPiece, type RoomLayout } from './layout';
 import { isFree } from './movement';
@@ -16,6 +16,7 @@ export type PlaceRefusal =
   | { reason: 'not_storable' }
   | { reason: 'not_in_storage' }
   | { reason: 'off_grid' }
+  | { reason: 'cannot_turn' }
   | { reason: 'off_floor' }
   | { reason: 'off_wall' }
   | { reason: 'needs_back_wall' }
@@ -41,6 +42,8 @@ export function refusalText(refusal: PlaceRefusal): string {
       return 'That piece is not in storage.';
     case 'off_grid':
       return 'Pieces go on the grid.';
+    case 'cannot_turn':
+      return 'That piece only faces one way.';
     case 'off_floor':
       return 'It has to stand on the floor.';
     case 'off_wall':
@@ -69,7 +72,9 @@ const WALL_STRIP: Rect = { x: 0, y: 0, width: ROOM.width, height: ROOM.floor.y }
 export function pieceRefusal(piece: PlacedPiece, others: readonly PlacedPiece[]): PlaceRefusal | null {
   const def = furnitureDef(piece.def);
   if (!Number.isInteger(piece.x) || !Number.isInteger(piece.y)) return { reason: 'off_grid' };
-  const rect = footprintRect(def, piece.x, piece.y);
+  const turn = piece.turn ?? 'down';
+  if (!turnsOf(def).includes(turn)) return { reason: 'cannot_turn' };
+  const rect = footprintRect(def, piece.x, piece.y, turn);
   const placement = placementOf(def.kind);
   if (placement === 'wall') {
     if (piece.y !== 0 || !inside(rect, WALL_STRIP)) return { reason: 'off_wall' };
@@ -89,7 +94,7 @@ export function pieceRefusal(piece: PlacedPiece, others: readonly PlacedPiece[])
     if (other.uid === piece.uid) continue;
     const otherDef = furnitureDef(other.def);
     if (placementOf(otherDef.kind) !== placement) continue;
-    if (overlaps(rect, footprintRect(otherDef, other.x, other.y))) return { reason: 'overlaps', other: other.def };
+    if (overlaps(rect, footprintRect(otherDef, other.x, other.y, other.turn))) return { reason: 'overlaps', other: other.def };
   }
   return null;
 }
@@ -123,12 +128,18 @@ export function layoutProblems(layout: RoomLayout): string[] {
   return problems;
 }
 
-/** Moves a placed piece to cell (x, y), if every rule still holds afterwards. */
-export function movePiece(layout: RoomLayout, uid: number, x: number, y: number): PlaceResult {
+/** A placed piece facing `turn`; a piece facing down leaves `turn` out, so saves stay as they were. */
+function withTurn(piece: PlacedPiece, turn: Turn): PlacedPiece {
+  const { turn: _old, ...rest } = piece;
+  return turn === 'down' ? rest : { ...rest, turn };
+}
+
+/** Moves a placed piece to cell (x, y), facing `turn` (by default the way it faces now), if every rule still holds afterwards. */
+export function movePiece(layout: RoomLayout, uid: number, x: number, y: number, turn?: Turn): PlaceResult {
   const piece = layout.placed.find((p) => p.uid === uid);
   if (piece === undefined) return { ok: false, refusal: { reason: 'unknown_piece' } };
   if (furnitureDef(piece.def).fixed === true) return { ok: false, refusal: { reason: 'fixed' } };
-  const moved: PlacedPiece = { ...piece, x, y };
+  const moved = withTurn({ ...piece, x, y }, turn ?? piece.turn ?? 'down');
   return tryLayout({ ...layout, placed: layout.placed.map((p) => (p.uid === uid ? moved : p)) }, moved);
 }
 
@@ -141,11 +152,11 @@ export function storePiece(layout: RoomLayout, uid: number): PlaceResult {
   return { ok: true, layout: { ...layout, placed: layout.placed.filter((p) => p.uid !== uid), stored: [...layout.stored, piece.def] } };
 }
 
-/** Takes a stored piece out and places it at cell (x, y), if every rule holds. */
-export function placeFromStorage(layout: RoomLayout, id: FurnitureId, x: number, y: number): PlaceResult {
+/** Takes a stored piece out and places it at cell (x, y), facing `turn`, if every rule holds. */
+export function placeFromStorage(layout: RoomLayout, id: FurnitureId, x: number, y: number, turn: Turn = 'down'): PlaceResult {
   const index = layout.stored.indexOf(id);
   if (index < 0) return { ok: false, refusal: { reason: 'not_in_storage' } };
-  const piece: PlacedPiece = { uid: layout.nextUid, def: id, x, y };
+  const piece = withTurn({ uid: layout.nextUid, def: id, x, y }, turn);
   const stored = layout.stored.filter((_, i) => i !== index);
   return tryLayout({ placed: [...layout.placed, piece], stored, nextUid: layout.nextUid + 1 }, piece);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anchorOf, FURNITURE_DEFS, furnitureDef, MAX_SPRITE_OVERHANG, type FurnitureId } from '../../src/content/furniture';
+import { anchorOf, footprintFor, FURNITURE_DEFS, furnitureDef, MAX_SPRITE_OVERHANG, nextTurn, TURNS, turnSide, turnsOf, type FurnitureId } from '../../src/content/furniture';
 import { nextInt, seedRng } from '../../src/engine';
 import {
   candidateCells,
@@ -188,5 +188,77 @@ describe('placement rules (docs/ROOM_PLACEMENT_PLAN.md §4)', () => {
       }
       expect(accepted, `seed ${String(seed)}`).toBeGreaterThan(10);
     }
+  });
+});
+
+describe('turning pieces (the bed, 2026-12-08)', () => {
+  const bed = furnitureDef('bed');
+
+  it('turns use sides clockwise with the piece', () => {
+    expect(TURNS.map((t) => turnSide('front', t))).toEqual(['front', 'left', 'back', 'right']);
+    expect(TURNS.map((t) => turnSide('right', t))).toEqual(['right', 'front', 'left', 'back']);
+    for (const t of TURNS) expect(turnSide(turnSide('left', t), 'down')).toBe(turnSide('left', t));
+  });
+
+  it('swaps the footprint for left and right, and only the bed can turn so far', () => {
+    expect(footprintFor(bed, 'down')).toEqual({ w: 5, h: 11 });
+    expect(footprintFor(bed, 'left')).toEqual({ w: 11, h: 5 });
+    expect(footprintFor(bed, 'up')).toEqual({ w: 5, h: 11 });
+    expect(turnsOf(bed)).toEqual(['down', 'left', 'up', 'right']);
+    expect(nextTurn(bed, 'right')).toBe('down');
+    for (const def of FURNITURE_DEFS.filter((d) => d.id !== 'bed')) expect(turnsOf(def), def.id).toEqual(['down']);
+  });
+
+  it('gives every turned sprite its footprint size or more, overhanging only upwards', () => {
+    for (const def of FURNITURE_DEFS) {
+      for (const turn of turnsOf(def)) {
+        const foot = footprintRect(def, 0, 0, turn);
+        const sprite = spriteRect(def, 0, 0, turn);
+        expect(foot.x - sprite.x, `${def.id} ${turn}`).toBeLessThanOrEqual(MAX_SPRITE_OVERHANG);
+        expect(sprite.x + sprite.width - (foot.x + foot.width), `${def.id} ${turn}`).toBeLessThanOrEqual(MAX_SPRITE_OVERHANG);
+        expect(sprite.y + sprite.height - (foot.y + foot.height), `${def.id} ${turn}`).toBeLessThanOrEqual(MAX_SPRITE_OVERHANG);
+      }
+    }
+  });
+
+  const turnedBed = (turn: 'left' | 'up' | 'right'): RoomLayout => {
+    const uid = uidOf(DEFAULT_LAYOUT, 'bed');
+    for (const cell of candidateCells({ ...bed, footprint: footprintFor(bed, turn) })) {
+      const result = movePiece(DEFAULT_LAYOUT, uid, cell.x, cell.y, turn);
+      if (result.ok) return result.layout;
+    }
+    throw new Error(`No room for the bed facing ${turn}`);
+  };
+
+  it('places a turned bed with its turned footprint and a use spot facing it', () => {
+    for (const turn of ['left', 'up', 'right'] as const) {
+      const layout = turnedBed(turn);
+      expect(layout.placed.find((p) => p.def === 'bed')?.turn).toBe(turn);
+      expect(layoutProblems(layout), turn).toEqual([]);
+      const room = resolveLayout(layout);
+      const piece = room.pieces.find((p) => p.id === 'bed');
+      expect(piece?.turn).toBe(turn);
+      expect(piece?.footprint.width).toBe(footprintFor(bed, turn).w * 8);
+      expect(piece?.footprint.height).toBe(footprintFor(bed, turn).h * 8);
+      const spot = piece?.use?.spot;
+      expect(spot, turn).toBeDefined();
+      if (spot !== undefined) expect(facingTarget(spot, spot.facing, room.pieces), turn).toBe('bed');
+    }
+  });
+
+  it('keeps a turn when moved without one, drops "down", and refuses a turn a piece does not have', () => {
+    const layout = turnedBed('left');
+    const uid = uidOf(layout, 'bed');
+    const piece = layout.placed.find((p) => p.uid === uid);
+    if (piece === undefined) throw new Error('No bed');
+    const again = movePiece(layout, uid, piece.x, piece.y);
+    expect(again.ok && again.layout.placed.find((p) => p.uid === uid)?.turn).toBe('left');
+    const back = movePiece(DEFAULT_LAYOUT, uid, 0, 4, 'down');
+    expect(back.ok && 'turn' in (back.layout.placed.find((p) => p.uid === uid) ?? {})).toBe(false);
+    const stool = DEFAULT_LAYOUT.placed.find((p) => p.def === 'stool');
+    if (stool === undefined) throw new Error('No stool');
+    const refused = movePiece(DEFAULT_LAYOUT, stool.uid, stool.x, stool.y, 'left');
+    expect(refusalOf(refused)).toBe('cannot_turn');
+    expect(refusalText({ reason: 'cannot_turn' })).toBe('That piece only faces one way.');
   });
 });
