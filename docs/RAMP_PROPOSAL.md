@@ -1,6 +1,6 @@
 # Proposal: energy ramp and a shield answer
 
-Status: **waiting for Tom's approval** (2026-12-11). Tom chose this direction on 2026-12-09: ramp through cards, Grow at 2 energy, Haymaker as the payoff, and Shatter as the answer to shield. Ramplate stays as it is. This is new scope after the MVP (new cards and two new engine operations). Background: `docs/CARD_REVIEW_PLAN.md`.
+Status: **approved and built** (Tom, 2026-12-11). The results on the real build are in `docs/DECISIONS.md` (2026-12-11). Tom chose this direction on 2026-12-09: ramp through cards, Grow at 2 energy, Haymaker as the payoff, and Shatter as the answer to shield. Ramplate stays as it is. This is new scope after the MVP (new cards and two new engine operations). Background: `docs/CARD_REVIEW_PLAN.md`.
 
 ## The three cards
 
@@ -44,7 +44,7 @@ All runs on a trial copy, Grow at 2 (results in the project's `card-review/` fol
 | Luna | 82% | 79% |
 | Violet | 86% | 76% |
 
-The order holds (Max < Oliver < Luna < Violet), though Max and Oliver end up close. The player's deck with the new cards does better against every rival, most of all against Oliver.
+Max and Oliver end up close, and Violet (76%) falls just below Luna (79%) for this deck. For the plain Starter deck nothing changes, because the rivals keep their decks. The player's deck with the new cards does better against every rival, most of all against Oliver.
 
 **Economy (20 careers per policy):** about the same time to the champion (median 9 → 12 matches for the "push" player, 13 → 12 for the "smart" one). The full playset takes longer, because there are 27 cards instead of 24 (median 63 → 79 and 57 → 66 matches).
 

@@ -75,7 +75,7 @@ The shield expiration rule is deliberately simple. A defensive card protects aga
 
 ## 5. Card collection and archetypes
 
-Start with 24 unique cards: six neutral, six poison, six fortress and six spellcasting. All cards may be combined in one deck. No class restrictions.
+Start with 24 unique cards: six neutral, six poison, six fortress and six spellcasting. After the MVP, Grow, Haymaker and Shatter joined the neutral cards (27 in all; energy ramp and an answer to shield, `docs/RAMP_PROPOSAL.md`). All cards may be combined in one deck. No class restrictions.
 
 The following card concepts are a proposed first-pass content list for implementation and playtesting, not final balance. Common (C), uncommon (U), rare (R) refer to collectible rarity rather than guaranteed power.
 
@@ -87,6 +87,9 @@ The following card concepts are a proposed first-pass content list for implement
 | Deep Breath | Neutral | 1 | Skill | Draw 2 cards | C |
 | Field Remedy | Neutral | 1 | Skill | Restore 3 health | U |
 | Counterpoint | Neutral | 1 | Attack | Deal 2 damage; gain 2 shield | U |
+| Grow | Neutral | 2 | Skill | Gain 1 max energy from your next turn (up to 5) | C |
+| Haymaker | Neutral | 4 | Attack | Deal 18 damage | U |
+| Shatter | Neutral | 1 | Attack | Remove the opponent's shield; deal 2 damage | C |
 | Venom Needle | Poison | 1 | Attack | Deal 1 damage and apply 2 poison | C |
 | Bitter Brew | Poison | 1 | Skill | Apply 3 poison | C |
 | Noxious Guard | Poison | 1 | Skill | Gain 3 shield and apply 1 poison | C |
@@ -141,7 +144,7 @@ Suggested unlocks: Max available immediately; Oliver after beating Max; Luna aft
 * A booster costs 50 coins and contains five cards: three guaranteed common slots, one uncommon slot and one slot with a chance of rare (suggested 20% rare, otherwise uncommon).
 * Booster rewards are random from the original card pool; duplicates are allowed.
 * Show pack opening, reveals, rarity and updated ownership.
-* Track distinct cards collected out of 24, total copies, wins/losses, opponent unlocks and cards selected for display.
+* Track distinct cards collected out of all cards (24 at the MVP, 27 now), total copies, wins/losses, opponent unlocks and cards selected for display.
 * No real currency, purchases, paid packs or external accounts.
 
 Keep the economy generous enough that players can experiment without grinding. Rarity should support collectibility, but strong strategies must remain accessible with commons and uncommons.
