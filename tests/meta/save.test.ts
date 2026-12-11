@@ -309,7 +309,7 @@ describe('dev collection presets', () => {
 
   it('all gives three of every card on top of the starter cards', () => {
     const profile = presetProfile('all');
-    expect(distinctOwned(profile.collection, CARDS)).toBe(24);
+    expect(distinctOwned(profile.collection, CARDS)).toBe(CARDS.length);
     for (const card of CARDS) {
       expect(ownedCount(profile.collection, card.id), card.id).toBe(3 + ownedCount(startingProfile().collection, card.id));
     }

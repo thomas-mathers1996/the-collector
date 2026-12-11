@@ -32,6 +32,8 @@ describe('createBattle', () => {
     expect(state.activePlayer).toBe('p2');
     expect(state.players.p2.hand).toHaveLength(RULES.cardsDrawnPerTurn);
     expect(state.players.p2.energy).toBe(RULES.energyPerTurn);
+    expect(state.players.p1.maxEnergy).toBe(RULES.energyPerTurn);
+    expect(state.players.p2.maxEnergy).toBe(RULES.energyPerTurn);
     expect(state.players.p1.hand).toHaveLength(0);
     expect(state.players.p1.drawPile).toHaveLength(DECK.length);
     expect(eventTypes(events)).toEqual([

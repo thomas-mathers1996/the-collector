@@ -30,7 +30,7 @@ export interface DeckbuilderSceneData {
   fromRoom?: boolean;
 }
 
-const COLLECTION = { x: 30, y: 104, width: 400, rowHeight: 22, step: 24 } as const;
+const COLLECTION = { x: 30, y: 104, width: 400, rowHeight: 20, step: 22 } as const;
 const DECK = { x: 850, y: 104, width: 400, rowHeight: 24, step: 26 } as const;
 const PREVIEW = { scale: 2, y: 96 } as const;
 const CURVE = { x: 470, y: 520, width: 360, height: 100 } as const;

@@ -87,6 +87,7 @@ function numbers(p: OpponentView): Omit<PlayerState, 'hand' | 'drawPile' | 'disc
     maxHealth: p.maxHealth,
     shield: p.shield,
     energy: p.energy,
+    maxEnergy: p.maxEnergy,
     poison: p.poison,
     cardsPlayedThisTurn: p.cardsPlayedThisTurn,
   };

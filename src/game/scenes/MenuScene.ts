@@ -41,8 +41,8 @@ const COLUMN_WIDTH = 290;
 const COLUMN_GAP = 30;
 const PANEL = { x: 700, y: 128, width: 540, height: 462 };
 const DECK_TOP = 252;
-const DECK_STEP = 38;
-const DECK_BUTTON_HEIGHT = 34;
+const DECK_STEP = 33;
+const DECK_BUTTON_HEIGHT = 30;
 
 const DEV_COINS = 500;
 const DEV_PACKS = 5;

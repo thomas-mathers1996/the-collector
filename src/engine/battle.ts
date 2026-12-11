@@ -51,6 +51,7 @@ export function createBattle(config: BattleConfig): { state: BattleState; events
       maxHealth: rules.startingHealth,
       shield: 0,
       energy: 0,
+      maxEnergy: rules.energyPerTurn,
       poison: 0,
       hand: [],
       drawPile: deck,

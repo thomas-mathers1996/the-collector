@@ -44,6 +44,33 @@ const CARD_TESTS: Record<CardId, () => void> = {
     expect(after.players.p1.shield).toBe(2);
   },
 
+  grow: () => {
+    const after = playCard('grow');
+    expect(after.players.p1.energy).toBe(1);
+    expect(after.players.p1.maxEnergy).toBe(4);
+    // Refilled to the new max on the next own turn.
+    const later = endTurn(endTurn(after).state).state;
+    expect(later.players.p1.energy).toBe(4);
+    // At most 5.
+    expect(playCard('grow', { maxEnergy: 5 }).players.p1.maxEnergy).toBe(5);
+  },
+
+  haymaker: () => {
+    const after = playCard('haymaker', { energy: 4 });
+    expect(after.players.p2.health).toBe(22);
+    expect(after.players.p1.energy).toBe(0);
+    // Not playable on the normal 3 energy.
+    const state = buildState({ cards: CARDS, p1: { hand: ['haymaker'] } });
+    expect(applyAction(state, { type: 'play_card', player: 'p1', instanceId: 1 }).ok).toBe(false);
+  },
+
+  shatter: () => {
+    const after = playCard('shatter', {}, { shield: 9 });
+    expect(after.players.p2.shield).toBe(0);
+    expect(after.players.p2.health).toBe(38);
+    expect(playCard('shatter').players.p2.health).toBe(38);
+  },
+
   venom_needle: () => {
     const after = playCard('venom_needle');
     expect(after.players.p2.health).toBe(39);

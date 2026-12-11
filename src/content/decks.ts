@@ -141,6 +141,24 @@ export const SPELLCASTING_DECK: DeckDefinition = {
   ],
 };
 
+/** Development deck: the starter with Grow, Haymaker and Shatter (docs/RAMP_PROPOSAL.md). */
+export const RAMP_DECK: DeckDefinition = {
+  id: 'dev_ramp',
+  name: 'Ramp (dev)',
+  description: 'The starter deck with Grow, Haymaker and Shatter.',
+  cards: [
+    ...copies(2, 'quick_jab'),
+    ...copies(1, 'guard_up'),
+    ...copies(2, 'venom_needle'),
+    ...copies(2, 'heavy_swing'),
+    ...copies(2, 'deep_breath'),
+    ...copies(2, 'counterpoint'),
+    ...copies(2, 'grow'),
+    ...copies(1, 'haymaker'),
+    ...copies(1, 'shatter'),
+  ],
+};
+
 /** Decks that can be picked before a match (the dev menu, until the deckbuilder arrives). */
 export const DECKS: readonly DeckDefinition[] = [
   STARTER_DECK,
@@ -151,4 +169,5 @@ export const DECKS: readonly DeckDefinition[] = [
   POISON_DECK,
   FORTRESS_DECK,
   SPELLCASTING_DECK,
+  RAMP_DECK,
 ];

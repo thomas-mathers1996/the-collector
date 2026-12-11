@@ -46,6 +46,7 @@ export interface PlayerSpec {
   maxHealth?: number;
   shield?: number;
   energy?: number;
+  maxEnergy?: number;
   poison?: number;
   cardsPlayedThisTurn?: number;
 }
@@ -78,6 +79,7 @@ export function buildState(spec: StateSpec = {}): BattleState {
     maxHealth: s.maxHealth ?? rules.startingHealth,
     shield: s.shield ?? 0,
     energy: s.energy ?? rules.energyPerTurn,
+    maxEnergy: s.maxEnergy ?? rules.energyPerTurn,
     poison: s.poison ?? 0,
     hand: instances(s.hand),
     drawPile: instances(s.drawPile),

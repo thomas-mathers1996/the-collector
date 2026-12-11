@@ -24,6 +24,14 @@ export function describeEvent(
         : `${whose(event.player)} ${event.amount} shield fades.`;
     case 'energy_gained':
       return `${who(event.player)} ${verb(event.player, 'gain')} ${event.amount} energy (${event.energy} now).`;
+    case 'max_energy_gained':
+      return event.amount === 0
+        ? `${whose(event.player)} max energy is already ${event.maxEnergy}.`
+        : `${whose(event.player)} max energy grows to ${event.maxEnergy}.`;
+    case 'shield_broken':
+      return event.amount === 0
+        ? `${who(event.target)} ${verb(event.target, 'have', 'has')} no shield to break.`
+        : `${whose(event.target)} ${event.amount} shield shatters.`;
     case 'power_triggered': {
       const name = cards[event.card.cardId]?.name ?? event.card.cardId;
       return `${whose(event.player)} ${name} triggers.`;

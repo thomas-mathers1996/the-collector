@@ -223,7 +223,7 @@ describe('openPack', () => {
     for (const count of commons) expect(Math.abs(count - expectedCommon) / expectedCommon).toBeLessThan(0.05);
     const rareCounts = byRarity('rare');
     for (const count of rareCounts) expect(Math.abs(count - rares / rareCounts.length) / (rares / rareCounts.length)).toBeLessThan(0.1);
-    expect(distinctOwned(profile.collection, CARDS)).toBe(24);
+    expect(distinctOwned(profile.collection, CARDS)).toBe(CARDS.length);
   });
 });
 

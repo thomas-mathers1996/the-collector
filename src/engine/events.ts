@@ -12,6 +12,8 @@ export type BattleEvent =
   | { type: 'shield_expired'; player: PlayerId; amount: number; shield: number }
   | { type: 'energy_refilled'; player: PlayerId; energy: number }
   | { type: 'energy_gained'; player: PlayerId; amount: number; energy: number }
+  /** `amount` is the max energy actually added (0 at the cap); `maxEnergy` is the new max. */
+  | { type: 'max_energy_gained'; player: PlayerId; amount: number; maxEnergy: number }
   /** A power in play is about to apply its trigger or passive. Its effects' own events follow. */
   | { type: 'power_triggered'; player: PlayerId; card: CardInstance }
   | CardDrawnEvent
@@ -28,6 +30,8 @@ export type BattleEvent =
       health: number;
     }
   | { type: 'shield_gained'; player: PlayerId; amount: number; shield: number }
+  /** `target` loses all its shield (`amount`, 0 if it had none). */
+  | { type: 'shield_broken'; source: PlayerId; target: PlayerId; amount: number }
   | { type: 'healed'; player: PlayerId; amount: number; health: number }
   | { type: 'poison_applied'; source: PlayerId; target: PlayerId; amount: number; poison: number }
   | { type: 'poison_ticked'; player: PlayerId; damage: number; health: number; poison: number }

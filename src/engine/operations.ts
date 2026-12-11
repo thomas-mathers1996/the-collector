@@ -67,6 +67,23 @@ export function gainEnergy(draft: Draft, playerId: PlayerId, amount: number): vo
   emit(draft, { type: 'energy_gained', player: playerId, amount: gained, energy: p.energy });
 }
 
+/** Raises max energy for the rest of the match, never above `rules.maxEnergyCap`. It takes effect at the next refill. */
+export function gainMaxEnergy(draft: Draft, playerId: PlayerId, amount: number): void {
+  const p = player(draft, playerId);
+  const cap = Math.max(p.maxEnergy, draft.state.rules.maxEnergyCap);
+  const gained = Math.min(Math.max(0, amount), cap - p.maxEnergy);
+  p.maxEnergy += gained;
+  emit(draft, { type: 'max_energy_gained', player: playerId, amount: gained, maxEnergy: p.maxEnergy });
+}
+
+/** Removes all of the target's shield (Shatter). */
+export function breakShield(draft: Draft, source: PlayerId, target: PlayerId): void {
+  const t = player(draft, target);
+  const lost = t.shield;
+  t.shield = 0;
+  emit(draft, { type: 'shield_broken', source, target, amount: lost });
+}
+
 /** Restores health up to the maximum. The event reports how much was actually restored. */
 export function heal(draft: Draft, playerId: PlayerId, amount: number): void {
   const p = player(draft, playerId);

@@ -11,8 +11,13 @@ export interface Rules {
    */
   minDeckSize: number;
   maxDeckSize: number;
-  /** Energy is set (not added) to this at the start of each own turn. */
+  /**
+   * Each player's starting max energy. At the start of each own turn energy
+   * is set (not added) to the player's max energy, which only `ramp` raises.
+   */
   energyPerTurn: number;
+  /** The highest max energy `ramp` can reach (Grow). */
+  maxEnergyCap: number;
   cardsDrawnPerTurn: number;
   /**
    * GDD §4 second-player compensation: on the second player's first turn
@@ -37,6 +42,7 @@ export const RULES: Readonly<Rules> = {
   minDeckSize: 15,
   maxDeckSize: 15,
   energyPerTurn: 3,
+  maxEnergyCap: 5,
   cardsDrawnPerTurn: 5,
   secondPlayerExtraCards: 1,
   secondPlayerExtraEnergy: 1,

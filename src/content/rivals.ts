@@ -27,6 +27,12 @@ export interface AiWeights {
   power: number;
   /** Per-card overrides of `power`, for rivals who favour a particular Power. */
   powerValues?: Readonly<Record<CardId, number>>;
+  /**
+   * Per point of max energy above the starting amount (Grow), at the start of
+   * a match; it shrinks as the match nears its end, like `power`. Too low and
+   * the AI never plays Grow (2026-12-11 sims: 3 was far worse than 15).
+   */
+  ramp: number;
 }
 
 /** A rival's personality is data, not code (CLAUDE.md, "AI"). */
@@ -67,6 +73,7 @@ export const MAX_AI: AiProfile = {
     opponentPoison: 0.7,
     ownPoison: 0.7,
     power: 5,
+    ramp: 15,
   },
   searchDepth: 6,
   samples: 2,
@@ -96,6 +103,7 @@ export const OLIVER_AI: AiProfile = {
     opponentPoison: 0.8,
     ownPoison: 0.8,
     power: 10,
+    ramp: 15,
   },
   searchDepth: 6,
   samples: 2,
@@ -125,6 +133,7 @@ export const LUNA_AI: AiProfile = {
     opponentPoison: 0.8,
     ownPoison: 0.8,
     power: 12,
+    ramp: 15,
   },
   searchDepth: 8,
   samples: 3,
@@ -154,6 +163,7 @@ export const VIOLET_AI: AiProfile = {
     opponentPoison: 0.9,
     ownPoison: 0.9,
     power: 8,
+    ramp: 15,
   },
   searchDepth: 8,
   samples: 4,

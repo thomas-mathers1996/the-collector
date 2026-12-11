@@ -1,7 +1,8 @@
 import type { CardDefinition, CardId } from '../engine';
 
 /**
- * The 24 cards of GDD §5 (first-pass values to tune). Ids are stable:
+ * The 24 cards of GDD §5 plus Grow, Haymaker and Shatter (energy ramp and a
+ * shield answer, docs/RAMP_PROPOSAL.md), first-pass values to tune. Ids are stable:
  * never rename one once saves exist. The art key is the id until real art
  * arrives.
  */
@@ -75,6 +76,40 @@ export const CARDS: readonly CardDefinition[] = [
       { op: 'damage', amount: 2 },
       { op: 'shield', amount: 2 },
     ],
+  },
+  {
+    id: 'grow',
+    name: 'Grow',
+    cost: 2,
+    type: 'skill',
+    group: 'neutral',
+    rarity: 'common',
+    artKey: 'grow',
+    text: 'Gain 1 max energy from your next turn (up to 5).',
+    // From the next turn on; RULES.maxEnergyCap is the 5.
+    effects: [{ op: 'ramp', amount: 1 }],
+  },
+  {
+    id: 'haymaker',
+    name: 'Haymaker',
+    cost: 4,
+    type: 'attack',
+    group: 'neutral',
+    rarity: 'uncommon',
+    artKey: 'haymaker',
+    text: 'Deal 18 damage.',
+    effects: [{ op: 'damage', amount: 18 }],
+  },
+  {
+    id: 'shatter',
+    name: 'Shatter',
+    cost: 1,
+    type: 'attack',
+    group: 'neutral',
+    rarity: 'common',
+    artKey: 'shatter',
+    text: "Remove the opponent's shield. Deal 2 damage.",
+    effects: [{ op: 'break_shield' }, { op: 'damage', amount: 2 }],
   },
 
   // Poison
