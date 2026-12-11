@@ -5,6 +5,7 @@ import { facingTarget, furniture, isFree, isReachable, move, spotFor, startSpot,
 import { COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH, ROOM_ORIGIN, ROOM_SCALE } from '../layout';
 import { getProfile, lastLoad, saveBlocked, setProfile } from '../profileStore';
 import { drawGridOverlay } from '../room/gridOverlay';
+import { PLAYER_ORIGIN_Y } from '../room/playerSprite';
 import { drawRoomFrame } from '../room/roomArt';
 import { currentRoom, firstVisit, rememberSpot, savedSpot } from '../room/roomState';
 import { ROOM_DEPTHS, RoomView } from '../room/RoomView';
@@ -102,7 +103,7 @@ export class RoomScene extends Phaser.Scene {
     new RoomView(this, ROOM_ORIGIN, ROOM_SCALE).draw(this.room, getProfile().favorites);
     if (import.meta.env.DEV) this.gridOverlay = drawGridOverlay(this, ROOM_ORIGIN, ROOM_SCALE, this.room);
     this.shadow = this.add.image(0, 0, TEXTURE_KEYS.shadow).setScale(ROOM_SCALE).setDepth(ROOM_DEPTHS.playerShadow);
-    this.player = this.add.image(0, 0, TEXTURE_KEYS.player(this.facing, 0)).setOrigin(0.5, 1).setScale(ROOM_SCALE);
+    this.player = this.add.image(0, 0, TEXTURE_KEYS.player(this.facing, 0)).setOrigin(0.5, PLAYER_ORIGIN_Y).setScale(ROOM_SCALE);
     this.touches = new RoomTouches(this, ROOM_ORIGIN, ROOM_SCALE, this.room, getProfile().unopenedPacks > 0);
 
     this.addStatusLine();
