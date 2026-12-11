@@ -67,6 +67,23 @@ export function gainEnergy(draft: Draft, playerId: PlayerId, amount: number): vo
   emit(draft, { type: 'energy_gained', player: playerId, amount: gained, energy: p.energy });
 }
 
+/** Raises max energy for the rest of the match, never above `rules.maxEnergyCap`. It takes effect at the next refill. */
+export function gainMaxEnergy(draft: Draft, playerId: PlayerId, amount: number): void {
+  const p = player(draft, playerId);
+  const cap = Math.max(p.maxEnergy, draft.state.rules.maxEnergyCap);
+  const gained = Math.min(Math.max(0, amount), cap - p.maxEnergy);
+  p.maxEnergy += gained;
+  emit(draft, { type: 'max_energy_gained', player: playerId, amount: gained, maxEnergy: p.maxEnergy });
+}
+
+/** Removes all of the target's shield (Shatter). */
+export function breakShield(draft: Draft, source: PlayerId, target: PlayerId): void {
+  const t = player(draft, target);
+  const lost = t.shield;
+  t.shield = 0;
+  emit(draft, { type: 'shield_broken', source, target, amount: lost });
+}
+
 /** Restores health up to the maximum. The event reports how much was actually restored. */
 export function heal(draft: Draft, playerId: PlayerId, amount: number): void {
   const p = player(draft, playerId);
@@ -80,6 +97,14 @@ export function applyPoison(draft: Draft, source: PlayerId, target: PlayerId, am
   const applied = Math.max(0, amount);
   t.poison += applied;
   emit(draft, { type: 'poison_applied', source, target, amount: applied, poison: t.poison });
+}
+
+/** Removes up to `amount` of the player's own poison (Antidote). */
+export function cleansePoison(draft: Draft, playerId: PlayerId, amount: number): void {
+  const p = player(draft, playerId);
+  const removed = Math.min(p.poison, Math.max(0, amount));
+  p.poison -= removed;
+  emit(draft, { type: 'poison_cleansed', player: playerId, amount: removed, poison: p.poison });
 }
 
 /**

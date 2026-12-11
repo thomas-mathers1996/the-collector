@@ -6,6 +6,7 @@ import { CARD_HEIGHT, CARD_LAYOUT, CARD_WIDTH, COLORS, DEFAULT_RIVAL_LOOK, GROUP
 import { setupFromUrl } from '../battle/matchSetup';
 import { makeComputerTextures } from '../computer/computerArt';
 import { makeRoomTextures } from '../room/roomArt';
+import { loadPlayerSprite, makePlayerTextures } from '../room/playerSprite';
 import { checkRoomSprites, loadRoomSprites } from '../room/roomSprites';
 import { CARD_ART_HEIGHT, CARD_ART_WIDTH, makeCardArtTextures } from '../ui/cardArt';
 import { makeFxTextures } from '../ui/fx';
@@ -34,6 +35,7 @@ export class BootScene extends Phaser.Scene {
   /** Real room sprites, where they exist, load first; the code-drawn art fills in the rest. */
   preload(): void {
     loadRoomSprites(this);
+    loadPlayerSprite(this);
   }
 
   create(): void {
@@ -50,6 +52,7 @@ export class BootScene extends Phaser.Scene {
     makeRarityIconTextures(this);
     makeFxTextures(this);
     checkRoomSprites(this);
+    makePlayerTextures(this);
     makeRoomTextures(this);
     makeComputerTextures(this);
 

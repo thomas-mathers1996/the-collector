@@ -59,7 +59,10 @@ export interface Condition extends StatRef {
  * Effect operations, resolved in order when a card is played. Each amount and
  * condition is read when its own operation resolves, so earlier operations on
  * the same card can change it. Damage and poison hit the opponent; the rest
- * affect the card's owner.
+ * affect the card's owner. `ramp` raises the owner's max energy for the rest
+ * of the match (from their next turn); `break_shield` removes all of the
+ * opponent's shield; `cleanse` removes up to `amount` of the owner's
+ * poison.
  */
 export type EffectOp =
   | { op: 'damage'; amount: Amount }
@@ -68,6 +71,9 @@ export type EffectOp =
   | { op: 'poison'; amount: Amount }
   | { op: 'draw'; amount: Amount }
   | { op: 'energy'; amount: Amount }
+  | { op: 'ramp'; amount: Amount }
+  | { op: 'break_shield' }
+  | { op: 'cleanse'; amount: Amount }
   | { op: 'conditional'; if: Condition; then: EffectOp[]; else?: EffectOp[] };
 
 /**
@@ -126,6 +132,8 @@ export interface PlayerState {
   maxHealth: number;
   shield: number;
   energy: number;
+  /** Energy is refilled to this each turn. Starts at `rules.energyPerTurn`; `ramp` raises it up to `rules.maxEnergyCap`. */
+  maxEnergy: number;
   poison: number;
   hand: CardInstance[];
   /** Index 0 is the top of the pile. */

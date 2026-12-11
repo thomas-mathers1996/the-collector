@@ -13,7 +13,7 @@ import {
 import { deepFreeze } from '../engine/helpers';
 
 const NEW = deepFreeze(startingProfile(1));
-const COLLECTOR = deepFreeze(grantCards(NEW, ['spark', 'resonance', 'iron_memory', 'flicker', 'brace']));
+const COLLECTOR = deepFreeze(grantCards(NEW, ['spark', 'resonance', 'iron_memory', 'flicker', 'grow']));
 
 function add(profile: Profile, cardId: string): Profile {
   const result = addFavorite(profile, cardId);
@@ -39,15 +39,15 @@ describe('display cabinet (GDD §3)', () => {
 
   it(`holds at most ${DISPLAY_SLOTS} cards`, () => {
     let profile: Profile = COLLECTOR;
-    for (const id of ['spark', 'resonance', 'iron_memory', 'flicker', 'brace', 'quick_jab']) profile = add(profile, id);
+    for (const id of ['spark', 'resonance', 'iron_memory', 'flicker', 'grow', 'quick_jab']) profile = add(profile, id);
     expect(profile.favorites).toHaveLength(DISPLAY_SLOTS);
     expect(addFavorite(profile, 'guard_up')).toEqual({ ok: false, reason: 'full' });
     expect(describeFavoriteRefusal('full')).toContain(String(DISPLAY_SLOTS));
   });
 
   it('removing a card closes the gap; removing one not shown changes nothing', () => {
-    const profile = add(add(add(COLLECTOR, 'spark'), 'brace'), 'flicker');
-    expect(removeFavorite(profile, 'brace').favorites).toEqual(['spark', 'flicker']);
+    const profile = add(add(add(COLLECTOR, 'spark'), 'grow'), 'flicker');
+    expect(removeFavorite(profile, 'grow').favorites).toEqual(['spark', 'flicker']);
     expect(removeFavorite(profile, 'guard_up')).toBe(profile);
   });
 

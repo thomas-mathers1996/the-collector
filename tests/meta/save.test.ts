@@ -284,6 +284,41 @@ describe('save: version 4 (decorating)', () => {
   });
 });
 
+describe('save: retired cards (2026-12-11 card swap)', () => {
+  it('turns copies of retired cards into their replacements, in the collection, deck and cabinet', () => {
+    const collection = { quick_jab: 3, field_remedy: 1, brace: 2, momentum: 1, reinforce: 3, grow: 1 };
+    const activeDeck = ['quick_jab', 'reinforce', 'field_remedy', 'momentum', 'brace'];
+    const favorites = ['brace', 'quick_jab', 'field_remedy'];
+    const result = loadProfile(saveText({ collection, activeDeck, favorites }));
+    expect(result.status).toBe('upgraded');
+    expect(result.profile.collection).toEqual({ antidote: 1, grow: 2, haymaker: 2, quick_jab: 3, shatter: 3 });
+    expect(result.profile.activeDeck).toEqual(['quick_jab', 'shatter', 'antidote', 'grow', 'haymaker']);
+    expect(result.profile.favorites).toEqual(['haymaker', 'quick_jab', 'antidote']);
+    expect(result.notes).toHaveLength(4);
+    expect(result.notes[0]).toBe('Retired card "field_remedy": 1 copy became "antidote".');
+  });
+
+  it('drops a converted favourite quietly when its replacement is already on display', () => {
+    const result = loadProfile(saveText({ collection: { brace: 1, haymaker: 1 }, activeDeck: [], favorites: ['brace', 'haymaker'] }));
+    expect(result.status).toBe('upgraded');
+    expect(result.profile.favorites).toEqual(['haymaker']);
+  });
+
+  it('a converted save then loads cleanly', () => {
+    const first = loadProfile(saveText({ collection: { momentum: 2 }, activeDeck: ['momentum'] }));
+    const again = loadProfile(serializeProfile(first.profile));
+    expect(again).toMatchObject({ status: 'loaded', notes: [] });
+    expect(again.profile).toEqual(first.profile);
+  });
+
+  it('converts version 1 saves too', () => {
+    const result = loadProfile(v1Text({ reinforce: 2 }, ['reinforce']));
+    expect(result.profile.collection).toEqual({ shatter: 2 });
+    expect(result.profile.activeDeck).toEqual(['shatter']);
+    expect(result.upgradedFrom).toBe(1);
+  });
+});
+
 describe('save: version 2 (Phase 4) upgrade', () => {
   it('keeps everything and adds an empty cabinet on day 1', () => {
     const result = loadProfile(v2Text(), CARDS, 99);
@@ -332,7 +367,7 @@ describe('dev collection presets', () => {
 
   it('all gives three of every card on top of the starter cards', () => {
     const profile = presetProfile('all');
-    expect(distinctOwned(profile.collection, CARDS)).toBe(24);
+    expect(distinctOwned(profile.collection, CARDS)).toBe(CARDS.length);
     for (const card of CARDS) {
       expect(ownedCount(profile.collection, card.id), card.id).toBe(3 + ownedCount(startingProfile().collection, card.id));
     }

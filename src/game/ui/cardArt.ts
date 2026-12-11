@@ -105,20 +105,65 @@ export const CARD_ICONS: Readonly<Record<string, readonly string[]>> = {
     '....BBBBBB..',
     '..BBBB......',
   ],
-  // A first-aid kit.
-  field_remedy: [
+  // A sprout in a pot.
+  grow: [
     '............',
-    '....oooo....',
+    '...oo..oo...',
+    '..oggooggo..',
+    '.ogggoogggo.',
+    '.oGggooggGo.',
+    '..oGGooGGo..',
+    '...ooGGoo...',
+    '....oGGo....',
+    '.oooooooooo.',
+    '.onnnnnnnno.',
+    '..oNnnnnNo..',
+    '...oooooo...',
+  ],
+  // A big glove landing, with gold impact lines.
+  haymaker: [
+    'y....y......',
+    '.y..y.......',
+    '...oooooo...',
+    'yyorrrrrro..',
+    '..orrwrrrro.',
+    '.orrrrrrrro.',
+    '.oRrrrrrrro.',
+    '.oRRrrrrrRo.',
+    '..oRRRRRRo..',
+    '...owwwwo...',
+    '...owwwwo...',
+    '...oooooo...',
+  ],
+  // A blue shield split by a crack.
+  shatter: [
+    '............',
+    '.oooo.ooooo.',
+    '.obbo.obbbo.',
+    '.obwbo.obbo.',
+    '.obbbo.obbo.',
+    '.obbo.obbbo.',
+    '.oBbo.obbBo.',
+    '..oBo.obBo..',
+    '..oBBo.oBo..',
+    '...oBo.Bo...',
     '....o..o....',
-    '.oooooooooo.',
-    '.owwwwwwwwo.',
-    '.owwwggwwwo.',
-    '.owwggggwwo.',
-    '.owwggggwwo.',
-    '.owwwggwwwo.',
-    '.owwwwwwwwo.',
-    '.oSSSSSSSSo.',
-    '.oooooooooo.',
+    '.y........y.',
+  ],
+  // A stoppered vial of cyan cure with a white cross.
+  antidote: [
+    '....NNNN....',
+    '....nnnn....',
+    '.....oo.....',
+    '....owwo....',
+    '...oowwoo...',
+    '..owccccco..',
+    '.owcccwccco.',
+    '.occcwwwcco.',
+    '.occccwccbo.',
+    '.obcccccbbo.',
+    '..obbbbbbo..',
+    '...oooooo...',
   ],
   // A sword on a shield.
   counterpoint: [
@@ -255,21 +300,6 @@ export const CARD_ICONS: Readonly<Record<string, readonly string[]>> = {
     '....oBBo....',
     '.....oo.....',
   ],
-  // A steel shield with a gold plus.
-  reinforce: [
-    '............',
-    '.oooooooooo.',
-    '.osssssssso.',
-    '.oswsyyssso.',
-    '.osyyyyyyso.',
-    '.osyyyyyyso.',
-    '.oSssyyssSo.',
-    '..oSssssSo..',
-    '..oSSssSSo..',
-    '...oSSSSo...',
-    '....oSSo....',
-    '.....oo.....',
-  ],
   // An armour plate charging forward.
   ramplate: [
     '............',
@@ -299,21 +329,6 @@ export const CARD_ICONS: Readonly<Record<string, readonly string[]>> = {
     '.oooo..oooo.',
     '............',
     '............',
-  ],
-  // A wooden barricade.
-  brace: [
-    '............',
-    '..oo....oo..',
-    '..on....no..',
-    'oooooooooooo',
-    'onnnnnnnnnno',
-    'oNNNNNNNNNNo',
-    'oooooooooooo',
-    '..on....no..',
-    'oooooooooooo',
-    'onnnnnnnnnno',
-    'oNNNNNNNNNNo',
-    'oooooooooooo',
   ],
   // A lightning bolt.
   spark: [
@@ -359,21 +374,6 @@ export const CARD_ICONS: Readonly<Record<string, readonly string[]>> = {
     '....owso....',
     '...oooooo...',
     '...onnnno...',
-  ],
-  // Double chevrons.
-  momentum: [
-    '............',
-    '.oo...oo....',
-    '.oyo..oyo...',
-    '..oyo..oyo..',
-    '...oyo..oyo.',
-    '....oyo..oyo',
-    '....oyo..oyo',
-    '...oyo..oyo.',
-    '..oyo..oyo..',
-    '.oyo..oyo...',
-    '.oo...oo....',
-    '............',
   ],
   // Rings spreading from a point.
   echo_pulse: [

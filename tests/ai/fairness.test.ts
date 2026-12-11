@@ -43,14 +43,14 @@ describe('AI fairness', () => {
   it('determinise never shows the opponent hidden cards or the real draw order', () => {
     const state = buildState({
       cards: CARDS,
-      p1: { hand: ['quick_jab'], drawPile: ['stonewall', 'ramplate', 'reinforce'] },
+      p1: { hand: ['quick_jab'], drawPile: ['stonewall', 'ramplate', 'shatter'] },
       p2: { hand: ['heavy_swing', 'heavy_swing'], drawPile: ['guard_up'] },
     });
     const [det] = determinise(getView(state, 'p1'), seedRng(3));
     expect(det.players.p2.hand.map((c) => c.cardId)).toEqual([HIDDEN_CARD_ID, HIDDEN_CARD_ID]);
     expect(det.players.p2.drawPile.map((c) => c.cardId)).toEqual([HIDDEN_CARD_ID]);
     expect(det.players.p1.hand).toEqual(state.players.p1.hand);
-    expect(det.players.p1.drawPile.map((c) => c.cardId).sort()).toEqual(['ramplate', 'reinforce', 'stonewall']);
+    expect(det.players.p1.drawPile.map((c) => c.cardId).sort()).toEqual(['ramplate', 'shatter', 'stonewall']);
     expect(det.rng).not.toBe(state.rng);
   });
 

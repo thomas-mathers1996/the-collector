@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateDeck } from '../../src/engine';
+import { RULES, validateDeck } from '../../src/engine';
 import { CARDS, getCard } from '../../src/content/cards';
 import { DECKS, STARTER_DECK } from '../../src/content/decks';
 import { RIVALS } from '../../src/content/rivals';
@@ -11,9 +11,9 @@ function countById(cards: readonly string[]): Record<string, number> {
 }
 
 describe('card data', () => {
-  it('has the 24 cards of GDD §5: six per group, one Power per strategy', () => {
+  it('has 24 cards: nine neutral, the rest in three strategies with one Power each', () => {
     expect(CARDS).toHaveLength(24);
-    expect(countById(CARDS.map((c) => c.group))).toEqual({ neutral: 6, poison: 6, fortress: 6, spellcasting: 6 });
+    expect(countById(CARDS.map((c) => c.group))).toEqual({ neutral: 9, poison: 6, fortress: 4, spellcasting: 5 });
     expect(CARDS.filter((c) => c.type === 'power').map((c) => c.id)).toEqual(['spore_engine', 'iron_memory', 'resonance']);
   });
 
@@ -22,6 +22,8 @@ describe('card data', () => {
     for (const card of CARDS) {
       const data = JSON.stringify([card.effects, card.triggers ?? [], card.passives ?? []]);
       const used = new Set((data.match(/\d+(\.\d+)?/g) ?? []).map(Number));
+      // A ramp card states the cap it stops at.
+      if (data.includes('"ramp"')) used.add(RULES.maxEnergyCap);
       for (const [text, value, percent] of card.text.matchAll(/(\d+)(%?)/g)) {
         const number = percent === '%' ? Number(value) / 100 : Number(value);
         expect(used.has(number), `${card.id}: "${text}" in "${card.text}"`).toBe(true);
@@ -60,24 +62,24 @@ describe('card data', () => {
       heavy_swing: '2 attack common',
       guard_up: '1 skill common',
       deep_breath: '1 skill common',
-      field_remedy: '1 skill uncommon',
+      antidote: '1 skill uncommon',
       counterpoint: '1 attack uncommon',
+      grow: '2 skill common',
+      haymaker: '4 attack uncommon',
+      shatter: '1 attack common',
       venom_needle: '1 attack common',
       bitter_brew: '1 skill common',
       catalytic_burst: '3 attack uncommon',
       stonewall: '1 skill common',
-      reinforce: '1 skill common',
       noxious_guard: '1 skill common',
       cultivate: '1 skill uncommon',
       spore_engine: '2 power rare',
       shield_tap: '1 attack common',
       ramplate: '1 attack uncommon',
       iron_memory: '2 power rare',
-      brace: '0 skill uncommon',
       spark: '0 attack common',
       arcane_note: '1 skill common',
       flicker: '1 attack common',
-      momentum: '1 skill uncommon',
       echo_pulse: '2 attack uncommon',
       resonance: '2 power rare',
     });

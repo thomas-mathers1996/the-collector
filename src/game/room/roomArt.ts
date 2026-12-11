@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { anchorOf, FURNITURE_DEFS, spriteFor, turnsOf } from '../../content/furniture';
-import { ROOM, type Facing, type FurnitureId, type Point } from '../../world';
+import { ROOM, type FurnitureId, type Point } from '../../world';
 import { TEXTURE_KEYS } from '../scenes/keys';
 import { box, draw, ellipse, pick, rect, rows, shade, type Graphics } from './paint';
 import { ROOM_PALETTE } from './palette';
@@ -14,15 +14,11 @@ import { ROOM_PALETTE } from './palette';
  * decor on top as its own sprite, so the room can be decorated. Most pieces
  * are PNGs in `src/game/room/sprites/` (`roomSprites.ts`); this file draws
  * the rest (the window, rug, doormat and floor cushion), a plain fallback
- * block for a piece whose PNG is missing, the placeholder player and the
- * room's small textures. Light and shade are in `lighting.ts`.
+ * block for a piece whose PNG is missing and the room's small textures
+ * (the player is a PNG sheet, `playerSprite.ts`). Light and shade are in `lighting.ts`.
  */
 
 const P = ROOM_PALETTE;
-/** Walk cycle frames: 0 standing, 1 and 2 stepping. */
-export const PLAYER_FRAMES = [0, 1, 2] as const;
-export const PLAYER_SIZE = { width: 24, height: 40 } as const;
-
 /** A small down arrow: ink outline (o) around coin gold (f). */
 export const ARROW_ROWS = ['ooooooooo', 'offfffffo', '.offfffo.', '..offfo..', '...ofo...', '....o....'] as const;
 
@@ -47,13 +43,6 @@ export function makeRoomTextures(scene: Phaser.Scene): void {
       draw(scene, TEXTURE_KEYS.furniture(def.id, turn), width, height, (g) => {
         if (turn === 'down') paintFurniture(g, def.id, width, height);
         else block(g, 0, 0, width, height, Math.max(2, Math.round(height * 0.6)), P.wood);
-      });
-    }
-  }
-  for (const facing of ['down', 'up', 'left', 'right'] as const) {
-    for (const frame of PLAYER_FRAMES) {
-      draw(scene, TEXTURE_KEYS.player(facing, frame), PLAYER_SIZE.width, PLAYER_SIZE.height, (g) => {
-        paintPlayer(g, facing, frame);
       });
     }
   }
@@ -187,90 +176,3 @@ function paintDoormat(g: Graphics, w: number, h: number): void {
   rows(g, Math.floor(w / 2) - 8, Math.floor(h / 2) - 1, ['.l...l...l.', 'lll.lll.lll', '.l...l...l.'], { l: P.coin });
 }
 
-/**
- * The player at 24×40 (STYLE_GUIDE.md §5): a chibi collector in a blue
- * hoodie, big head, four facings and a two-step walk. A placeholder until
- * the hand-drawn sprite exists.
- */
-function paintPlayer(g: Graphics, facing: Facing, frame: number): void {
-  const step = frame === 0 ? 0 : frame === 1 ? 1 : -1;
-  const side = facing === 'left' || facing === 'right';
-  // Legs and shoes, moving with the step.
-  const leftLift = Math.max(0, -step);
-  const rightLift = Math.max(0, step);
-  rect(g, 7, 31, 4, 6 - leftLift, P.trousers);
-  rect(g, 13, 31, 4, 6 - rightLift, P.trousers);
-  rect(g, 6, 37 - leftLift, 6, 3, P.ink);
-  rect(g, 12, 37 - rightLift, 6, 3, P.ink);
-  rect(g, 7, 37 - leftLift, 3, 1, P.beigeDark);
-  rect(g, 13, 37 - rightLift, 3, 1, P.beigeDark);
-  // Hoodie with a card pouch.
-  rect(g, 4, 19, 16, 14, P.ink);
-  rect(g, 5, 20, 14, 12, P.hoodie);
-  rect(g, 5, 20, 14, 1, P.hoodieLight);
-  rect(g, 5, 30, 14, 2, P.hoodieDark);
-  if (facing === 'down') {
-    rect(g, 8, 25, 8, 4, P.hoodieDark);
-    rect(g, 9, 25, 6, 1, P.hoodie);
-    rect(g, 10, 20, 1, 4, P.highlight);
-    rect(g, 13, 20, 1, 4, P.highlight);
-  }
-  if (facing === 'up') rect(g, 7, 20, 10, 4, P.hoodieDark);
-  // Arms swing opposite to the legs.
-  if (side) {
-    const ax = facing === 'left' ? 9 + step : 11 - step;
-    rect(g, ax - 1, 21, 6, 10, P.ink);
-    rect(g, ax, 22, 4, 8, P.hoodieDark);
-    rect(g, ax, 30, 4, 1, P.skin);
-  } else {
-    rect(g, 2, 21 + step, 3, 9, P.ink);
-    rect(g, 19, 21 - step, 3, 9, P.ink);
-    rect(g, 3, 22 + step, 2, 7, P.hoodieDark);
-    rect(g, 19, 22 - step, 2, 7, P.hoodieDark);
-    rect(g, 3, 29 + step, 2, 1, P.skin);
-    rect(g, 19, 29 - step, 2, 1, P.skin);
-  }
-  // Head: outline, skin, hair; eyes show the facing.
-  rect(g, 3, 1, 18, 19, P.ink);
-  rect(g, 4, 2, 16, 17, P.skin);
-  rect(g, 4, 17, 16, 2, P.skinShade);
-  rect(g, 4, 2, 16, 5, P.hair);
-  rect(g, 7, 3, 6, 1, P.hairLight);
-  switch (facing) {
-    case 'down':
-      rect(g, 4, 7, 3, 5, P.hair);
-      rect(g, 17, 7, 3, 5, P.hair);
-      rect(g, 8, 7, 3, 1, P.hair);
-      rect(g, 7, 11, 2, 4, P.ink);
-      rect(g, 15, 11, 2, 4, P.ink);
-      rect(g, 7, 11, 1, 1, P.highlight);
-      rect(g, 15, 11, 1, 1, P.highlight);
-      rect(g, 5, 15, 2, 1, P.blush);
-      rect(g, 17, 15, 2, 1, P.blush);
-      rect(g, 11, 16, 2, 1, P.skinShade);
-      return;
-    case 'up':
-      rect(g, 4, 2, 16, 16, P.hair);
-      rect(g, 7, 4, 8, 1, P.hairLight);
-      rect(g, 4, 17, 16, 1, P.hairLight);
-      return;
-    case 'left':
-      rect(g, 11, 2, 9, 14, P.hair);
-      rect(g, 13, 4, 5, 1, P.hairLight);
-      rect(g, 6, 11, 2, 4, P.ink);
-      rect(g, 6, 11, 1, 1, P.highlight);
-      rect(g, 5, 15, 2, 1, P.blush);
-      return;
-    case 'right':
-      rect(g, 4, 2, 9, 14, P.hair);
-      rect(g, 6, 4, 5, 1, P.hairLight);
-      rect(g, 16, 11, 2, 4, P.ink);
-      rect(g, 17, 11, 1, 1, P.highlight);
-      rect(g, 17, 15, 2, 1, P.blush);
-      return;
-    default: {
-      const unknown: never = facing;
-      throw new Error(`Unknown facing ${String(unknown)}`);
-    }
-  }
-}

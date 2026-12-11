@@ -24,6 +24,14 @@ export function describeEvent(
         : `${whose(event.player)} ${event.amount} shield fades.`;
     case 'energy_gained':
       return `${who(event.player)} ${verb(event.player, 'gain')} ${event.amount} energy (${event.energy} now).`;
+    case 'max_energy_gained':
+      return event.amount === 0
+        ? `${whose(event.player)} max energy is already ${event.maxEnergy}.`
+        : `${whose(event.player)} max energy grows to ${event.maxEnergy}.`;
+    case 'shield_broken':
+      return event.amount === 0
+        ? `${who(event.target)} ${verb(event.target, 'have', 'has')} no shield to break.`
+        : `${whose(event.target)} ${event.amount} shield shatters.`;
     case 'power_triggered': {
       const name = cards[event.card.cardId]?.name ?? event.card.cardId;
       return `${whose(event.player)} ${name} triggers.`;
@@ -53,6 +61,10 @@ export function describeEvent(
         : `${who(event.player)} ${verb(event.player, 'restore')} ${event.amount} health (${event.health}).`;
     case 'poison_applied':
       return `${who(event.target)} ${verb(event.target, 'are', 'is')} poisoned: +${event.amount} (${event.poison} total).`;
+    case 'poison_cleansed':
+      return event.amount === 0
+        ? `${who(event.player)} ${verb(event.player, 'have', 'has')} no poison to remove.`
+        : `${who(event.player)} ${verb(event.player, 'remove')} ${event.amount} poison (${event.poison} left).`;
     case 'poison_ticked':
       return `Poison deals ${event.damage} damage to ${event.player === 'p1' ? 'you' : names[event.player]} (${event.poison} poison left).`;
     case 'hand_discarded':

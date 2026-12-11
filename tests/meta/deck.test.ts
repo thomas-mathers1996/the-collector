@@ -143,7 +143,7 @@ describe('deckStats', () => {
     expect(deckStats(STARTER_DECK.cards, CARDS)).toEqual({
       size: 15,
       // Quick Jab, Guard Up, Venom Needle, Deep Breath and Counterpoint cost 1; Heavy Swing costs 2.
-      curve: [0, 13, 2, 0],
+      curve: [0, 13, 2, 0, 0],
       averageCost: 17 / 15,
       groups: { neutral: 12, poison: 3, fortress: 0, spellcasting: 0 },
       types: { attack: 10, skill: 5, power: 0 },
@@ -151,8 +151,8 @@ describe('deckStats', () => {
   });
 
   it('handles an empty deck and skips unknown cards', () => {
-    expect(deckStats([], CARDS)).toMatchObject({ size: 0, curve: [0, 0, 0, 0], averageCost: 0 });
-    expect(deckStats(['mystery', 'spark'], CARDS)).toMatchObject({ size: 2, curve: [1, 0, 0, 0], averageCost: 0 });
+    expect(deckStats([], CARDS)).toMatchObject({ size: 0, curve: [0, 0, 0, 0, 0], averageCost: 0 });
+    expect(deckStats(['mystery', 'spark'], CARDS)).toMatchObject({ size: 2, curve: [1, 0, 0, 0, 0], averageCost: 0 });
   });
 });
 

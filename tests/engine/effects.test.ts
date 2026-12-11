@@ -181,6 +181,82 @@ describe('effect interpreter: energy', () => {
   });
 });
 
+describe('effect interpreter: ramp (max energy)', () => {
+  it('raises max energy and reports it, without adding energy this turn', () => {
+    const { state, events } = playProbe([{ op: 'ramp', amount: 1 }], { energy: 2 });
+    expect(state.players.p1.maxEnergy).toBe(4);
+    expect(state.players.p1.energy).toBe(2);
+    expect(events).toContainEqual({ type: 'max_energy_gained', player: 'p1', amount: 1, maxEnergy: 4 });
+  });
+
+  it('refills to the new max on every later turn', () => {
+    let { state } = playProbe([{ op: 'ramp', amount: 1 }]);
+    for (let round = 0; round < 3; round++) {
+      state = endTurn(endTurn(state).state).state;
+      expect(state.activePlayer).toBe('p1');
+      expect(state.players.p1.energy).toBe(4);
+    }
+    expect(state.players.p2.maxEnergy).toBe(3);
+  });
+
+  it('stops at rules.maxEnergyCap and reports only what was added', () => {
+    const { state, events } = playProbe([{ op: 'ramp', amount: 3 }], { maxEnergy: 4 });
+    expect(state.players.p1.maxEnergy).toBe(5);
+    expect(events).toContainEqual({ type: 'max_energy_gained', player: 'p1', amount: 1, maxEnergy: 5 });
+    const atCap = playProbe([{ op: 'ramp', amount: 1 }], { maxEnergy: 5 });
+    expect(atCap.state.players.p1.maxEnergy).toBe(5);
+    expect(atCap.events).toContainEqual({ type: 'max_energy_gained', player: 'p1', amount: 0, maxEnergy: 5 });
+  });
+
+  it('never lowers a max energy that is already above the cap', () => {
+    const { state } = playProbe([{ op: 'ramp', amount: 1 }], { maxEnergy: 7 });
+    expect(state.players.p1.maxEnergy).toBe(7);
+  });
+
+  it('adds to the second player bonus on their first turn', () => {
+    let { state } = playProbe([{ op: 'ramp', amount: 1 }], {}, {});
+    state = { ...state, players: { ...state.players, p2: { ...state.players.p2, maxEnergy: 4 } } };
+    state = endTurn(state).state; // turn 2 is the second player's first turn
+    expect(state.activePlayer).toBe('p2');
+    expect(state.players.p2.energy).toBe(5);
+  });
+});
+
+describe('effect interpreter: break_shield', () => {
+  it("removes all of the opponent's shield and reports how much", () => {
+    const { state, events } = playProbe([{ op: 'break_shield' }], {}, { shield: 9 });
+    expect(state.players.p2.shield).toBe(0);
+    expect(events).toContainEqual({ type: 'shield_broken', source: 'p1', target: 'p2', amount: 9 });
+  });
+
+  it('lets later damage on the same card reach health (Shatter)', () => {
+    const { state } = playProbe([{ op: 'break_shield' }, { op: 'damage', amount: 2 }], {}, { shield: 6 });
+    expect(state.players.p2.shield).toBe(0);
+    expect(state.players.p2.health).toBe(38);
+  });
+
+  it("does nothing to the owner's shield and reports 0 when there is none", () => {
+    const { state, events } = playProbe([{ op: 'break_shield' }], { shield: 4 });
+    expect(state.players.p1.shield).toBe(4);
+    expect(events).toContainEqual({ type: 'shield_broken', source: 'p1', target: 'p2', amount: 0 });
+  });
+});
+
+describe('effect interpreter: cleanse', () => {
+  it('removes up to the amount of the owner\'s poison and reports what was removed', () => {
+    const { state, events } = playProbe([{ op: 'cleanse', amount: 3 }], { poison: 5 }, { poison: 4 });
+    expect(state.players.p1.poison).toBe(2);
+    expect(state.players.p2.poison).toBe(4);
+    expect(events).toContainEqual({ type: 'poison_cleansed', player: 'p1', amount: 3, poison: 2 });
+  });
+
+  it('never goes below zero', () => {
+    const { state, events } = playProbe([{ op: 'cleanse', amount: 3 }], { poison: 1 });
+    expect(state.players.p1.poison).toBe(0);
+    expect(events).toContainEqual({ type: 'poison_cleansed', player: 'p1', amount: 1, poison: 0 });
+  });
+});
+
 function probe2(): CardDefinition {
   return { id: 'pricey', name: 'Pricey', cost: 2, type: 'attack', group: 'neutral', rarity: 'common', artKey: 'pricey', text: '', effects: [{ op: 'damage', amount: 1 }] };
 }

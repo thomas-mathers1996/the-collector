@@ -18,6 +18,7 @@ interface PublicPlayerInfo {
   maxHealth: number;
   shield: number;
   energy: number;
+  maxEnergy: number;
   poison: number;
   discardPile: CardInstance[];
   powers: CardInstance[];
@@ -58,6 +59,7 @@ function publicInfo(p: PlayerState): PublicPlayerInfo {
     maxHealth: p.maxHealth,
     shield: p.shield,
     energy: p.energy,
+    maxEnergy: p.maxEnergy,
     poison: p.poison,
     discardPile: [...p.discardPile],
     powers: [...p.powers],

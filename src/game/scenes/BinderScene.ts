@@ -21,7 +21,8 @@ export interface BinderSceneData {
 type Filter = CardGroup | 'all';
 const FILTERS: readonly Filter[] = ['all', ...CARD_GROUPS];
 
-const GRID = { columns: 8, gapX: 12, gapY: 10, top: 108 } as const;
+const GRID = { columns: 8, rows: 3, gapX: 12, gapY: 10, top: 108 } as const;
+const PER_PAGE = GRID.columns * GRID.rows;
 const GRID_LEFT = (GAME_WIDTH - (GRID.columns * CARD_WIDTH + (GRID.columns - 1) * GRID.gapX)) / 2;
 const INSPECT_SCALE = 2;
 
@@ -36,6 +37,9 @@ export class BinderScene extends Phaser.Scene {
   private fromRoom = false;
   private filter: Filter = 'all';
   private filterButtons: Button[] = [];
+  private page = 0;
+  private pageButtons: Button[] = [];
+  private pageText: Phaser.GameObjects.Text | null = null;
   private views: CardView[] = [];
   private inspected: { cards: readonly CardDefinition[]; index: number; layer: Phaser.GameObjects.Container } | null = null;
 
@@ -48,6 +52,9 @@ export class BinderScene extends Phaser.Scene {
     this.fromRoom = data.fromRoom ?? false;
     this.filter = 'all';
     this.filterButtons = [];
+    this.page = 0;
+    this.pageButtons = [];
+    this.pageText = null;
     this.views = [];
     this.inspected = null;
   }
@@ -70,7 +77,7 @@ export class BinderScene extends Phaser.Scene {
         }, 15),
       );
     });
-    addText(this, GRID_LEFT + FILTERS.length * 136 + 8, 64, `Click a card to inspect it. Keys 1–5 filter.\nEsc: back to the ${this.fromRoom ? 'room' : 'menu'}.`, {
+    addText(this, GRID_LEFT + FILTERS.length * 136 + 8, 64, `Click a card to inspect it. Keys 1–5 filter,\nLeft/Right turn the page. Esc: back to the ${this.fromRoom ? 'room' : 'menu'}.`, {
       fontFamily: FONT_FAMILY,
       fontSize: '13px',
       color: COLORS.mutedText,
@@ -79,6 +86,17 @@ export class BinderScene extends Phaser.Scene {
     new Button(this, { x: GAME_WIDTH - GRID_LEFT - 120, y: 18, width: 120, height: 34 }, 'Back (Esc)', () => {
       this.back();
     }, 15);
+    // More cards than fit on one screen: turn pages of three rows.
+    const pagerRight = GAME_WIDTH - GRID_LEFT - 132;
+    this.pageButtons = [
+      new Button(this, { x: pagerRight - 2 * 72 - 8, y: 18, width: 72, height: 34 }, 'Prev', () => {
+        this.turnPage(-1);
+      }, 15),
+      new Button(this, { x: pagerRight - 72, y: 18, width: 72, height: 34 }, 'Next', () => {
+        this.turnPage(1);
+      }, 15),
+    ];
+    this.pageText = addText(this, pagerRight - 2 * 72 - 20, 35, '', { fontFamily: FONT_FAMILY, fontSize: '16px', color: COLORS.mutedText }).setOrigin(1, 0.5);
 
     this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
       this.onKey(event.key);
@@ -97,6 +115,14 @@ export class BinderScene extends Phaser.Scene {
       this.back();
       return;
     }
+    if (key === 'ArrowLeft' || key === 'PageUp') {
+      this.turnPage(-1);
+      return;
+    }
+    if (key === 'ArrowRight' || key === 'PageDown') {
+      this.turnPage(1);
+      return;
+    }
     const picked = FILTERS[Number.parseInt(key, 10) - 1];
     if (picked !== undefined) this.setFilter(picked);
   }
@@ -107,15 +133,38 @@ export class BinderScene extends Phaser.Scene {
 
   private setFilter(filter: Filter): void {
     this.filter = filter;
+    this.page = 0;
     FILTERS.forEach((f, i) => this.filterButtons[i]?.setSelected(f === filter));
+    this.showPage();
+  }
+
+  private pageCount(): number {
+    return Math.max(1, Math.ceil(this.visibleCards().length / PER_PAGE));
+  }
+
+  private turnPage(step: number): void {
+    const next = Math.min(this.pageCount() - 1, Math.max(0, this.page + step));
+    if (next === this.page) return;
+    this.page = next;
+    this.showPage();
+  }
+
+  private showPage(): void {
     for (const view of this.views) view.destroy();
     const cards = this.visibleCards();
-    this.views = cards.map((card, i) => this.makeCard(card, i, cards));
+    const first = this.page * PER_PAGE;
+    this.views = cards.slice(first, first + PER_PAGE).map((card, i) => this.makeCard(card, first + i, cards));
+    const pages = this.pageCount();
+    for (const button of this.pageButtons) button.setVisible(pages > 1);
+    this.pageButtons[0]?.setEnabled(this.page > 0);
+    this.pageButtons[1]?.setEnabled(this.page < pages - 1);
+    this.pageText?.setText(pages > 1 ? `Page ${this.page + 1} of ${pages}` : '');
   }
 
   private makeCard(card: CardDefinition, index: number, cards: readonly CardDefinition[]): CardView {
-    const column = index % GRID.columns;
-    const row = Math.floor(index / GRID.columns);
+    const slot = index % PER_PAGE;
+    const column = slot % GRID.columns;
+    const row = Math.floor(slot / GRID.columns);
     const x = GRID_LEFT + column * (CARD_WIDTH + GRID.gapX);
     const y = GRID.top + row * (CARD_HEIGHT + GRID.gapY);
     const view = new CardView(this, x, y, { instanceId: index, cardId: card.id }, card);
@@ -183,8 +232,16 @@ export class BinderScene extends Phaser.Scene {
   }
 
   private closeInspect(): void {
-    this.inspected?.layer.destroy();
+    const closing = this.inspected;
+    if (closing === null) return;
+    closing.layer.destroy();
     this.inspected = null;
+    // Stepping through the full view may have left the page: show the page of the last card seen.
+    const page = Math.floor(closing.index / PER_PAGE);
+    if (page !== this.page) {
+      this.page = page;
+      this.showPage();
+    }
   }
 
   private back(): void {

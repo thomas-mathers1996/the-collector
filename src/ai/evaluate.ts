@@ -62,8 +62,10 @@ export function evaluate(state: BattleState, me: PlayerId, w: AiWeights): number
   score += w.shield * Math.min(self.shield, w.shieldCap);
   score += w.opponentPoison * remainingPoisonDamage(opp.poison, opp.health);
   score -= w.ownPoison * remainingPoisonDamage(self.poison, self.health);
-  // Only our own Powers: the opponent's cannot change this turn, so they would not affect any choice.
+  // Only our own Powers and ramp: the opponent's cannot change this turn, so they would not affect any choice.
+  const ramped = self.maxEnergy - state.rules.energyPerTurn;
   const powers = powersValue(state, self, w);
+  if (ramped > 0) score += matchLeft(self, opp) * w.ramp * ramped;
   if (powers > 0) score += matchLeft(self, opp) * powers;
   return score;
 }

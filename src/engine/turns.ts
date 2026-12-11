@@ -24,7 +24,7 @@ export function startTurn(draft: Draft, playerId: PlayerId): void {
 
   // GDD §4 second-player compensation: turn 2 is always the second player's first turn.
   const secondPlayersFirstTurn = state.turn === 2;
-  p.energy = state.rules.energyPerTurn + (secondPlayersFirstTurn ? state.rules.secondPlayerExtraEnergy : 0);
+  p.energy = p.maxEnergy + (secondPlayersFirstTurn ? state.rules.secondPlayerExtraEnergy : 0);
   emit(draft, { type: 'energy_refilled', player: playerId, energy: p.energy });
 
   // Start-of-turn power triggers arrive in Phase 2.

@@ -25,6 +25,7 @@ describe('getView', () => {
       maxHealth: 40,
       shield: 0,
       energy: 3,
+      maxEnergy: 3,
       poison: 2,
       discardPile: [{ instanceId: 11, cardId: 'mend' }],
       powers: [{ instanceId: 12, cardId: 'idol' }],

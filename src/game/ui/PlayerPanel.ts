@@ -163,7 +163,7 @@ export class PlayerPanel {
     this.discard.text.setText(`Discard ${m.discardCount}`);
   }
 
-  /** One pip per point of normal energy, lit while unspent; anything above it (Momentum, the second-player bonus) shows as "+N". */
+  /** One pip per point of normal energy, lit while unspent; anything above it (Flicker, the second-player bonus) shows as "+N". */
   private renderPips(m: SideModel): void {
     const { x, y } = this.area;
     while (this.pips.length < m.maxEnergy) {

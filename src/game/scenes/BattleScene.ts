@@ -196,6 +196,28 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         playSfx('energy');
         return this.pause(300);
 
+      case 'max_energy_gained':
+        this.models[event.player].maxEnergy = event.maxEnergy;
+        this.renderPanels();
+        if (event.amount > 0) {
+          this.panels[event.player].float(`+${event.amount} max energy`, COLORS.gold);
+          this.panels[event.player].energized();
+        }
+        this.addLog(line, COLORS.gold);
+        playSfx('energy');
+        return this.pause(350);
+
+      case 'shield_broken':
+        this.models[event.target].shield = 0;
+        this.renderPanels();
+        if (event.amount > 0) {
+          this.panels[event.target].float(`-${event.amount} shield`, COLORS.shield);
+          this.panels[event.target].shieldBroken();
+        }
+        this.addLog(line, COLORS.mutedText);
+        playSfx('shieldDown');
+        return this.pause(300);
+
       case 'power_triggered':
         this.powerRows[event.player].pulse(event.card.instanceId, 400 * this.speed);
         this.addLog(line, COLORS.gold);
@@ -292,6 +314,14 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         this.panels[event.target].poisonedBy();
         this.addLog(line, COLORS.poison);
         playSfx('poison');
+        return this.pause(300);
+
+      case 'poison_cleansed':
+        this.models[event.player].poison = event.poison;
+        this.renderPanels();
+        this.panels[event.player].float(event.amount === 0 ? 'no poison' : `-${event.amount} poison`, COLORS.heal);
+        this.addLog(line, COLORS.heal);
+        if (event.amount > 0) playSfx('heal');
         return this.pause(300);
 
       case 'poison_ticked': {
@@ -600,7 +630,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
       maxHealth: side.maxHealth,
       shield: side.shield,
       energy: side.energy,
-      maxEnergy: view.rules.energyPerTurn,
+      maxEnergy: side.maxEnergy,
       poison: side.poison,
       handCount: side.handCount,
       drawCount: side.drawPileCount,
