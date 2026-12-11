@@ -80,12 +80,12 @@ describe('the default layout', () => {
   });
 
   it('works out the use spots of the hand-placed room before the grid (the card table now covers its legs)', () => {
-    expect(spotFor('bed')).toEqual({ x: 16, y: 108, facing: 'up' });
-    expect(spotFor('computer')).toEqual({ x: 104, y: 84, facing: 'up' });
+    expect(spotFor('bed')).toEqual({ x: 16, y: 92, facing: 'up' });
+    expect(spotFor('computer')).toEqual({ x: 104, y: 76, facing: 'up' });
     expect(spotFor('bookshelf')).toEqual({ x: 164, y: 68, facing: 'up' });
     expect(spotFor('cabinet')).toEqual({ x: 204, y: 68, facing: 'up' });
-    expect(spotFor('desk')).toEqual({ x: 224, y: 140, facing: 'up' });
-    expect(START_SPOT).toEqual({ x: 16, y: 108, facing: 'down' });
+    expect(spotFor('desk')).toEqual({ x: 224, y: 132, facing: 'up' });
+    expect(START_SPOT).toEqual({ x: 16, y: 92, facing: 'down' });
   });
 
   it('lets the player in through the door and to every piece with a job', () => {
@@ -135,12 +135,12 @@ describe('placement rules (docs/ROOM_PLACEMENT_PLAN.md §4)', () => {
   });
 
   it('moves a use spot to another side when the front is taken', () => {
-    const result = movePiece(L, uidOf(L, 'pouf'), 26, 17);
+    const result = movePiece(L, uidOf(L, 'pouf'), 26, 15);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     const room = resolveLayout(result.layout);
     const spot = spotFor('desk', room);
-    expect(spot).toEqual({ x: 188, y: 112, facing: 'right' });
+    expect(spot).toEqual({ x: 224, y: 84, facing: 'down' });
     expect(facingTarget(spot, spot.facing, room.pieces)).toBe('desk');
   });
 
@@ -203,9 +203,9 @@ describe('turning pieces (the bed, 2026-12-08)', () => {
   });
 
   it('swaps the footprint for left and right, and only the bed can turn so far', () => {
-    expect(footprintFor(bed, 'down')).toEqual({ w: 4, h: 8 });
-    expect(footprintFor(bed, 'left')).toEqual({ w: 8, h: 4 });
-    expect(footprintFor(bed, 'up')).toEqual({ w: 4, h: 8 });
+    expect(footprintFor(bed, 'down')).toEqual({ w: 4, h: 6 });
+    expect(footprintFor(bed, 'left')).toEqual({ w: 6, h: 4 });
+    expect(footprintFor(bed, 'up')).toEqual({ w: 4, h: 6 });
     expect(turnsOf(bed)).toEqual(['down', 'left', 'up', 'right']);
     expect(nextTurn(bed, 'right')).toBe('down');
     for (const def of FURNITURE_DEFS.filter((d) => d.id !== 'bed')) expect(turnsOf(def), def.id).toEqual(['down']);
@@ -277,8 +277,8 @@ describe('pieces on top of others (the lamp, 2026-12-08)', () => {
     expect(lamp?.on).toEqual({ uid: nightstandUid, slot: 0 });
     expect(lamp?.collision).toBeNull();
     expect(lamp?.floorLine).toBeGreaterThan(nightstand?.floorLine ?? Infinity);
-    // Exactly where the lamp used to be drawn in the nightstand's picture.
-    expect(lamp?.sprite).toEqual({ x: (nightstand?.sprite.x ?? 0) + 6, y: nightstand?.sprite.y ?? 0, width: 8, height: 11 });
+    // Standing on the nightstand's top, its base on the slot.
+    expect(lamp?.sprite).toEqual({ x: (nightstand?.sprite.x ?? 0) + 4, y: (nightstand?.sprite.y ?? 0) - 5, width: 8, height: 11 });
   });
 
   it('carries the lamp along when the nightstand moves', () => {
@@ -323,16 +323,17 @@ describe('pieces on top of others (the lamp, 2026-12-08)', () => {
 });
 
 describe('furniture sized for the chibi player (2026-12-11)', () => {
-  it('keeps every saved room valid: the default room laid out with the old positions still passes every rule', () => {
-    // Before the resize: nightstand (5, 4), card table (24, 10), stool (22, 13), low shelf (1, 20).
-    const old: RoomLayout = {
-      ...DEFAULT_LAYOUT,
-      placed: DEFAULT_LAYOUT.placed.map((p) => {
-        const at: Partial<Record<FurnitureId, [number, number]>> = { nightstand: [5, 4], desk: [24, 10], stool: [22, 13], lowShelf: [1, 20] };
-        const cell = at[p.def];
-        return cell === undefined ? p : { ...p, x: cell[0], y: cell[1] };
-      }),
-    };
-    expect(layoutProblems(old)).toEqual([]);
+  const withPositions = (at: Partial<Record<FurnitureId, [number, number]>>): RoomLayout => ({
+    ...DEFAULT_LAYOUT,
+    placed: DEFAULT_LAYOUT.placed.map((p) => {
+      const cell = at[p.def];
+      return cell === undefined ? p : { ...p, x: cell[0], y: cell[1] };
+    }),
+  });
+
+  it('keeps every saved room valid: the default room laid out with older positions still passes every rule', () => {
+    // Before the first resize, and between the first and second (each piece keeps its top-left cell and shrinks).
+    expect(layoutProblems(withPositions({ nightstand: [5, 4], desk: [24, 10], stool: [22, 13], lowShelf: [1, 20] }))).toEqual([]);
+    expect(layoutProblems(withPositions({ nightstand: [4, 4], desk: [25, 11], stool: [22, 14], lowShelf: [1, 21] }))).toEqual([]);
   });
 });

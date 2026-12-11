@@ -88,7 +88,7 @@ describe('movement', () => {
   it('stops flush against furniture and walls', () => {
     const computer = spotFor('computer');
     const atComputer = move(computer, 'up', 100);
-    expect(hitbox(atComputer).y).toBe(72);
+    expect(hitbox(atComputer).y).toBe(64);
     expect(move({ x: 100, y: 150 }, 'left', 500).x - 7).toBe(ROOM.floor.x);
     expect(move({ x: 100, y: 100 }, 'down', 500).y).toBe(ROOM.floor.y + ROOM.floor.height);
     // Pushing into something already touched goes nowhere.

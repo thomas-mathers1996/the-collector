@@ -43,8 +43,8 @@ export const DEFAULT_LAYOUT: RoomLayout = {
     p(6, 'tallPlant', 29, 5),
     // The middle of the room and the card table.
     p(7, 'rug', 9, 10),
-    p(8, 'desk', 25, 11),
-    p(9, 'stool', 22, 14),
+    p(8, 'desk', 26, 11),
+    p(9, 'stool', 23, 13),
     // Bottom left: a low shelf and a plant.
     p(10, 'lowShelf', 1, 21),
     p(11, 'plant', 6, 22),
