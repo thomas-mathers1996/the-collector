@@ -35,7 +35,7 @@ export const DEFAULT_LAYOUT: RoomLayout = {
   placed: [
     // Bed corner.
     p(1, 'bed', 0, 4),
-    p(2, 'nightstand', 5, 4),
+    p(2, 'nightstand', 4, 4),
     // The computer desk, then the collection: binders on the left, card boxes and figurines on the right.
     p(3, 'computer', 9, 4),
     p(4, 'bookshelf', 18, 4),
@@ -43,10 +43,10 @@ export const DEFAULT_LAYOUT: RoomLayout = {
     p(6, 'tallPlant', 29, 5),
     // The middle of the room and the card table.
     p(7, 'rug', 9, 10),
-    p(8, 'desk', 24, 10),
-    p(9, 'stool', 22, 13),
+    p(8, 'desk', 25, 11),
+    p(9, 'stool', 22, 14),
     // Bottom left: a low shelf and a plant.
-    p(10, 'lowShelf', 1, 20),
+    p(10, 'lowShelf', 1, 21),
     p(11, 'plant', 6, 22),
     // Bottom right: a cushion, a pouf and a plant.
     p(12, 'cushion', 22, 20),

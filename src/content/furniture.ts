@@ -147,19 +147,19 @@ const sprite = (dx: number, dy: number, width: number, height: number): PieceSpr
 
 export const FURNITURE_DEFS: readonly FurnitureDef[] = [
   // The five pieces with a job.
-  def({ id: 'bed', name: 'Bed', kind: 'free', footprint: { w: 5, h: 11 }, sprite: sprite(0, 0, 40, 88), use: { prompt: 'Sleep', sides: ['front', 'right'] }, storable: false,
-    turned: { left: sprite(0, 0, 88, 40), up: sprite(0, 0, 40, 88), right: sprite(0, 0, 88, 40) } }),
+  def({ id: 'bed', name: 'Bed', kind: 'free', footprint: { w: 4, h: 8 }, sprite: sprite(0, 0, 32, 64), use: { prompt: 'Sleep', sides: ['front', 'right'] }, storable: false,
+    turned: { left: sprite(0, 0, 64, 32), up: sprite(0, 0, 32, 64), right: sprite(0, 0, 64, 32) } }),
   def({ id: 'computer', name: 'Computer desk', kind: 'free', footprint: { w: 8, h: 5 }, sprite: sprite(0, -12, 64, 54), use: { prompt: 'Use the computer', sides: ['front'] }, storable: false,
     lights: [{ kind: 'lantern', x: 53, y: 16 }, { kind: 'screen', x: 31, y: 13 }], anchors: { cursor: { x: 33, y: 10, width: 2, height: 2 } } }),
   def({ id: 'bookshelf', name: 'Binder shelf', kind: 'free', footprint: { w: 5, h: 3 }, sprite: sprite(0, -20, 40, 44), use: { prompt: 'Open the binder', sides: ['front'] }, storable: false, lights: [{ kind: 'shelfGlow' }] }),
   def({ id: 'cabinet', name: 'Box shelf', kind: 'free', footprint: { w: 5, h: 3 }, sprite: sprite(0, -20, 40, 44), use: { prompt: 'Look at the display cabinet', sides: ['front'] }, storable: false, lights: [{ kind: 'shelfGlow' }] }),
-  def({ id: 'desk', name: 'Card table', kind: 'free', footprint: { w: 7, h: 7 }, sprite: sprite(0, -8, 56, 64), use: { prompt: 'Use the desk', sides: ['front', 'left', 'right', 'back'] }, storable: false,
-    anchors: { boosters: { x: 34, y: 6, width: 16, height: 12 } }, slots: [{ x: 12, y: 22 }, { x: 14, y: 46 }, { x: 44, y: 46 }] }),
+  def({ id: 'desk', name: 'Card table', kind: 'free', footprint: { w: 6, h: 5 }, sprite: sprite(0, -8, 48, 48), use: { prompt: 'Use the desk', sides: ['front', 'left', 'right', 'back'] }, storable: false,
+    anchors: { boosters: { x: 28, y: 6, width: 14, height: 10 } }, slots: [{ x: 10, y: 16 }, { x: 12, y: 32 }, { x: 38, y: 32 }] }),
   // Standing decoration.
   def({ id: 'nightstand', name: 'Nightstand', kind: 'free', footprint: { w: 3, h: 3 }, sprite: sprite(2, -8, 20, 31), storable: true, slots: [{ x: 10, y: 11 }] }),
   def({ id: 'tallPlant', name: 'Plant by the shelf', kind: 'free', footprint: { w: 2, h: 2 }, sprite: sprite(-2, -16, 20, 32), storable: true }),
-  def({ id: 'stool', name: 'Stool', kind: 'free', footprint: { w: 2, h: 1 }, sprite: sprite(0, -12, 16, 20), storable: true }),
-  def({ id: 'lowShelf', name: 'Low shelf', kind: 'free', footprint: { w: 4, h: 3 }, sprite: sprite(0, -22, 32, 50), storable: true, lights: [{ kind: 'lantern', x: 24, y: 17 }] }),
+  def({ id: 'stool', name: 'Stool', kind: 'free', footprint: { w: 2, h: 1 }, sprite: sprite(0, -8, 16, 16), storable: true }),
+  def({ id: 'lowShelf', name: 'Low shelf', kind: 'free', footprint: { w: 4, h: 3 }, sprite: sprite(0, -18, 32, 42), storable: true, lights: [{ kind: 'lantern', x: 24, y: 13 }] }),
   def({ id: 'plant', name: 'Floor plant', kind: 'free', footprint: { w: 2, h: 1 }, sprite: sprite(-4, -22, 24, 32), storable: true }),
   def({ id: 'pouf', name: 'Pouf', kind: 'free', footprint: { w: 3, h: 2 }, sprite: sprite(-2, -10, 28, 26), storable: true }),
   def({ id: 'cornerPlant', name: 'Corner plant', kind: 'free', footprint: { w: 2, h: 2 }, sprite: sprite(-2, -24, 22, 36), storable: true }),
