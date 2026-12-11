@@ -242,6 +242,21 @@ describe('effect interpreter: break_shield', () => {
   });
 });
 
+describe('effect interpreter: cleanse', () => {
+  it('removes up to the amount of the owner\'s poison and reports what was removed', () => {
+    const { state, events } = playProbe([{ op: 'cleanse', amount: 3 }], { poison: 5 }, { poison: 4 });
+    expect(state.players.p1.poison).toBe(2);
+    expect(state.players.p2.poison).toBe(4);
+    expect(events).toContainEqual({ type: 'poison_cleansed', player: 'p1', amount: 3, poison: 2 });
+  });
+
+  it('never goes below zero', () => {
+    const { state, events } = playProbe([{ op: 'cleanse', amount: 3 }], { poison: 1 });
+    expect(state.players.p1.poison).toBe(0);
+    expect(events).toContainEqual({ type: 'poison_cleansed', player: 'p1', amount: 1, poison: 0 });
+  });
+});
+
 function probe2(): CardDefinition {
   return { id: 'pricey', name: 'Pricey', cost: 2, type: 'attack', group: 'neutral', rarity: 'common', artKey: 'pricey', text: '', effects: [{ op: 'damage', amount: 1 }] };
 }

@@ -34,6 +34,8 @@ export type BattleEvent =
   | { type: 'shield_broken'; source: PlayerId; target: PlayerId; amount: number }
   | { type: 'healed'; player: PlayerId; amount: number; health: number }
   | { type: 'poison_applied'; source: PlayerId; target: PlayerId; amount: number; poison: number }
+  /** `amount` is the poison actually removed; `poison` is what is left. */
+  | { type: 'poison_cleansed'; player: PlayerId; amount: number; poison: number }
   | { type: 'poison_ticked'; player: PlayerId; damage: number; health: number; poison: number }
   | { type: 'hand_discarded'; player: PlayerId; cards: CardInstance[] }
   | { type: 'turn_ended'; player: PlayerId }

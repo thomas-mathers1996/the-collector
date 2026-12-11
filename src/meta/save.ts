@@ -1,5 +1,5 @@
 import type { CardDefinition, CardId } from '../engine';
-import { CARDS } from '../content/cards';
+import { CARDS, RETIRED_CARDS } from '../content/cards';
 import { RIVALS, type RivalDefinition } from '../content/rivals';
 import { collectionOf, ownedCount, type Collection } from './collection';
 import { deckCounts } from './deck';
@@ -82,6 +82,7 @@ export function loadProfile(
   catalog: readonly CardDefinition[] = CARDS,
   newSeed = 1,
   rivals: readonly RivalDefinition[] = RIVALS,
+  retired: Readonly<Record<CardId, CardId>> = RETIRED_CARDS,
 ): LoadResult {
   const fresh = startingProfile(newSeed, rivals);
   if (text === null || text === '') return { profile: fresh, status: 'new', notes: [], upgradedFrom: null };
@@ -103,16 +104,58 @@ export function loadProfile(
 
   const notes: string[] = [];
   const known = new Set(catalog.map((c) => c.id));
-  const collection = repairCollection(saved.collection, known, notes);
-  const activeDeck = repairDeck(saved.activeDeck, collection, known, notes);
+  const converted: string[] = [];
+  const replacement = (cardId: string): string => (known.has(cardId) ? cardId : (retired[cardId] ?? cardId));
+  const collection = repairCollection(convertCollection(saved.collection, replacement, converted), known, notes);
+  const activeDeck = repairDeck((saved.activeDeck as unknown[]).map((entry) => (typeof entry === 'string' ? replacement(entry) : entry)), collection, known, notes);
+  const savedFavorites = saved.favorites;
+  const withFavorites = Array.isArray(savedFavorites) ? { ...saved, favorites: convertFavorites(savedFavorites, replacement) } : saved;
   const progress = version === 1 ? fresh : repairProgress(saved, fresh, rivals, notes);
-  const display = version >= 3 ? repairDisplay(saved, collection, known, fresh, notes) : { favorites: fresh.favorites, day: fresh.day };
+  const display = version >= 3 ? repairDisplay(withFavorites, collection, known, fresh, notes) : { favorites: fresh.favorites, day: fresh.day };
   const room = version === SAVE_VERSION ? repairLayout(saved.room, fresh.room, notes) : fresh.room;
   const profile: Profile = { ...progress, ...display, room, collection, activeDeck, openMatch: null };
 
   const upgradedFrom = version === SAVE_VERSION ? null : version;
-  const status: LoadStatus = notes.length > 0 ? 'repaired' : upgradedFrom !== null ? 'upgraded' : 'loaded';
-  return { profile, status, notes, upgradedFrom };
+  // Retired cards turned into their replacements are an upgrade, not damage: the save is written back at once.
+  const status: LoadStatus = notes.length > 0 ? 'repaired' : upgradedFrom !== null || converted.length > 0 ? 'upgraded' : 'loaded';
+  return { profile, status, notes: [...converted, ...notes], upgradedFrom };
+}
+
+/** Moves the copies of retired cards onto the cards that replaced them (`RETIRED_CARDS`). */
+function convertCollection(saved: Record<string, unknown>, replacement: (cardId: string) => string, converted: string[]): Record<string, unknown> {
+  const result: Record<string, unknown> = {};
+  for (const [cardId, count] of Object.entries(saved)) {
+    const target = replacement(cardId);
+    if (target === cardId) {
+      result[cardId] = typeof result[cardId] === 'number' && isCount(count) ? result[cardId] + count : count;
+      continue;
+    }
+    if (!isCount(count)) {
+      result[cardId] = count; // left for repairCollection to report
+      continue;
+    }
+    converted.push(`Retired card "${cardId}": ${count} ${count === 1 ? 'copy' : 'copies'} became "${target}".`);
+    const before = result[target];
+    result[target] = (isCount(before) ? before : 0) + count;
+  }
+  return result;
+}
+
+/**
+ * Turns retired favourites into their replacements. A converted card that is
+ * already on display is dropped quietly, so the conversion never counts as damage.
+ */
+function convertFavorites(entries: readonly unknown[], replacement: (cardId: string) => string): unknown[] {
+  const result: unknown[] = [];
+  for (const entry of entries) {
+    if (typeof entry !== 'string' || replacement(entry) === entry) {
+      result.push(entry);
+      continue;
+    }
+    const target = replacement(entry);
+    if (!result.includes(target) && !entries.includes(target)) result.push(target);
+  }
+  return result;
 }
 
 function repairCollection(saved: Record<string, unknown>, known: ReadonlySet<string>, notes: string[]): Collection {

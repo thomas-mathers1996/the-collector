@@ -61,6 +61,10 @@ export function describeEvent(
         : `${who(event.player)} ${verb(event.player, 'restore')} ${event.amount} health (${event.health}).`;
     case 'poison_applied':
       return `${who(event.target)} ${verb(event.target, 'are', 'is')} poisoned: +${event.amount} (${event.poison} total).`;
+    case 'poison_cleansed':
+      return event.amount === 0
+        ? `${who(event.player)} ${verb(event.player, 'have', 'has')} no poison to remove.`
+        : `${who(event.player)} ${verb(event.player, 'remove')} ${event.amount} poison (${event.poison} left).`;
     case 'poison_ticked':
       return `Poison deals ${event.damage} damage to ${event.player === 'p1' ? 'you' : names[event.player]} (${event.poison} poison left).`;
     case 'hand_discarded':

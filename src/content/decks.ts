@@ -36,8 +36,7 @@ export const MAX_DECK: DeckDefinition = {
     ...copies(3, 'heavy_swing'),
     ...copies(3, 'counterpoint'),
     ...copies(3, 'venom_needle'),
-    ...copies(2, 'guard_up'),
-    ...copies(1, 'field_remedy'),
+    ...copies(3, 'guard_up'),
   ],
 };
 
@@ -49,11 +48,10 @@ export const OLIVER_DECK: DeckDefinition = {
   description: 'Stack shield, keep it with Iron Memory, then ram it home.',
   cards: [
     ...copies(3, 'stonewall'),
-    ...copies(2, 'reinforce'),
+    ...copies(3, 'guard_up'),
     ...copies(3, 'ramplate'),
     ...copies(2, 'shield_tap'),
     ...copies(1, 'iron_memory'),
-    ...copies(1, 'brace'),
     ...copies(1, 'counterpoint'),
     ...copies(2, 'heavy_swing'),
   ],
@@ -68,11 +66,10 @@ export const LUNA_DECK: DeckDefinition = {
     ...copies(3, 'spark'),
     ...copies(3, 'flicker'),
     ...copies(2, 'arcane_note'),
-    ...copies(1, 'momentum'),
     ...copies(2, 'echo_pulse'),
     ...copies(1, 'resonance'),
     ...copies(2, 'quick_jab'),
-    ...copies(1, 'deep_breath'),
+    ...copies(2, 'deep_breath'),
   ],
 };
 
@@ -116,11 +113,10 @@ export const FORTRESS_DECK: DeckDefinition = {
   description: 'Build shield, then swing it with Ramplate and heavy hits.',
   cards: [
     ...copies(3, 'stonewall'),
-    ...copies(2, 'reinforce'),
+    ...copies(3, 'guard_up'),
     ...copies(3, 'ramplate'),
     ...copies(3, 'shield_tap'),
     ...copies(1, 'iron_memory'),
-    ...copies(1, 'brace'),
     ...copies(2, 'heavy_swing'),
   ],
 };
@@ -134,7 +130,7 @@ export const SPELLCASTING_DECK: DeckDefinition = {
     ...copies(3, 'spark'),
     ...copies(3, 'arcane_note'),
     ...copies(3, 'flicker'),
-    ...copies(2, 'momentum'),
+    ...copies(2, 'deep_breath'),
     ...copies(2, 'echo_pulse'),
     ...copies(1, 'resonance'),
     ...copies(1, 'quick_jab'),

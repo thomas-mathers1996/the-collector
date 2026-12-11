@@ -30,13 +30,13 @@ describe('chooseAction', () => {
     expect(cardOf(state, action)).toBe('stonewall');
   });
 
-  it('plays cards in the order that gets the most out of them (Guard Up before Reinforce)', () => {
-    const { action, state } = decide({ hand: ['reinforce', 'guard_up'], energy: 2 });
+  it('plays cards in the order that gets the most out of them (Guard Up before Ramplate)', () => {
+    const { action, state } = decide({ hand: ['ramplate', 'guard_up'], energy: 2 });
     expect(cardOf(state, action)).toBe('guard_up');
   });
 
   it('ends the turn when no play helps', () => {
-    expect(decide({ hand: ['field_remedy'] }).action.type).toBe('end_turn'); // already at full health
+    expect(decide({ hand: ['antidote'] }).action.type).toBe('end_turn'); // full health and no poison
   });
 
   it('ends the turn when nothing is affordable', () => {
@@ -44,8 +44,13 @@ describe('chooseAction', () => {
   });
 
   it('heals when hurt', () => {
-    const { action, state } = decide({ hand: ['field_remedy'], health: 20 });
-    expect(cardOf(state, action)).toBe('field_remedy');
+    const { action, state } = decide({ hand: ['antidote'], health: 20 });
+    expect(cardOf(state, action)).toBe('antidote');
+  });
+
+  it('removes its poison with Antidote', () => {
+    const { action, state } = decide({ hand: ['antidote'], poison: 4 });
+    expect(cardOf(state, action)).toBe('antidote');
   });
 
   it('returns a legal action from the real hand', () => {
@@ -54,7 +59,7 @@ describe('chooseAction', () => {
   });
 
   it('is deterministic for the same view and RNG, and advances its RNG', () => {
-    const state = buildState({ cards: CARDS, p1: { hand: ['quick_jab', 'deep_breath'], drawPile: ['stonewall', 'ramplate', 'reinforce'] } });
+    const state = buildState({ cards: CARDS, p1: { hand: ['quick_jab', 'deep_breath'], drawPile: ['stonewall', 'ramplate', 'shatter'] } });
     const a = chooseAction(getView(state, 'p1'), MAX_AI, seedRng(9));
     const b = chooseAction(getView(state, 'p1'), MAX_AI, seedRng(9));
     expect(a).toEqual(b);
@@ -153,15 +158,9 @@ describe('chooseAction: Powers and energy (Phase 2)', () => {
     expect(cardOf(late.state, late.action)).toBe('spark');
   });
 
-  it('plays Momentum when one more card this turn makes Echo Pulse hit harder', () => {
-    // Spark then Echo Pulse: 1 + 2 = 3. Spark, Momentum, then Echo Pulse (two others): 1 + 4 = 5, for the same energy.
-    const { state, played } = playTurn({ hand: ['echo_pulse', 'momentum', 'spark'], energy: 3 });
-    expect(played).toContain('momentum');
-    expect(state.players.p2.health).toBe(35);
-  });
-
-  it('does not play Momentum when there is nothing to spend the energy on', () => {
-    expect(decide({ hand: ['momentum'] }).action.type).toBe('end_turn');
+  it('plays Grow early in the match, with energy to spare', () => {
+    const { played } = playTurn({ hand: ['grow', 'quick_jab'], energy: 3 });
+    expect(played).toEqual(['grow', 'quick_jab']);
   });
 
   it('plays Arcane Note for its damage and draws, then uses what it drew', () => {
@@ -172,9 +171,9 @@ describe('chooseAction: Powers and energy (Phase 2)', () => {
 
 describe('chooseAction: search budget', () => {
   const COMBO_HAND: PlayerSpec = {
-    hand: ['spark', 'spark', 'momentum', 'arcane_note', 'flicker', 'echo_pulse', 'quick_jab', 'brace'],
+    hand: ['spark', 'spark', 'deep_breath', 'arcane_note', 'flicker', 'echo_pulse', 'quick_jab', 'guard_up'],
     energy: 4,
-    drawPile: ['spark', 'flicker', 'momentum', 'arcane_note', 'echo_pulse', 'resonance'],
+    drawPile: ['spark', 'flicker', 'spark', 'arcane_note', 'echo_pulse', 'resonance'],
   };
 
   it('stays within its budget and still returns a legal action', () => {

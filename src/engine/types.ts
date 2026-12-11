@@ -61,7 +61,8 @@ export interface Condition extends StatRef {
  * the same card can change it. Damage and poison hit the opponent; the rest
  * affect the card's owner. `ramp` raises the owner's max energy for the rest
  * of the match (from their next turn); `break_shield` removes all of the
- * opponent's shield.
+ * opponent's shield; `cleanse` removes up to `amount` of the owner's
+ * poison.
  */
 export type EffectOp =
   | { op: 'damage'; amount: Amount }
@@ -72,6 +73,7 @@ export type EffectOp =
   | { op: 'energy'; amount: Amount }
   | { op: 'ramp'; amount: Amount }
   | { op: 'break_shield' }
+  | { op: 'cleanse'; amount: Amount }
   | { op: 'conditional'; if: Condition; then: EffectOp[]; else?: EffectOp[] };
 
 /**

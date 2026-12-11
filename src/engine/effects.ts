@@ -1,6 +1,6 @@
 import { assertNever } from './assertNever';
 import { emit, getDefinition, isOver, player, type Draft } from './draft';
-import { applyPoison, breakShield, dealDamage, drawCards, gainEnergy, gainMaxEnergy, gainShield, heal } from './operations';
+import { applyPoison, breakShield, cleansePoison, dealDamage, drawCards, gainEnergy, gainMaxEnergy, gainShield, heal } from './operations';
 import {
   opponentOf,
   type Amount,
@@ -46,6 +46,9 @@ export function resolveEffects(draft: Draft, owner: PlayerId, effects: readonly 
         break;
       case 'break_shield':
         breakShield(draft, owner, opponent);
+        break;
+      case 'cleanse':
+        cleansePoison(draft, owner, evaluateAmount(draft, owner, effect.amount));
         break;
       case 'conditional':
         resolveEffects(draft, owner, checkCondition(draft, owner, effect.if) ? effect.then : (effect.else ?? []));

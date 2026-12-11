@@ -316,6 +316,14 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
         playSfx('poison');
         return this.pause(300);
 
+      case 'poison_cleansed':
+        this.models[event.player].poison = event.poison;
+        this.renderPanels();
+        this.panels[event.player].float(event.amount === 0 ? 'no poison' : `-${event.amount} poison`, COLORS.heal);
+        this.addLog(line, COLORS.heal);
+        if (event.amount > 0) playSfx('heal');
+        return this.pause(300);
+
       case 'poison_ticked': {
         const m = this.models[event.player];
         m.health = event.health;

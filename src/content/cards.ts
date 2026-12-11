@@ -1,8 +1,9 @@
 import type { CardDefinition, CardId } from '../engine';
 
 /**
- * The 24 cards of GDD §5 plus Grow, Haymaker and Shatter (energy ramp and a
- * shield answer, docs/RAMP_PROPOSAL.md), first-pass values to tune. Ids are stable:
+ * The 24 cards (GDD §5). On 2026-12-11 Grow, Haymaker, Shatter and Antidote
+ * replaced Field Remedy, Brace, Momentum and Reinforce (docs/RAMP_PROPOSAL.md);
+ * `RETIRED_CARDS` maps the old ids for saves. First-pass values to tune. Ids are stable:
  * never rename one once saves exist. The art key is the id until real art
  * arrives.
  */
@@ -53,17 +54,6 @@ export const CARDS: readonly CardDefinition[] = [
     effects: [{ op: 'draw', amount: 2 }],
   },
   {
-    id: 'field_remedy',
-    name: 'Field Remedy',
-    cost: 1,
-    type: 'skill',
-    group: 'neutral',
-    rarity: 'uncommon',
-    artKey: 'field_remedy',
-    text: 'Restore 3 health.',
-    effects: [{ op: 'heal', amount: 3 }],
-  },
-  {
     id: 'counterpoint',
     name: 'Counterpoint',
     cost: 1,
@@ -75,6 +65,20 @@ export const CARDS: readonly CardDefinition[] = [
     effects: [
       { op: 'damage', amount: 2 },
       { op: 'shield', amount: 2 },
+    ],
+  },
+  {
+    id: 'antidote',
+    name: 'Antidote',
+    cost: 1,
+    type: 'skill',
+    group: 'neutral',
+    rarity: 'uncommon',
+    artKey: 'antidote',
+    text: 'Remove up to 3 of your poison. Restore 2 health.',
+    effects: [
+      { op: 'cleanse', amount: 3 },
+      { op: 'heal', amount: 2 },
     ],
   },
   {
@@ -214,21 +218,6 @@ export const CARDS: readonly CardDefinition[] = [
     ],
   },
   {
-    id: 'reinforce',
-    name: 'Reinforce',
-    cost: 1,
-    type: 'skill',
-    group: 'fortress',
-    rarity: 'common',
-    artKey: 'reinforce',
-    text: 'Gain 2 shield, plus 2 more if you already have shield.',
-    // The bonus is checked first, so the card's own 2 shield cannot trigger it.
-    effects: [
-      { op: 'conditional', if: { stat: 'shield', of: 'self', atLeast: 1 }, then: [{ op: 'shield', amount: 2 }] },
-      { op: 'shield', amount: 2 },
-    ],
-  },
-  {
     id: 'ramplate',
     name: 'Ramplate',
     cost: 1,
@@ -250,17 +239,6 @@ export const CARDS: readonly CardDefinition[] = [
     text: 'Power. At the start of your turn, keep half your shield (rounded down).',
     effects: [],
     passives: [{ kind: 'keep_shield', fraction: 0.5 }],
-  },
-  {
-    id: 'brace',
-    name: 'Brace',
-    cost: 0,
-    type: 'skill',
-    group: 'fortress',
-    rarity: 'uncommon',
-    artKey: 'brace',
-    text: 'Gain 1 shield.',
-    effects: [{ op: 'shield', amount: 1 }],
   },
 
   // Spellcasting
@@ -305,18 +283,6 @@ export const CARDS: readonly CardDefinition[] = [
     ],
   },
   {
-    id: 'momentum',
-    name: 'Momentum',
-    cost: 1,
-    type: 'skill',
-    group: 'spellcasting',
-    rarity: 'uncommon',
-    artKey: 'momentum',
-    text: 'Gain 1 energy.',
-    // No net energy: it adds to the play count for Flicker, Echo Pulse and Resonance (tuned 2026-12-03, see docs/DECISIONS.md).
-    effects: [{ op: 'energy', amount: 1 }],
-  },
-  {
     id: 'echo_pulse',
     name: 'Echo Pulse',
     cost: 2,
@@ -341,6 +307,18 @@ export const CARDS: readonly CardDefinition[] = [
     triggers: [{ when: 'card_played', everyNth: 3, effects: [{ op: 'damage', amount: 2 }] }],
   },
 ];
+
+/**
+ * Cards taken out of the game, and the card each saved copy becomes, so a
+ * save never loses value (2026-12-11, docs/RAMP_PROPOSAL.md). Old ids are
+ * never reused.
+ */
+export const RETIRED_CARDS: Readonly<Record<CardId, CardId>> = {
+  field_remedy: 'antidote',
+  brace: 'haymaker',
+  momentum: 'grow',
+  reinforce: 'shatter',
+};
 
 export const CARD_BY_ID: ReadonlyMap<CardId, CardDefinition> = new Map(CARDS.map((card) => [card.id, card]));
 

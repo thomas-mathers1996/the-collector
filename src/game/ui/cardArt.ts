@@ -150,20 +150,20 @@ export const CARD_ICONS: Readonly<Record<string, readonly string[]>> = {
     '....o..o....',
     '.y........y.',
   ],
-  // A first-aid kit.
-  field_remedy: [
-    '............',
-    '....oooo....',
-    '....o..o....',
-    '.oooooooooo.',
-    '.owwwwwwwwo.',
-    '.owwwggwwwo.',
-    '.owwggggwwo.',
-    '.owwggggwwo.',
-    '.owwwggwwwo.',
-    '.owwwwwwwwo.',
-    '.oSSSSSSSSo.',
-    '.oooooooooo.',
+  // A stoppered vial of cyan cure with a white cross.
+  antidote: [
+    '....NNNN....',
+    '....nnnn....',
+    '.....oo.....',
+    '....owwo....',
+    '...oowwoo...',
+    '..owccccco..',
+    '.owcccwccco.',
+    '.occcwwwcco.',
+    '.occccwccbo.',
+    '.obcccccbbo.',
+    '..obbbbbbo..',
+    '...oooooo...',
   ],
   // A sword on a shield.
   counterpoint: [
@@ -300,21 +300,6 @@ export const CARD_ICONS: Readonly<Record<string, readonly string[]>> = {
     '....oBBo....',
     '.....oo.....',
   ],
-  // A steel shield with a gold plus.
-  reinforce: [
-    '............',
-    '.oooooooooo.',
-    '.osssssssso.',
-    '.oswsyyssso.',
-    '.osyyyyyyso.',
-    '.osyyyyyyso.',
-    '.oSssyyssSo.',
-    '..oSssssSo..',
-    '..oSSssSSo..',
-    '...oSSSSo...',
-    '....oSSo....',
-    '.....oo.....',
-  ],
   // An armour plate charging forward.
   ramplate: [
     '............',
@@ -344,21 +329,6 @@ export const CARD_ICONS: Readonly<Record<string, readonly string[]>> = {
     '.oooo..oooo.',
     '............',
     '............',
-  ],
-  // A wooden barricade.
-  brace: [
-    '............',
-    '..oo....oo..',
-    '..on....no..',
-    'oooooooooooo',
-    'onnnnnnnnnno',
-    'oNNNNNNNNNNo',
-    'oooooooooooo',
-    '..on....no..',
-    'oooooooooooo',
-    'onnnnnnnnnno',
-    'oNNNNNNNNNNo',
-    'oooooooooooo',
   ],
   // A lightning bolt.
   spark: [
@@ -404,21 +374,6 @@ export const CARD_ICONS: Readonly<Record<string, readonly string[]>> = {
     '....owso....',
     '...oooooo...',
     '...onnnno...',
-  ],
-  // Double chevrons.
-  momentum: [
-    '............',
-    '.oo...oo....',
-    '.oyo..oyo...',
-    '..oyo..oyo..',
-    '...oyo..oyo.',
-    '....oyo..oyo',
-    '....oyo..oyo',
-    '...oyo..oyo.',
-    '..oyo..oyo..',
-    '.oyo..oyo...',
-    '.oo...oo....',
-    '............',
   ],
   // Rings spreading from a point.
   echo_pulse: [

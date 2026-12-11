@@ -99,6 +99,14 @@ export function applyPoison(draft: Draft, source: PlayerId, target: PlayerId, am
   emit(draft, { type: 'poison_applied', source, target, amount: applied, poison: t.poison });
 }
 
+/** Removes up to `amount` of the player's own poison (Antidote). */
+export function cleansePoison(draft: Draft, playerId: PlayerId, amount: number): void {
+  const p = player(draft, playerId);
+  const removed = Math.min(p.poison, Math.max(0, amount));
+  p.poison -= removed;
+  emit(draft, { type: 'poison_cleansed', player: playerId, amount: removed, poison: p.poison });
+}
+
 /**
  * GDD §4: at the end of the poisoned player's own turn, poison deals damage
  * equal to the stack straight to health (shield does not block it), then the
