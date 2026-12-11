@@ -30,6 +30,7 @@ export const TEXTURE_KEYS = {
   roomArrow: 'room-arrow',
   roomBase: 'room-base',
   roomShell: 'room-shell',
+  playerSheet: 'player-sheet',
   furniture: (id: string) => `furniture-${id}`,
   player: (facing: string, frame: number) => `player-${facing}-${String(frame)}`,
   shadow: 'shadow',

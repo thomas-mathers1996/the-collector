@@ -24,7 +24,7 @@ The camera is high above the room and looks almost straight down, tilted only a 
 
 ## 3. The player and characters
 
-The current player (24×40, with a tall body seen side-on) was made for the old three-quarter view and looks too big and too upright in this room. The new player is drawn for the elevated top view:
+**Done 2026-12-11** (see `docs/DECISIONS.md`): a PixelLab chibi in 32×32 cells, figure about 22×30, sheet `src/game/room/player/player-walk.png`; 20×30 was chosen over 16×24 so the glasses read. The old player (24×40, with a tall body seen side-on) was made for the old three-quarter view and looks too big and too upright in this room. The new player is drawn for the elevated top view:
 
 - **Size:** about **16×24 room pixels** (one tile wide, a tile and a half tall), checked against the bed (36 pixels wide) with a test frame before the full set is made.
 - **Angle:** seen from high above. The top of the head and hair take most of the sprite; the face is small and lower down; shoulders and arms frame the body; the legs are short and show mostly while walking.

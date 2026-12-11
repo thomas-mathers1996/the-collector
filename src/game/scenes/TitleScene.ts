@@ -4,6 +4,7 @@ import { isChampionDefeated, profileStats } from '../../meta';
 import { ROOM, startSpot } from '../../world';
 import { COLORS, FONT_FAMILY, GAME_HEIGHT } from '../layout';
 import { getProfile, lastLoad, resetProfile } from '../profileStore';
+import { PLAYER_ORIGIN_Y } from '../room/playerSprite';
 import { drawRoomFrame } from '../room/roomArt';
 import { currentRoom, resetRoomState } from '../room/roomState';
 import { RoomView } from '../room/RoomView';
@@ -216,7 +217,7 @@ export class TitleScene extends Phaser.Scene {
     const start = startSpot(room);
     this.add
       .image(x + start.x * PREVIEW_SCALE, y + start.y * PREVIEW_SCALE, TEXTURE_KEYS.player(start.facing, 0))
-      .setOrigin(0.5, 1)
+      .setOrigin(0.5, PLAYER_ORIGIN_Y)
       .setScale(PREVIEW_SCALE)
       .setDepth(start.y);
   }
