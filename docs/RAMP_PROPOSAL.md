@@ -1,6 +1,6 @@
 # Proposal: energy ramp and a shield answer
 
-Status: **approved and built** (Tom, 2026-12-11). The results on the real build are in `docs/DECISIONS.md` (2026-12-11). Tom chose this direction on 2026-12-09: ramp through cards, Grow at 2 energy, Haymaker as the payoff, and Shatter as the answer to shield. Ramplate stays as it is. This is new scope after the MVP (new cards and two new engine operations). Background: `docs/CARD_REVIEW_PLAN.md`.
+Status: **approved and built** (Tom, 2026-12-11), followed by the swap to 24 cards at the end of this file. The results on the real build are in `docs/DECISIONS.md` (2026-12-11). Tom chose this direction on 2026-12-09: ramp through cards, Grow at 2 energy, Haymaker as the payoff, and Shatter as the answer to shield. Ramplate stays as it is. This is new scope after the MVP (new cards and two new engine operations). Background: `docs/CARD_REVIEW_PLAN.md`.
 
 ## The three cards
 
@@ -61,4 +61,12 @@ Max and Oliver end up close, and Violet (76%) falls just below Luna (79%) for th
 5. **Docs:** GDD §5 card table, CLAUDE.md, DECISIONS.md.
 6. **Checks:** typecheck, lint, tests and build; then the full sim, `--rivals` and `--economy` to confirm the numbers above.
 
-Saves are safe: new card ids only, and the save version does not change.
+Saves are safe: new card ids only, and the save version does not change. (The later swap retires four ids; saves convert them, see below.)
+
+## Follow-up: Antidote and the swap back to 24 cards (approved and built 2026-12-11)
+
+Tom asked for some way to interact with the opponent, then for the card count to stay at 24. Antidote (1 energy, Skill, neutral, uncommon: remove up to 3 of your poison, restore 2 health) answers Poison through a new `cleanse` operation. Four cards were retired: Field Remedy (Antidote does its job), Brace (0 energy, 1 shield), Momentum (no net energy) and Reinforce (Fortress keeps Stonewall, Shield Tap, Ramplate, Iron Memory and Guard Up). Saves turn copies of a retired card into its replacement: Field Remedy → Antidote, Brace → Haymaker, Momentum → Grow, Reinforce → Shatter.
+
+Rival and dev decks that used them: Max Field Remedy → Guard Up (with Antidote Max rose to 75% against Starter), Oliver and Fortress (dev) Reinforce ×2 + Brace → Guard Up ×3, Luna Momentum → Deep Breath, Spellcasting (dev) Momentum ×2 → Deep Breath ×2.
+
+Results on the build (1000 games per pairing, seed 1) are in `docs/DECISIONS.md` (2026-12-11, the swap).

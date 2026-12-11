@@ -75,7 +75,7 @@ The shield expiration rule is deliberately simple. A defensive card protects aga
 
 ## 5. Card collection and archetypes
 
-Start with 24 unique cards: six neutral, six poison, six fortress and six spellcasting. After the MVP, Grow, Haymaker and Shatter joined the neutral cards (27 in all; energy ramp and an answer to shield, `docs/RAMP_PROPOSAL.md`). All cards may be combined in one deck. No class restrictions.
+Start with 24 unique cards: six neutral, six poison, six fortress and six spellcasting. After the MVP (2026-12-11) the pool stayed at 24 but changed: Grow, Haymaker, Shatter and Antidote joined the neutral cards (energy ramp and answers to shield and poison), and Field Remedy, Brace, Momentum and Reinforce were retired (`docs/RAMP_PROPOSAL.md`). Now nine neutral, six poison, four fortress and five spellcasting. All cards may be combined in one deck. No class restrictions.
 
 The following card concepts are a proposed first-pass content list for implementation and playtesting, not final balance. Common (C), uncommon (U), rare (R) refer to collectible rarity rather than guaranteed power.
 
@@ -85,11 +85,11 @@ The following card concepts are a proposed first-pass content list for implement
 | Heavy Swing | Neutral | 2 | Attack | Deal 8 damage | C |
 | Guard Up | Neutral | 1 | Skill | Gain 4 shield | C |
 | Deep Breath | Neutral | 1 | Skill | Draw 2 cards | C |
-| Field Remedy | Neutral | 1 | Skill | Restore 3 health | U |
 | Counterpoint | Neutral | 1 | Attack | Deal 2 damage; gain 2 shield | U |
 | Grow | Neutral | 2 | Skill | Gain 1 max energy from your next turn (up to 5) | C |
 | Haymaker | Neutral | 4 | Attack | Deal 18 damage | U |
 | Shatter | Neutral | 1 | Attack | Remove the opponent's shield; deal 2 damage | C |
+| Antidote | Neutral | 1 | Skill | Remove up to 3 of your poison; restore 2 health | U |
 | Venom Needle | Poison | 1 | Attack | Deal 1 damage and apply 2 poison | C |
 | Bitter Brew | Poison | 1 | Skill | Apply 3 poison | C |
 | Noxious Guard | Poison | 1 | Skill | Gain 3 shield and apply 1 poison | C |
@@ -98,14 +98,11 @@ The following card concepts are a proposed first-pass content list for implement
 | Spore Engine | Poison | 2 | Power | Apply 1 poison after each Attack you play | R |
 | Stonewall | Fortress | 1 | Skill | Gain 5 shield | C |
 | Shield Tap | Fortress | 1 | Attack | Deal 3 damage and gain 1 shield | C |
-| Reinforce | Fortress | 1 | Skill | Gain 2 shield, plus 2 if you already have shield | C |
 | Ramplate | Fortress | 1 | Attack | Deal damage equal to your current shield, capped at 11 | U |
 | Iron Memory | Fortress | 2 | Power | Retain half of your shield at your turn start, rounded down | R |
-| Brace | Fortress | 0 | Skill | Gain 1 shield | U |
 | Spark | Spellcasting | 0 | Attack | Deal 1 damage | C |
 | Arcane Note | Spellcasting | 1 | Skill | Draw 1 card and deal 1 damage | C |
 | Flicker | Spellcasting | 1 | Attack | Deal 3 damage; gain 1 energy if this is your third or later card this turn | C |
-| Momentum | Spellcasting | 1 | Skill | Gain 1 energy | U |
 | Echo Pulse | Spellcasting | 2 | Attack | Deal 2 damage per other card played this turn, capped at 12 | U |
 | Resonance | Spellcasting | 2 | Power | After every third card you play each turn, deal 2 damage | R |
 
@@ -114,8 +111,8 @@ Test all effects and interactions before expanding the pool. In particular, ener
 ### Example interactions
 
 * Poison: Venom Needle and Bitter Brew build poison for Cultivate and Catalytic Burst.
-* Fortress: Stonewall and Reinforce create a shield for Ramplate; Iron Memory supports longer setups.
-* Spellcasting: Spark, Momentum and Arcane Note enable a strong Echo Pulse.
+* Fortress: Stonewall and Guard Up create a shield for Ramplate; Iron Memory supports longer setups.
+* Spellcasting: Spark and Arcane Note enable a strong Echo Pulse.
 * Hybrid: defensive cards buy time for poison to accumulate; cheap spells enable multiple persistent effects.
 
 ### Deckbuilder
