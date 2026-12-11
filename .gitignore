@@ -17,3 +17,6 @@ Thumbs.db
 
 # Visual references: third-party images for inspiration only, never game assets
 references/
+
+# Third-party or personal reference images for the player art (inspiration only)
+art/player/refs/

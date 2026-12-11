@@ -62,7 +62,7 @@ const determinism = {
 };
 
 export default defineConfig(
-  { ignores: ['dist/', 'coverage/', 'node_modules/'] },
+  { ignores: ['dist/', 'coverage/', 'node_modules/', 'art/player/tools/'] },
 
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
