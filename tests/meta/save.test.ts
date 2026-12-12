@@ -275,6 +275,17 @@ describe('save: version 4 (decorating)', () => {
     expect(room).toEqual(moved);
   });
 
+  it('puts the flower pot and lantern (once part of the low shelf) on it in a save from before them, or in storage', () => {
+    const before = { ...moved, placed: moved.placed.filter((p) => p.uid < 28), nextUid: 28 };
+    const room = loadProfile(saveText({ room: before })).profile.room;
+    const shelf = room.placed.find((p) => p.def === 'lowShelf')?.uid;
+    expect(room.placed.find((p) => p.def === 'flowerPot')?.on).toEqual({ uid: shelf, slot: 0 });
+    expect(room.placed.find((p) => p.def === 'shelfLantern')?.on).toEqual({ uid: shelf, slot: 1 });
+    expect(room).toEqual(moved);
+    const stored = { ...before, placed: before.placed.filter((p) => p.def !== 'lowShelf'), stored: [...before.stored, 'lowShelf'] };
+    expect(loadProfile(saveText({ room: stored })).profile.room.stored).toEqual([...before.stored, 'lowShelf', 'flowerPot', 'shelfLantern']);
+  });
+
   it('upgrades a version 3 save to the default room, keeping everything else', () => {
     const { room: _room, ...rest } = (JSON.parse(serializeProfile({ ...PLAYED, favorites: ['spark'], day: 4 })) as { profile: Record<string, unknown> }).profile;
     const result = loadProfile(JSON.stringify({ version: 3, profile: rest }));

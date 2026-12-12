@@ -69,9 +69,12 @@ export const DEFAULT_LAYOUT: RoomLayout = {
     { uid: 25, def: 'foxFigure', x: 0, y: 0, on: { uid: 4, slot: 1 } },
     { uid: 26, def: 'bearFigure', x: 0, y: 0, on: { uid: 5, slot: 0 } },
     { uid: 27, def: 'dogFigure', x: 0, y: 0, on: { uid: 5, slot: 1 } },
+    // On the low shelf (part of its picture until 2026-12-12).
+    { uid: 28, def: 'flowerPot', x: 0, y: 0, on: { uid: 10, slot: 0 } },
+    { uid: 29, def: 'shelfLantern', x: 0, y: 0, on: { uid: 10, slot: 1 } },
   ],
   stored: [],
-  nextUid: 28,
+  nextUid: 30,
 };
 
 

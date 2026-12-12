@@ -1096,3 +1096,8 @@ The font itself stays Pixel Operator (the user's choice in 6.3); only its colour
 
 **Decision:** Tom asked to separate the bookshelf from the things on top, since it looked weird. The binder shelf (`bookshelf`) and the box shelf (`cabinet`) each get two slots, and what stood on them became `onTop` pieces: a small potted plant (`shelfPlant`, 12×14, hand-drawn in the floor plant's colours, replacing a shapeless trailing plant with no outline) and a fox figure (`foxFigure`) on the binder shelf, a bear (`bearFigure`) and a dog (`dogFigure`) on the box shelf, each cut out along its outline. Both shelves now have the same clean top (the box shelf's flat wood rows; the binder shelf had an olive band across its top that clashed). Older saves get the four pieces on their shelves through `addNewPieces`, or into storage if a slot is taken. The sprite-overhang rule no longer applies to `onTop` pieces, which are drawn just in front of their host.
 **Reason:** Tom wants to move these things around the room himself, and the shelves line up side by side.
+
+## 2026-12-12: The low shelf's flower pot and lantern are their own pieces
+
+**Decision:** Tom asked to separate the things on top of the drawer unit too. The low shelf (`lowShelf`) gets two slots and a plain wooden top. Its flower pot (`flowerPot`: today's flowers over a hand-drawn terracotta pot, since the old pot was the same orange as the wood) and its lantern (`shelfLantern`, hand-drawn, casting the lantern light the shelf used to cast) stand in them as `onTop` pieces. Older saves get both on their low shelf, or into storage with it.
+**Reason:** Tom wants every small thing to be movable, and the old pot and lantern were blurred into the shelf's wood.

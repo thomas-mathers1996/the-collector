@@ -38,6 +38,8 @@ export type DecorId =
   | 'foxFigure'
   | 'bearFigure'
   | 'dogFigure'
+  | 'flowerPot'
+  | 'shelfLantern'
   | 'stool'
   | 'deskChair'
   | 'pouf'
@@ -170,7 +172,7 @@ export const FURNITURE_DEFS: readonly FurnitureDef[] = [
   def({ id: 'tallPlant', name: 'Plant by the shelf', kind: 'free', footprint: { w: 2, h: 2 }, sprite: sprite(-2, -16, 20, 32), storable: true }),
   def({ id: 'deskChair', name: 'Desk chair', kind: 'free', footprint: { w: 2, h: 2 }, sprite: sprite(-2, 0, 20, 16), storable: true, walkable: true }),
   def({ id: 'stool', name: 'Stool', kind: 'free', footprint: { w: 2, h: 1 }, sprite: sprite(0, -8, 16, 16), storable: true }),
-  def({ id: 'lowShelf', name: 'Low shelf', kind: 'free', footprint: { w: 4, h: 3 }, sprite: sprite(0, -16, 32, 40), storable: true, lights: [{ kind: 'lantern', x: 25, y: 12 }] }),
+  def({ id: 'lowShelf', name: 'Low shelf', kind: 'free', footprint: { w: 4, h: 3 }, sprite: sprite(0, -16, 32, 40), storable: true, slots: [{ x: 8, y: 18 }, { x: 25, y: 18 }] }),
   def({ id: 'plant', name: 'Floor plant', kind: 'free', footprint: { w: 2, h: 1 }, sprite: sprite(-4, -22, 24, 32), storable: true }),
   def({ id: 'pouf', name: 'Pouf', kind: 'free', footprint: { w: 3, h: 2 }, sprite: sprite(-2, -10, 28, 26), storable: true }),
   def({ id: 'cornerPlant', name: 'Corner plant', kind: 'free', footprint: { w: 2, h: 2 }, sprite: sprite(-2, -24, 22, 36), storable: true }),
@@ -179,6 +181,8 @@ export const FURNITURE_DEFS: readonly FurnitureDef[] = [
   def({ id: 'shelfPlant', name: 'Small potted plant', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-6, -14, 12, 14), storable: true }),
   def({ id: 'foxFigure', name: 'Fox figure', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-5, -11, 11, 11), storable: true }),
   def({ id: 'bearFigure', name: 'Bear figure', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-4, -11, 9, 11), storable: true }),
+  def({ id: 'flowerPot', name: 'Flower pot', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-8, -17, 16, 17), storable: true }),
+  def({ id: 'shelfLantern', name: 'Lantern', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-4, -12, 9, 12), storable: true, lights: [{ kind: 'lantern', x: 4, y: 5 }] }),
   def({ id: 'dogFigure', name: 'Dog figure', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-5, -12, 11, 12), storable: true }),
   // Flat on the floor.
   def({ id: 'rug', name: 'Rug', kind: 'flat', footprint: { w: 12, h: 8 }, sprite: sprite(0, 0, 96, 64), storable: true }),
