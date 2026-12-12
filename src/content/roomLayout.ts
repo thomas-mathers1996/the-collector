@@ -62,8 +62,20 @@ export const DEFAULT_LAYOUT: RoomLayout = {
     p(21, 'picture', 29, 0),
     // On the nightstand.
     { uid: 22, def: 'lamp', x: 0, y: 0, on: { uid: 2, slot: 0 } },
+    // In front of the computer desk, where it used to be drawn as part of the desk.
+    p(23, 'deskChair', 12, 7),
   ],
   stored: [],
-  nextUid: 23,
+  nextUid: 24,
 };
 
+
+/**
+ * Where a piece added after saves existed goes in an older save: next to its
+ * partner, at this offset in cells from the partner's top-left. The desk chair
+ * was part of the computer desk's picture until 2026-12-12; its cells lie
+ * inside the desk's old footprint, so an older room stays valid.
+ */
+export const NEW_PIECE_PARTNERS: Partial<Record<FurnitureId, { partner: FurnitureId; dx: number; dy: number }>> = {
+  deskChair: { partner: 'computer', dx: 3, dy: 3 },
+};

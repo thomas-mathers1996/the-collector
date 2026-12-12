@@ -245,12 +245,18 @@ describe('save: version 4 (decorating)', () => {
   });
 
   it('puts the lamp (once part of the nightstand) on the nightstand of a save from before it, or in storage', () => {
-    const withoutLamp = { ...moved, placed: moved.placed.filter((p) => p.def !== 'lamp'), nextUid: 22 };
+    const withoutLamp = { ...moved, placed: moved.placed.filter((p) => p.def !== 'lamp' && p.def !== 'deskChair'), nextUid: 22 };
     expect(loadProfile(saveText({ room: withoutLamp }))).toMatchObject({ profile: { room: moved }, status: 'loaded', notes: [] });
     const noNightstand = { ...withoutLamp, placed: withoutLamp.placed.filter((p) => p.def !== 'nightstand'), stored: ['plant', 'nightstand'] };
     const result = loadProfile(saveText({ room: noNightstand }));
     expect(result.profile.room.stored).toEqual(['plant', 'nightstand', 'lamp']);
     expect(result.notes).toEqual([]);
+  });
+
+  it('puts the desk chair (once part of the computer desk) in front of the computer in a save from before it', () => {
+    const computer = { ...moved, placed: moved.placed.filter((p) => p.def !== 'deskChair').map((p) => (p.def === 'computer' ? { ...p, x: 15, y: 13 } : p)), nextUid: 23 };
+    const chair = loadProfile(saveText({ room: computer })).profile.room.placed.find((p) => p.def === 'deskChair');
+    expect(chair).toEqual({ uid: 23, def: 'deskChair', x: 18, y: 16 });
   });
 
   it('upgrades a version 3 save to the default room, keeping everything else', () => {

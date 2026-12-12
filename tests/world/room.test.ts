@@ -52,7 +52,7 @@ describe('room layout (GDD §3)', () => {
     const onGrid = (v: number): boolean => v % GRID === 0;
     for (const piece of FURNITURE) {
       const c = piece.collision;
-      expect(c === null, piece.id).toBe(piece.placement !== 'floor');
+      expect(c === null, piece.id).toBe(piece.placement !== 'floor' || piece.id === 'deskChair');
       if (c !== null) expect([c.x, c.y, c.width, c.height].every(onGrid), piece.id).toBe(true);
       if (piece.placement === 'wall') expect(piece.sprite.y + piece.sprite.height <= ROOM.floor.y, piece.id).toBe(true);
     }
@@ -88,7 +88,7 @@ describe('movement', () => {
   it('stops flush against furniture and walls', () => {
     const computer = spotFor('computer');
     const atComputer = move(computer, 'up', 100);
-    expect(hitbox(atComputer).y).toBe(64);
+    expect(hitbox(atComputer).y).toBe(56);
     expect(move({ x: 100, y: 150 }, 'left', 500).x - 7).toBe(ROOM.floor.x);
     expect(move({ x: 100, y: 100 }, 'down', 500).y).toBe(ROOM.floor.y + ROOM.floor.height);
     // Pushing into something already touched goes nowhere.

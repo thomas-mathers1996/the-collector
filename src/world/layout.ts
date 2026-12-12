@@ -102,7 +102,7 @@ export function resolveLayout(layout: RoomLayout): ResolvedRoom {
       const turn = placed.turn ?? 'down';
       const footprint = footprintRect(def, placed.x, placed.y, turn);
       const placement = placementOf(def.kind);
-      return { def, placed, turn, footprint, placement, collision: placement === 'floor' ? footprint : null };
+      return { def, placed, turn, footprint, placement, collision: placement === 'floor' && def.walkable !== true ? footprint : null };
     });
   const solid = solidsOf(base);
   const reachable = reachableFrom(DOOR_SPOT, solid);

@@ -6,7 +6,7 @@ import { deckCounts } from './deck';
 import { DISPLAY_SLOTS } from './display';
 import { startingProfile, type Profile, type RivalRecord } from './profile';
 import { FURNITURE_DEFS, furnitureDef, INTERACTABLE_IDS, slotsFor, turnsOf, type FurnitureId, type Turn } from '../content/furniture';
-import { DEFAULT_LAYOUT, type PlacedPiece, type RoomLayout } from '../content/roomLayout';
+import { DEFAULT_LAYOUT, NEW_PIECE_PARTNERS, type PlacedPiece, type RoomLayout } from '../content/roomLayout';
 
 /**
  * The local save (GDD §8: versioned, safe with missing or invalid data).
@@ -352,7 +352,12 @@ function addNewPieces(placed: PlacedPiece[], stored: FurnitureId[], nextUid: num
     const host = defaultHost === undefined ? undefined : placed.find((p) => p.def === defaultHost.def && p.on === undefined);
     const fits = (h: PlacedPiece, slot: number): boolean =>
       slotsFor(furnitureDef(h.def), h.turn ?? 'down')[slot] !== undefined && !placed.some((p) => p.on?.uid === h.uid && p.on.slot === slot);
-    if (host !== undefined && on !== undefined && fits(host, on.slot)) {
+    const partnerRule = NEW_PIECE_PARTNERS[piece.def];
+    const partner = partnerRule === undefined ? undefined : placed.find((p) => p.def === partnerRule.partner && p.on === undefined && (p.turn ?? 'down') === 'down');
+    if (partnerRule !== undefined && partner !== undefined) {
+      placed.push({ uid, def: piece.def, x: partner.x + partnerRule.dx, y: partner.y + partnerRule.dy });
+      uid += 1;
+    } else if (host !== undefined && on !== undefined && fits(host, on.slot)) {
       placed.push({ uid, def: piece.def, x: 0, y: 0, on: { uid: host.uid, slot: on.slot } });
       uid += 1;
     } else {

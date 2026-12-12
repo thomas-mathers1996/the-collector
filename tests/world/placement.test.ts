@@ -81,7 +81,7 @@ describe('the default layout', () => {
 
   it('works out the use spots of the hand-placed room before the grid (the card table now covers its legs)', () => {
     expect(spotFor('bed')).toEqual({ x: 16, y: 92, facing: 'up' });
-    expect(spotFor('computer')).toEqual({ x: 104, y: 76, facing: 'up' });
+    expect(spotFor('computer')).toEqual({ x: 104, y: 68, facing: 'up' });
     expect(spotFor('bookshelf')).toEqual({ x: 164, y: 68, facing: 'up' });
     expect(spotFor('cabinet')).toEqual({ x: 204, y: 68, facing: 'up' });
     expect(spotFor('desk')).toEqual({ x: 224, y: 132, facing: 'up' });
@@ -103,7 +103,7 @@ describe('placement rules (docs/ROOM_PLACEMENT_PLAN.md §4)', () => {
     expect(refusalOf(movePiece(L, uidOf(L, 'nightstand'), 5, 6))).toBe('accepted');
     expect(refusalOf(movePiece(L, uidOf(L, 'bookshelf'), 12, 18))).toBe('accepted');
     expect(refusalOf(movePiece(L, uidOf(L, 'bed'), 0, 5))).toBe('accepted');
-    expect(refusalOf(movePiece(L, uidOf(L, 'computer'), 4, 18))).toBe('overlaps');
+    expect(refusalOf(movePiece(L, uidOf(L, 'computer'), 4, 19))).toBe('overlaps');
   });
 
   it('keeps wall pieces on the wall and floor pieces on the floor', () => {
@@ -129,7 +129,7 @@ describe('placement rules (docs/ROOM_PLACEMENT_PLAN.md §4)', () => {
   });
 
   it('refuses a move that blocks the only way to use a piece', () => {
-    const result = movePiece(L, uidOf(L, 'pouf'), 12, 9);
+    const result = movePiece(L, uidOf(L, 'pouf'), 12, 8);
     expect(result).toEqual({ ok: false, refusal: { reason: 'blocks_path', cutOff: 'computer' } });
     if (!result.ok) expect(refusalText(result.refusal)).toBe('That would block the way to the computer desk.');
   });
@@ -335,5 +335,18 @@ describe('furniture sized for the chibi player (2026-12-11)', () => {
     // Before the first resize, and between the first and second (each piece keeps its top-left cell and shrinks).
     expect(layoutProblems(withPositions({ nightstand: [5, 4], desk: [24, 10], stool: [22, 13], lowShelf: [1, 20] }))).toEqual([]);
     expect(layoutProblems(withPositions({ nightstand: [4, 4], desk: [25, 11], stool: [22, 14], lowShelf: [1, 21] }))).toEqual([]);
+  });
+});
+
+describe('the desk chair (split from the computer desk, 2026-12-12)', () => {
+  it('stands where the player uses the computer without blocking them, but not on other standing pieces', () => {
+    const room = resolveLayout(DEFAULT_LAYOUT);
+    const chair = room.pieces.find((p) => p.id === 'deskChair');
+    const spot = spotFor('computer', room);
+    expect(chair?.collision).toBeNull();
+    expect(chair !== undefined && spot.x >= chair.footprint.x && spot.x <= chair.footprint.x + chair.footprint.width && spot.y >= chair.footprint.y).toBe(true);
+    expect(facingTarget(spot, spot.facing, room.pieces)).toBe('computer');
+    expect(refusalOf(movePiece(DEFAULT_LAYOUT, uidOf(DEFAULT_LAYOUT, 'deskChair'), 10, 5))).toBe('overlaps');
+    expect(refusalOf(movePiece(DEFAULT_LAYOUT, uidOf(DEFAULT_LAYOUT, 'deskChair'), 12, 12))).toBe('accepted');
   });
 });

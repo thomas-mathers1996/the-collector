@@ -34,6 +34,7 @@ export type DecorId =
   | 'nightstand'
   | 'lamp'
   | 'stool'
+  | 'deskChair'
   | 'pouf'
   | 'cushion'
   | 'lowShelf'
@@ -129,6 +130,8 @@ export interface FurnitureDef {
   anchors?: PieceAnchors;
   /** True for a piece that never moves (the doormat in the doorway). */
   fixed?: boolean;
+  /** True for a standing piece the player can walk through (the desk chair, so it can stand where the player uses the desk). It still may not overlap other standing pieces. */
+  walkable?: boolean;
   /** Where `onTop` pieces can stand on this one, in sprite pixels of the down-facing sprite: the point under the middle of each one's base. */
   slots?: readonly SpritePoint[];
 }
@@ -149,7 +152,7 @@ export const FURNITURE_DEFS: readonly FurnitureDef[] = [
   // The five pieces with a job.
   def({ id: 'bed', name: 'Bed', kind: 'free', footprint: { w: 4, h: 6 }, sprite: sprite(0, 0, 32, 48), use: { prompt: 'Sleep', sides: ['front', 'right'] }, storable: false,
     turned: { left: sprite(0, 0, 48, 32), up: sprite(0, 0, 32, 48), right: sprite(0, 0, 48, 32) } }),
-  def({ id: 'computer', name: 'Computer desk', kind: 'free', footprint: { w: 8, h: 4 }, sprite: sprite(0, -8, 64, 40), use: { prompt: 'Use the computer', sides: ['front'] }, storable: false,
+  def({ id: 'computer', name: 'Computer desk', kind: 'free', footprint: { w: 8, h: 3 }, sprite: sprite(0, -8, 64, 32), use: { prompt: 'Use the computer', sides: ['front'] }, storable: false,
     lights: [{ kind: 'lantern', x: 54, y: 13 }, { kind: 'screen', x: 31, y: 9 }], anchors: { cursor: { x: 33, y: 8, width: 2, height: 2 } } }),
   def({ id: 'bookshelf', name: 'Binder shelf', kind: 'free', footprint: { w: 5, h: 3 }, sprite: sprite(0, -20, 40, 44), use: { prompt: 'Open the binder', sides: ['front'] }, storable: false, lights: [{ kind: 'shelfGlow' }] }),
   def({ id: 'cabinet', name: 'Box shelf', kind: 'free', footprint: { w: 5, h: 3 }, sprite: sprite(0, -20, 40, 44), use: { prompt: 'Look at the display cabinet', sides: ['front'] }, storable: false, lights: [{ kind: 'shelfGlow' }] }),
@@ -158,6 +161,7 @@ export const FURNITURE_DEFS: readonly FurnitureDef[] = [
   // Standing decoration.
   def({ id: 'nightstand', name: 'Nightstand', kind: 'free', footprint: { w: 2, h: 2 }, sprite: sprite(0, -8, 16, 24), storable: true, slots: [{ x: 8, y: 6 }] }),
   def({ id: 'tallPlant', name: 'Plant by the shelf', kind: 'free', footprint: { w: 2, h: 2 }, sprite: sprite(-2, -16, 20, 32), storable: true }),
+  def({ id: 'deskChair', name: 'Desk chair', kind: 'free', footprint: { w: 3, h: 1 }, sprite: sprite(-3, -8, 20, 16), storable: true, walkable: true }),
   def({ id: 'stool', name: 'Stool', kind: 'free', footprint: { w: 2, h: 1 }, sprite: sprite(0, -8, 16, 16), storable: true }),
   def({ id: 'lowShelf', name: 'Low shelf', kind: 'free', footprint: { w: 4, h: 3 }, sprite: sprite(0, -16, 32, 40), storable: true, lights: [{ kind: 'lantern', x: 25, y: 12 }] }),
   def({ id: 'plant', name: 'Floor plant', kind: 'free', footprint: { w: 2, h: 1 }, sprite: sprite(-4, -22, 24, 32), storable: true }),
