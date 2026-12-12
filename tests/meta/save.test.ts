@@ -245,7 +245,7 @@ describe('save: version 4 (decorating)', () => {
   });
 
   it('puts the lamp (once part of the nightstand) on the nightstand of a save from before it, or in storage', () => {
-    const withoutLamp = { ...moved, placed: moved.placed.filter((p) => p.def !== 'lamp' && p.def !== 'deskChair'), nextUid: 22 };
+    const withoutLamp = { ...moved, placed: moved.placed.filter((p) => p.uid < 22), nextUid: 22 };
     expect(loadProfile(saveText({ room: withoutLamp }))).toMatchObject({ profile: { room: moved }, status: 'loaded', notes: [] });
     const noNightstand = { ...withoutLamp, placed: withoutLamp.placed.filter((p) => p.def !== 'nightstand'), stored: ['plant', 'nightstand'] };
     const result = loadProfile(saveText({ room: noNightstand }));
@@ -254,13 +254,25 @@ describe('save: version 4 (decorating)', () => {
   });
 
   it('puts the desk chair (once part of the computer desk) in front of the computer in a save from before it', () => {
-    const computer = { ...moved, placed: moved.placed.filter((p) => p.def !== 'deskChair').map((p) => (p.def === 'computer' ? { ...p, x: 15, y: 13 } : p)), nextUid: 23 };
+    const computer = { ...moved, placed: moved.placed.filter((p) => p.uid < 23).map((p) => (p.def === 'computer' ? { ...p, x: 15, y: 13 } : p)), nextUid: 23 };
     const chair = loadProfile(saveText({ room: computer })).profile.room.placed.find((p) => p.def === 'deskChair');
     expect(chair).toEqual({ uid: 23, def: 'deskChair', x: 18, y: 16 });
     const blocked = { ...computer, placed: computer.placed.map((p) => (p.def === 'stool' ? { ...p, x: 18, y: 17 } : p)) };
     const result = loadProfile(saveText({ room: blocked })).profile.room;
     expect(result.placed.some((p) => p.def === 'deskChair')).toBe(false);
     expect(result.stored).toContain('deskChair');
+  });
+
+  it('puts the plant and figures (once part of the two shelves) on their shelves in a save from before them', () => {
+    const before = { ...moved, placed: moved.placed.filter((p) => p.uid < 24), nextUid: 24 };
+    const room = loadProfile(saveText({ room: before })).profile.room;
+    const shelfUid = (def: string): number | undefined => room.placed.find((p) => p.def === def)?.uid;
+    const on = (def: string) => room.placed.find((p) => p.def === def)?.on;
+    expect(on('shelfPlant')).toEqual({ uid: shelfUid('bookshelf'), slot: 0 });
+    expect(on('foxFigure')).toEqual({ uid: shelfUid('bookshelf'), slot: 1 });
+    expect(on('bearFigure')).toEqual({ uid: shelfUid('cabinet'), slot: 0 });
+    expect(on('dogFigure')).toEqual({ uid: shelfUid('cabinet'), slot: 1 });
+    expect(room).toEqual(moved);
   });
 
   it('upgrades a version 3 save to the default room, keeping everything else', () => {

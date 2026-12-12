@@ -37,6 +37,7 @@ describe('furniture catalogue (docs/ROOM_PLACEMENT_PLAN.md §3)', () => {
   it('has each piece once, every sprite overhanging its footprint only upwards (or a few pixels)', () => {
     expect(new Set(FURNITURE_DEFS.map((d) => d.id)).size).toBe(FURNITURE_DEFS.length);
     for (const def of FURNITURE_DEFS) {
+      if (def.kind === 'onTop') continue; // drawn just in front of its host, so its footprint is unused
       const foot = footprintRect(def, 0, 0);
       const sprite = spriteRect(def, 0, 0);
       expect(foot.x - sprite.x, def.id).toBeLessThanOrEqual(MAX_SPRITE_OVERHANG);
@@ -215,7 +216,7 @@ describe('turning pieces (the bed, 2026-12-08)', () => {
   });
 
   it('gives every turned sprite its footprint size or more, overhanging only upwards', () => {
-    for (const def of FURNITURE_DEFS) {
+    for (const def of FURNITURE_DEFS.filter((d) => d.kind !== 'onTop')) {
       for (const turn of turnsOf(def)) {
         const foot = footprintRect(def, 0, 0, turn);
         const sprite = spriteRect(def, 0, 0, turn);

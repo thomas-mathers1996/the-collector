@@ -9,6 +9,7 @@
  * A sprite may rise above its footprint (a shelf's front face, a plant's
  * leaves) and overhang it sideways or downwards by at most
  * `MAX_SPRITE_OVERHANG` pixels, so drawing by the floor line stays right.
+ * An `onTop` piece is exempt: it is drawn just in front of its host.
  *
  * Ids are stable: once a layout is saved they are never renamed (like card ids).
  */
@@ -33,6 +34,10 @@ export function isInteractableId(id: string): id is InteractableId {
 export type DecorId =
   | 'nightstand'
   | 'lamp'
+  | 'shelfPlant'
+  | 'foxFigure'
+  | 'bearFigure'
+  | 'dogFigure'
   | 'stool'
   | 'deskChair'
   | 'pouf'
@@ -154,8 +159,10 @@ export const FURNITURE_DEFS: readonly FurnitureDef[] = [
     turned: { left: sprite(0, 0, 48, 32), up: sprite(0, 0, 32, 48), right: sprite(0, 0, 48, 32) } }),
   def({ id: 'computer', name: 'Computer desk', kind: 'free', footprint: { w: 8, h: 3 }, sprite: sprite(0, -8, 64, 32), use: { prompt: 'Use the computer', sides: ['front'] }, storable: false,
     lights: [{ kind: 'lantern', x: 54, y: 13 }, { kind: 'screen', x: 31, y: 9 }], anchors: { cursor: { x: 33, y: 8, width: 2, height: 2 } } }),
-  def({ id: 'bookshelf', name: 'Binder shelf', kind: 'free', footprint: { w: 5, h: 3 }, sprite: sprite(0, -20, 40, 44), use: { prompt: 'Open the binder', sides: ['front'] }, storable: false, lights: [{ kind: 'shelfGlow' }] }),
-  def({ id: 'cabinet', name: 'Box shelf', kind: 'free', footprint: { w: 5, h: 3 }, sprite: sprite(0, -20, 40, 44), use: { prompt: 'Look at the display cabinet', sides: ['front'] }, storable: false, lights: [{ kind: 'shelfGlow' }] }),
+  def({ id: 'bookshelf', name: 'Binder shelf', kind: 'free', footprint: { w: 5, h: 3 }, sprite: sprite(0, -20, 40, 44), use: { prompt: 'Open the binder', sides: ['front'] }, storable: false, lights: [{ kind: 'shelfGlow' }],
+    slots: [{ x: 14, y: 13 }, { x: 33, y: 13 }] }),
+  def({ id: 'cabinet', name: 'Box shelf', kind: 'free', footprint: { w: 5, h: 3 }, sprite: sprite(0, -20, 40, 44), use: { prompt: 'Look at the display cabinet', sides: ['front'] }, storable: false, lights: [{ kind: 'shelfGlow' }],
+    slots: [{ x: 13, y: 13 }, { x: 30, y: 13 }] }),
   def({ id: 'desk', name: 'Card table', kind: 'free', footprint: { w: 4, h: 4 }, sprite: sprite(0, -8, 32, 40), use: { prompt: 'Use the desk', sides: ['front', 'left', 'right', 'back'] }, storable: false,
     anchors: { boosters: { x: 18, y: 6, width: 10, height: 8 } }, slots: [{ x: 8, y: 12 }, { x: 8, y: 26 }, { x: 24, y: 26 }] }),
   // Standing decoration.
@@ -169,6 +176,10 @@ export const FURNITURE_DEFS: readonly FurnitureDef[] = [
   def({ id: 'cornerPlant', name: 'Corner plant', kind: 'free', footprint: { w: 2, h: 2 }, sprite: sprite(-2, -24, 22, 36), storable: true }),
   // On top of other pieces.
   def({ id: 'lamp', name: 'Lamp', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-4, -11, 8, 11), storable: true, lights: [{ kind: 'lantern', x: 4, y: 4 }] }),
+  def({ id: 'shelfPlant', name: 'Small potted plant', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-6, -14, 12, 14), storable: true }),
+  def({ id: 'foxFigure', name: 'Fox figure', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-5, -11, 11, 11), storable: true }),
+  def({ id: 'bearFigure', name: 'Bear figure', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-4, -11, 9, 11), storable: true }),
+  def({ id: 'dogFigure', name: 'Dog figure', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-5, -12, 11, 12), storable: true }),
   // Flat on the floor.
   def({ id: 'rug', name: 'Rug', kind: 'flat', footprint: { w: 12, h: 8 }, sprite: sprite(0, 0, 96, 64), storable: true }),
   def({ id: 'cushion', name: 'Floor cushion', kind: 'flat', footprint: { w: 3, h: 3 }, sprite: sprite(0, 2, 24, 18), storable: true }),

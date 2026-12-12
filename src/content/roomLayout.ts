@@ -64,9 +64,14 @@ export const DEFAULT_LAYOUT: RoomLayout = {
     { uid: 22, def: 'lamp', x: 0, y: 0, on: { uid: 2, slot: 0 } },
     // In front of the computer desk, where it used to be drawn as part of the desk.
     p(23, 'deskChair', 12, 7),
+    // On the two back-wall shelves (part of their pictures until 2026-12-12).
+    { uid: 24, def: 'shelfPlant', x: 0, y: 0, on: { uid: 4, slot: 0 } },
+    { uid: 25, def: 'foxFigure', x: 0, y: 0, on: { uid: 4, slot: 1 } },
+    { uid: 26, def: 'bearFigure', x: 0, y: 0, on: { uid: 5, slot: 0 } },
+    { uid: 27, def: 'dogFigure', x: 0, y: 0, on: { uid: 5, slot: 1 } },
   ],
   stored: [],
-  nextUid: 24,
+  nextUid: 28,
 };
 
 
