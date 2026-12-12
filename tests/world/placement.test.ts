@@ -129,7 +129,10 @@ describe('placement rules (docs/ROOM_PLACEMENT_PLAN.md §4)', () => {
   });
 
   it('refuses a move that blocks the only way to use a piece', () => {
-    const result = movePiece(L, uidOf(L, 'pouf'), 12, 8);
+    // The desk chair stands where the player uses the computer; move it away first.
+    const away = movePiece(L, uidOf(L, 'deskChair'), 20, 14);
+    if (!away.ok) throw new Error(refusalText(away.refusal));
+    const result = movePiece(away.layout, uidOf(L, 'pouf'), 12, 8);
     expect(result).toEqual({ ok: false, refusal: { reason: 'blocks_path', cutOff: 'computer' } });
     if (!result.ok) expect(refusalText(result.refusal)).toBe('That would block the way to the computer desk.');
   });

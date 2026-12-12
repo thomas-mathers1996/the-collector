@@ -257,6 +257,10 @@ describe('save: version 4 (decorating)', () => {
     const computer = { ...moved, placed: moved.placed.filter((p) => p.def !== 'deskChair').map((p) => (p.def === 'computer' ? { ...p, x: 15, y: 13 } : p)), nextUid: 23 };
     const chair = loadProfile(saveText({ room: computer })).profile.room.placed.find((p) => p.def === 'deskChair');
     expect(chair).toEqual({ uid: 23, def: 'deskChair', x: 18, y: 16 });
+    const blocked = { ...computer, placed: computer.placed.map((p) => (p.def === 'stool' ? { ...p, x: 18, y: 17 } : p)) };
+    const result = loadProfile(saveText({ room: blocked })).profile.room;
+    expect(result.placed.some((p) => p.def === 'deskChair')).toBe(false);
+    expect(result.stored).toContain('deskChair');
   });
 
   it('upgrades a version 3 save to the default room, keeping everything else', () => {

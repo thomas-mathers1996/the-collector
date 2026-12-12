@@ -161,7 +161,7 @@ export const FURNITURE_DEFS: readonly FurnitureDef[] = [
   // Standing decoration.
   def({ id: 'nightstand', name: 'Nightstand', kind: 'free', footprint: { w: 2, h: 2 }, sprite: sprite(0, -8, 16, 24), storable: true, slots: [{ x: 8, y: 6 }] }),
   def({ id: 'tallPlant', name: 'Plant by the shelf', kind: 'free', footprint: { w: 2, h: 2 }, sprite: sprite(-2, -16, 20, 32), storable: true }),
-  def({ id: 'deskChair', name: 'Desk chair', kind: 'free', footprint: { w: 3, h: 1 }, sprite: sprite(-3, -8, 20, 16), storable: true, walkable: true }),
+  def({ id: 'deskChair', name: 'Desk chair', kind: 'free', footprint: { w: 2, h: 2 }, sprite: sprite(-2, 0, 20, 16), storable: true, walkable: true }),
   def({ id: 'stool', name: 'Stool', kind: 'free', footprint: { w: 2, h: 1 }, sprite: sprite(0, -8, 16, 16), storable: true }),
   def({ id: 'lowShelf', name: 'Low shelf', kind: 'free', footprint: { w: 4, h: 3 }, sprite: sprite(0, -16, 32, 40), storable: true, lights: [{ kind: 'lantern', x: 25, y: 12 }] }),
   def({ id: 'plant', name: 'Floor plant', kind: 'free', footprint: { w: 2, h: 1 }, sprite: sprite(-4, -22, 24, 32), storable: true }),

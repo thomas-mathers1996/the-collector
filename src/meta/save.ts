@@ -343,6 +343,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * top of the same kind of piece), otherwise into storage. Changes `placed`
  * and `stored`; no note, since nothing of the player's was lost.
  */
+/** Whether two standing pieces' footprints share a cell (the placement rules proper live in `world`). */
+function standsOn(a: PlacedPiece, b: PlacedPiece): boolean {
+  const cells = (p: PlacedPiece): { x: number; y: number; w: number; h: number } | null => {
+    const def = furnitureDef(p.def);
+    if (p.on !== undefined || (def.kind !== 'free' && def.kind !== 'backWall' && def.kind !== 'corner')) return null;
+    const sideways = p.turn === 'left' || p.turn === 'right';
+    return { x: p.x, y: p.y, w: sideways ? def.footprint.h : def.footprint.w, h: sideways ? def.footprint.w : def.footprint.h };
+  };
+  const r = cells(a);
+  const q = cells(b);
+  return r !== null && q !== null && r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h;
+}
+
 function addNewPieces(placed: PlacedPiece[], stored: FurnitureId[], nextUid: number): void {
   let uid = Math.max(nextUid, ...placed.map((p) => p.uid + 1));
   for (const piece of DEFAULT_LAYOUT.placed) {
@@ -354,8 +367,9 @@ function addNewPieces(placed: PlacedPiece[], stored: FurnitureId[], nextUid: num
       slotsFor(furnitureDef(h.def), h.turn ?? 'down')[slot] !== undefined && !placed.some((p) => p.on?.uid === h.uid && p.on.slot === slot);
     const partnerRule = NEW_PIECE_PARTNERS[piece.def];
     const partner = partnerRule === undefined ? undefined : placed.find((p) => p.def === partnerRule.partner && p.on === undefined && (p.turn ?? 'down') === 'down');
-    if (partnerRule !== undefined && partner !== undefined) {
-      placed.push({ uid, def: piece.def, x: partner.x + partnerRule.dx, y: partner.y + partnerRule.dy });
+    const besidePartner = partnerRule === undefined || partner === undefined ? undefined : { uid, def: piece.def, x: partner.x + partnerRule.dx, y: partner.y + partnerRule.dy };
+    if (besidePartner !== undefined && !placed.some((p) => standsOn(p, besidePartner))) {
+      placed.push(besidePartner);
       uid += 1;
     } else if (host !== undefined && on !== undefined && fits(host, on.slot)) {
       placed.push({ uid, def: piece.def, x: 0, y: 0, on: { uid: host.uid, slot: on.slot } });
