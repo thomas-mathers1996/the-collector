@@ -17,3 +17,6 @@ Thumbs.db
 
 # Visual references: third-party images for inspiration only, never game assets
 references/
+
+# Art drop-in scratch (npm run art:import)
+art/inbox/
