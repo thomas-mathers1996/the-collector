@@ -92,6 +92,8 @@ Each source folder has its own `CLAUDE.md` with the detailed rules for that area
 | `docs/OPEN_QUESTIONS.md` | Design questions still open (stalemates, shield and poison balance) |
 | `docs/DECISIONS.md` | Every decision with its reason and sim results (large: search it, don't read it whole) |
 
+Step-by-step procedures are project skills in `.claude/skills/`, loaded only when needed: `room-sprite` (adding or resizing furniture art), `balance-sim` (running and reporting sims), `merge-milestone` (finishing a branch) and `tom-pc` (working on Tom's PC checkout).
+
 ### Engine essentials (apply everywhere)
 
 - `BattleState` is plain JSON-serialisable data, including the RNG state. `applyAction` never mutates its input and returns an error, changing nothing, for an illegal action.
