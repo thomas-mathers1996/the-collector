@@ -2,6 +2,8 @@
 
 Status: **draft v0.2 (2026-12-05)**, main room references added in §2. First written from an analysis of the 14 images in `references/`. It applies to all art and UI work. Treat every value here as a starting proposal and tune it once real art exists (GDD Phases 5–6).
 
+> **Making art:** the practical rules, the furniture size standard, the palette and the art tools (`art:import`, `art:check`, hot reload) are in `art/README.md`. Where a size or colour here differs, `art/README.md` and `art/style.json` are current.
+
 ## Ground rules
 
 - The images in `references/` are **inspiration only**. They are other studios' and people's work. Never put them, or traced or edited versions of them, into the game, the build or any public material. The folder is git-ignored, so it is not in the GitHub backup. The originals are also kept in the user's Downloads folder.

@@ -7,7 +7,7 @@ Core instructions for working on this project. Read this at the start of every s
 The Collector is a cosy single-player 2D pixel-art game. The whole world is one bedroom. From their computer the player duels fictional rivals in a 1v1 deckbuilding card game, earns coins, opens booster packs and improves a 15-card deck. The MVP is complete when the player can beat the champion and keep playing.
 
 - **Primary design document:** `THE_COLLECTOR_MVP.md` (the GDD). It is the design baseline.
-- **Style guide:** `STYLE_GUIDE.md` (with `STYLE_GUIDE_palette.png`) sets the visual direction, palette, pixel scale, character design and UI references. Read it before any art or UI work. The reference images it cites are in `references/`. They are inspiration only, are git-ignored, and must never be used as game assets.
+- **Style guide:** `STYLE_GUIDE.md` (with `STYLE_GUIDE_palette.png`) sets the visual direction, palette, pixel scale, character design and UI references. Read it before any art or UI work. The practical art rules, size standard, palette and art tools are in `art/README.md` (numbers in `art/style.json`). The reference images it cites are in `references/`. They are inspiration only, are git-ignored, and must never be used as game assets.
 - Anything the GDD marks as *suggested* or *proposed* (numbers, card effects, rewards, deck limits, unlocks) is a working default to tune, not a fixed requirement.
 - **The question to answer first:** is a duel against another card player enjoyable on its own, and does it make the player want to discover new combinations?
 
@@ -113,6 +113,9 @@ Step-by-step procedures are project skills in `.claude/skills/`, loaded only whe
 | `npm run lint` | Run ESLint, including the architecture boundary rules |
 | `npm run build` | Make a production build in `dist/` |
 | `npm run preview` | Serve the production build |
+| `npm run art:check` | Check every room sprite's size, transparency, colours and palette (`art/README.md`; size errors also fail `npm test`) |
+| `npm run art:import -- <image.png> <id>` | Clean, trim and check a raw image, write it as a room sprite and make a ×6 compare in `art/inbox/out/` (`art/README.md`) |
+| `npm run art:palette` | Export the art palette (`art/style.json`) for drawing apps as `art/palette.gpl` and `art/palette.png` |
 | `npm run sim` | Run headless AI-vs-AI matches and print summary statistics. Options: `-- --games N --seed S --decks id,id --noise on|off --rules key=value,...` (for example `--rules startingHealth=60`). `-- --rivals [--player-decks id,...]` instead plays each rival, with its own deck and AI, against each player deck (played by Max's AI). Both modes end with health checks: first-player rate, match length, largest hand, plays per turn and burst damage. `-- --economy [--careers N --max-matches N --policy push|smart|both --player-ai rivalId --eval-games N]` plays whole careers from a fresh save (real rewards, boosters, deck rebuilt from owned cards) and reports matches to each unlock, the champion, all cards and a full playset, coins per match and new cards per booster (`scripts/economy.ts`; about 4 minutes at the defaults) |
 
 ## Testing guidelines

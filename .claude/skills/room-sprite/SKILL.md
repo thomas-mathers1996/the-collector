@@ -10,7 +10,7 @@ How a furniture sprite gets into the bedroom. Read `src/world/CLAUDE.md` and `sr
 ## Before you start
 
 - Room art has one owning thread and branch (see "Current status" in the root `CLAUDE.md`). Don't commit room files from another thread; message that thread instead.
-- Sizes follow the player-relative size standard (the player is about 22×30): https://claude.ai/artifact/L5Aq6NrM5DWp6bywG5gRJU. The def's `footprint` (8-pixel cells) and `sprite` (room pixels) in `src/content/furniture.ts` are the truth.
+- Read `art/README.md` (the art bible). Sizes follow the player-relative size standard in `art/style.json` (`sizeTypes`); background: https://claude.ai/artifact/L5Aq6NrM5DWp6bywG5gRJU. The def's `footprint` (8-pixel cells) and `sprite` (room pixels) in `src/content/furniture.ts` are the truth.
 
 ## What works, and what doesn't (Tom's verdicts)
 
@@ -24,8 +24,8 @@ How a furniture sprite gets into the bedroom. Read `src/world/CLAUDE.md` and `sr
 1. Read the piece's def in `src/content/furniture.ts`: `sprite` size and offset, `footprint`, `lights`, `anchors`, `turned` views and `onTop` slots that depend on the art.
 2. Make the PNG exactly the `sprite` size, 1 pixel per room pixel, transparent background, no floor and no shadow (the game draws shadows and glows from `lights`). Outline dark brown, light from the top left. PixelLab settings and prompt style lines are in `docs/ROOM_ART_PLAN.md` §8.
 3. Snap AI output to a true pixel grid with `npm run art:snap -- <input.png> <outDir> [colours] [columns]` when the pixels are uneven.
-4. Save it as `src/game/room/sprites/<id>.png` (turned views `<id>-<turn>.png`). Keep raw generations and crops under `art/room/<topic>/`, not in `sprites/`.
+4. Bring it in with `npm run art:import -- <image.png> <id>[-<turn>]` (add `--pad`, `--palette` or `--dry` as needed): it removes a flat background, trims, checks the size, writes `src/game/room/sprites/<id>.png` and makes `art/inbox/out/<id>-compare.png` (old, new, beside the player, ×6). Keep raw generations in `art/inbox/` or `art/room/<topic>/`, not in `sprites/`.
 5. If the size changed: update `sprite` and `footprint`, then check anchors, lights and `onTop` slots still sit on the art, and that the default layout still passes the placement tests.
-6. Run the game (`npm run dev`) and check the console: `roomSprites.ts` warns when a PNG's size differs from its def.
-7. Show Tom a comparison before committing: old and new at ×6 side by side, plus a room screenshot at ×3 next to the player. Save these under `/mnt/project-files/<topic>/` and attach them.
+6. Run `npm run art:check`: errors must be fixed; judge the warnings (colours, palette, stray pixels, size standard). With `npm run dev` running, saved sprites appear in the open room at once.
+7. Show Tom the compare image before committing, plus a room screenshot at ×3. Save these under `/mnt/project-files/<topic>/` and attach them.
 8. Run typecheck, lint, tests and build, then commit (`room: ...`) and push.
