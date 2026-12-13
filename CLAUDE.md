@@ -113,10 +113,16 @@ Step-by-step procedures are project skills in `.claude/skills/`, loaded only whe
 | `npm run lint` | Run ESLint, including the architecture boundary rules |
 | `npm run build` | Make a production build in `dist/` |
 | `npm run preview` | Serve the production build |
+| `npm run shots` | Screenshot every screen the same way each time (fresh save, seeded randomness) into `shots/current/`. Options: `-- --out <dir> --root <project dir> --only room,title`. Needs `npx playwright install chromium` once per machine |
+| `npm run shots:review -- <before> <after>` | Compare two screenshot runs: a review page (`shots/review/index.html`) with before, after and the changed pixels, most changed first |
 | `npm run art:check` | Check every room sprite's size, transparency, colours and palette (`art/README.md`; size errors also fail `npm test`) |
 | `npm run art:import -- <image.png> <id>` | Clean, trim and check a raw image, write it as a room sprite and make a ×6 compare in `art/inbox/out/` (`art/README.md`) |
 | `npm run art:palette` | Export the art palette (`art/style.json`) for drawing apps as `art/palette.gpl` and `art/palette.png` |
 | `npm run sim` | Run headless AI-vs-AI matches and print summary statistics. Options: `-- --games N --seed S --decks id,id --noise on|off --rules key=value,...` (for example `--rules startingHealth=60`). `-- --rivals [--player-decks id,...]` instead plays each rival, with its own deck and AI, against each player deck (played by Max's AI). Both modes end with health checks: first-player rate, match length, largest hand, plays per turn and burst damage. `-- --economy [--careers N --max-matches N --policy push|smart|both --player-ai rivalId --eval-games N]` plays whole careers from a fresh save (real rewards, boosters, deck rebuilt from owned cards) and reports matches to each unlock, the champion, all cards and a full playset, coins per match and new cards per booster (`scripts/economy.ts`; about 4 minutes at the defaults) |
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs typecheck, lint, tests, build and the art check on every push. On every pull request it screenshots the base branch and the pull request and attaches the review page (artifact `screenshot-review`, with a summary table on the run page). For a visual change, show Tom the review page.
 
 ## Testing guidelines
 
