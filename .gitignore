@@ -20,3 +20,6 @@ references/
 
 # Art drop-in scratch (npm run art:import)
 art/inbox/
+
+# Screenshots and review pages (npm run shots, shots:review)
+shots/
