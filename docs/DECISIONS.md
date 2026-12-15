@@ -1126,3 +1126,7 @@ The font itself stays Pixel Operator (the user's choice in 6.3); only its colour
 
 **Decision:** Claude and GPT (ChatGPT or Codex) both work on the repository under one agent-neutral rulebook, `AGENTS.md` (the file Codex reads by default; `CLAUDE.md` points to it and stays the project rulebook for every agent). Each agent works on its own branches (`claude/<topic>` or `gpt/<topic>`), never commits to another agent's branch or to `main`, claims the files it will change in `docs/OWNERSHIP.md` before starting and never changes files in another agent's active row, runs typecheck, lint, tests and build before every commit, and reaches `main` only through a pull request that Tom approves. Shared files (`CLAUDE.md`, `AGENTS.md`, the decision logs, `docs/OWNERSHIP.md`, `package.json` and its lock file) take small, append-style edits with `main` merged in first.
 **Reason:** Tom asked for rules on how Claude and GPT work together that both can read and follow (2026-12-15). They extend the project's existing thread rules (one thread, one goal, one branch; stay in your lane; checks before commits; merge only with Tom's OK) to a second agent that cannot message Claude directly.
+
+## 2026-12-16 Combat Lab
+
+Use a separate Vite development page and isolated browser storage so experiments can run without loading the career save. Live play and worker batches share one engine adapter for reproducible comparisons. Keep production rules and cards unchanged.
