@@ -20,3 +20,6 @@ references/
 
 # Third-party or personal reference images for the player art (inspiration only)
 art/player/refs/
+
+# Art drop-in scratch (npm run art:import)
+art/inbox/
