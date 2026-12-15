@@ -28,5 +28,5 @@ export {
   useSpot,
 } from './layout';
 export type { PlacedPiece, ResolvedRoom, RoomLayout } from './layout';
-export { candidateCells, layoutProblems, movePiece, pathRefusal, pieceRefusal, placeFromStorage, refusalText, storePiece } from './placement';
+export { candidateCells, layoutProblems, movePiece, pathRefusal, pieceRefusal, placeFromStorage, placeOnTopFromStorage, putOnTop, refusalText, storePiece } from './placement';
 export type { PlaceRefusal, PlaceResult } from './placement';
