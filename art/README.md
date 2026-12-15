@@ -39,6 +39,7 @@ The short, practical rules for every piece of art in The Collector. The numbers 
 | `npm run art:check` | Checks every room sprite. Errors (fail `npm test` too): a file that matches no piece, a size that differs from the def, half-transparent pixels. Warnings: more than 32 colours, more than 5% off the palette, stray single pixels, a def size that is not the size standard for its type |
 | `npm run art:palette` | Exports the palette for drawing apps; `-- --propose 40` prints a new palette reduced from today's sprites |
 | `npm run art:snap -- <image.png> <outDir> [colours] [columns]` | Snaps AI "pixel art" with uneven pixels onto a true pixel grid |
+| F2 in the game (development) | The tweak panel: pick a piece, nudge its sprite offset and lights, try colourways with hue, saturation and brightness sliders; the room redraws at once. **Copy changes** puts a list of what you changed on the clipboard to paste to Claude; nothing is saved, and a reload undoes it. Lighting sliders come after the room branch merges |
 | `npm run dev` | While it runs, saving a PNG in `src/game/room/sprites/` swaps it into the open room within a second, with no page reload (development only). A brand-new file reloads the page |
 
 ## The loop for Tom
@@ -46,4 +47,5 @@ The short, practical rules for every piece of art in The Collector. The numbers 
 1. Run `npm run dev` and open the room.
 2. Draw or edit `src/game/room/sprites/<id>.png` in Aseprite with `art/palette.gpl` loaded, and save: the room updates at once.
 3. Or drop a generated image into `art/inbox/` and run `npm run art:import -- art/inbox/<file>.png <id>`; look at the compare image.
-4. `npm run art:check` before committing.
+4. Press F2 to nudge a piece or try colours; Copy changes and paste the list to Claude.
+5. `npm run art:check` before committing.
