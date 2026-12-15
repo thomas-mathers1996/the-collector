@@ -1,0 +1,74 @@
+# Checks on every push, and screenshots with a review page on every pull request
+# (docs/DECISIONS.md, 2026-12-13).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: Art check (warnings are listed, errors fail)
+        run: npm run art:check -- --quiet
+
+  screenshots:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the pull request
+        uses: actions/checkout@v4
+        with:
+          path: head
+      - name: Check out the base branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            head/package-lock.json
+            base/package-lock.json
+      - run: npm ci
+        working-directory: head
+      - run: npm ci
+        working-directory: base
+      - run: npx playwright install --with-deps chromium
+        working-directory: head
+      - name: Screenshots of the base branch
+        run: npm run shots -- --root ../base --out ../shots/before
+        working-directory: head
+      - name: Screenshots of the pull request
+        run: npm run shots -- --out ../shots/after
+        working-directory: head
+      - name: Review page
+        run: |
+          npm run shots:review -- ../shots/before ../shots/after --out ../shots/review
+          cat ../shots/review/summary.md >> "$GITHUB_STEP_SUMMARY"
+        working-directory: head
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-review
+          path: shots/review
+          retention-days: 14
