@@ -26,3 +26,6 @@ art/inbox/
 
 # Screenshots and review pages (npm run shots, shots:review)
 shots/
+
+# Codex local config (holds API keys)
+.codex/
