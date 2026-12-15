@@ -23,12 +23,12 @@ const LIGHT_KEYS_KEPT = 6;
  * The texture over the shell for one arrangement of the room (decorating,
  * docs/ROOM_PLACEMENT_PLAN.md §8): the string lights, which never move, and
  * the light and shade of every piece where it stands now: its soft drop
- * shadow and its lamps. `hidden` leaves a piece out (the one being carried).
+ * shadow and its lamps. `hidden` leaves pieces out (the one being carried and what stands on it).
  * Textures are cached by arrangement; returns the key.
  */
-export function roomLightTexture(scene: Phaser.Scene, room: ResolvedRoom, hidden: number | null = null): string {
-  const pieces = room.pieces.filter((p) => p.uid !== hidden);
-  const key = `${TEXTURE_KEYS.roomBase}:${pieces.map((p) => `${p.id}@${String(p.footprint.x)},${String(p.footprint.y)}`).join(';')}`;
+export function roomLightTexture(scene: Phaser.Scene, room: ResolvedRoom, hidden: readonly number[] = []): string {
+  const pieces = room.pieces.filter((p) => !hidden.includes(p.uid));
+  const key = `${TEXTURE_KEYS.roomBase}:${pieces.map((p) => `${p.id}@${String(p.footprint.x)},${String(p.footprint.y)},${p.turn}`).join(';')}`;
   if (scene.textures.exists(key)) return key;
   draw(scene, key, ROOM.width, ROOM.height, (g) => {
     const light = new LightMap(ROOM.width, ROOM.height);
@@ -172,7 +172,8 @@ function addLight(light: LightMap, pieces: readonly Furniture[]): void {
   for (const b of stringBulbs()) light.glow(b.x + 1, b.y + 1, 6, 5, P.glow, 0.3);
   for (const piece of pieces) {
     const { x: sx, y: sy, width } = piece.sprite;
-    for (const spec of furnitureDef(piece.id).lights ?? []) {
+    // Lights are placed on the down-facing sprite; a turned piece casts none until its turned views get their own.
+    for (const spec of piece.turn === 'down' ? (furnitureDef(piece.id).lights ?? []) : []) {
       switch (spec.kind) {
         case 'lantern':
           light.glow(sx + spec.x, sy + spec.y, 30, 22, P.glow, 0.55);

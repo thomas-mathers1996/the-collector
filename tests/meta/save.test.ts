@@ -236,6 +236,56 @@ describe('save: version 4 (decorating)', () => {
     expect(loadProfile(serializeProfile(profile))).toEqual({ profile, status: 'loaded', notes: [], upgradedFrom: null });
   });
 
+  it('round-trips a turned bed and leaves out a turn of "down"', () => {
+    const turned: RoomLayout = { ...moved, placed: moved.placed.map((p) => (p.def === 'bed' ? { ...p, turn: 'up' } : p)) };
+    const profile = { ...PLAYED, room: turned };
+    expect(loadProfile(serializeProfile(profile))).toEqual({ profile, status: 'loaded', notes: [], upgradedFrom: null });
+    const down = { ...moved, placed: moved.placed.map((p) => (p.def === 'bed' ? { ...p, turn: 'down' } : p)) };
+    expect(loadProfile(saveText({ room: down }))).toMatchObject({ profile: { room: moved }, status: 'loaded', notes: [] });
+  });
+
+  it('puts the lamp (once part of the nightstand) on the nightstand of a save from before it, or in storage', () => {
+    const withoutLamp = { ...moved, placed: moved.placed.filter((p) => p.uid < 22), nextUid: 22 };
+    expect(loadProfile(saveText({ room: withoutLamp }))).toMatchObject({ profile: { room: moved }, status: 'loaded', notes: [] });
+    const noNightstand = { ...withoutLamp, placed: withoutLamp.placed.filter((p) => p.def !== 'nightstand'), stored: ['plant', 'nightstand'] };
+    const result = loadProfile(saveText({ room: noNightstand }));
+    expect(result.profile.room.stored).toEqual(['plant', 'nightstand', 'lamp']);
+    expect(result.notes).toEqual([]);
+  });
+
+  it('puts the desk chair (once part of the computer desk) in front of the computer in a save from before it', () => {
+    const computer = { ...moved, placed: moved.placed.filter((p) => p.uid < 23).map((p) => (p.def === 'computer' ? { ...p, x: 15, y: 13 } : p)), nextUid: 23 };
+    const chair = loadProfile(saveText({ room: computer })).profile.room.placed.find((p) => p.def === 'deskChair');
+    expect(chair).toEqual({ uid: 23, def: 'deskChair', x: 18, y: 16 });
+    const blocked = { ...computer, placed: computer.placed.map((p) => (p.def === 'stool' ? { ...p, x: 18, y: 17 } : p)) };
+    const result = loadProfile(saveText({ room: blocked })).profile.room;
+    expect(result.placed.some((p) => p.def === 'deskChair')).toBe(false);
+    expect(result.stored).toContain('deskChair');
+  });
+
+  it('puts the plant and figures (once part of the two shelves) on their shelves in a save from before them', () => {
+    const before = { ...moved, placed: moved.placed.filter((p) => p.uid < 24), nextUid: 24 };
+    const room = loadProfile(saveText({ room: before })).profile.room;
+    const shelfUid = (def: string): number | undefined => room.placed.find((p) => p.def === def)?.uid;
+    const on = (def: string) => room.placed.find((p) => p.def === def)?.on;
+    expect(on('shelfPlant')).toEqual({ uid: shelfUid('bookshelf'), slot: 0 });
+    expect(on('foxFigure')).toEqual({ uid: shelfUid('bookshelf'), slot: 1 });
+    expect(on('bearFigure')).toEqual({ uid: shelfUid('cabinet'), slot: 0 });
+    expect(on('dogFigure')).toEqual({ uid: shelfUid('cabinet'), slot: 1 });
+    expect(room).toEqual(moved);
+  });
+
+  it('puts the flower pot and lantern (once part of the low shelf) on it in a save from before them, or in storage', () => {
+    const before = { ...moved, placed: moved.placed.filter((p) => p.uid < 28), nextUid: 28 };
+    const room = loadProfile(saveText({ room: before })).profile.room;
+    const shelf = room.placed.find((p) => p.def === 'lowShelf')?.uid;
+    expect(room.placed.find((p) => p.def === 'flowerPot')?.on).toEqual({ uid: shelf, slot: 0 });
+    expect(room.placed.find((p) => p.def === 'shelfLantern')?.on).toEqual({ uid: shelf, slot: 1 });
+    expect(room).toEqual(moved);
+    const stored = { ...before, placed: before.placed.filter((p) => p.def !== 'lowShelf'), stored: [...before.stored, 'lowShelf'] };
+    expect(loadProfile(saveText({ room: stored })).profile.room.stored).toEqual([...before.stored, 'lowShelf', 'flowerPot', 'shelfLantern']);
+  });
+
   it('upgrades a version 3 save to the default room, keeping everything else', () => {
     const { room: _room, ...rest } = (JSON.parse(serializeProfile({ ...PLAYED, favorites: ['spark'], day: 4 })) as { profile: Record<string, unknown> }).profile;
     const result = loadProfile(JSON.stringify({ version: 3, profile: rest }));
@@ -249,8 +299,14 @@ describe('save: version 4 (decorating)', () => {
       [{ ...moved, placed: [...moved.placed, { uid: 50, def: 'stool', x: 1.5, y: 5 }], nextUid: 51 }, 'a bad piece'],
       [{ ...moved, placed: [...moved.placed, { uid: 3, def: 'stool', x: 1, y: 5 }] }, 'a repeated id'],
       [{ ...moved, nextUid: 5 }, 'a repeated id'],
-      [{ ...moved, stored: ['plant', 'lamp'] }, 'a bad stored piece'],
+      [{ ...moved, stored: ['plant', 'throne'] }, 'a bad stored piece'],
       [{ ...moved, placed: moved.placed.filter((p) => p.def !== 'bed') }, 'the bed is missing'],
+      [{ ...moved, placed: moved.placed.map((p) => (p.def === 'stool' ? { ...p, turn: 'left' } : p)) }, 'a bad piece'],
+      [{ ...moved, placed: moved.placed.map((p) => (p.def === 'bed' ? { ...p, turn: 'sideways' } : p)) }, 'a bad piece'],
+      [{ ...moved, placed: moved.placed.map((p) => (p.def === 'lamp' ? { ...p, on: { uid: 99, slot: 0 } } : p)) }, 'a bad piece'],
+      [{ ...moved, placed: moved.placed.map((p) => (p.def === 'lamp' ? { ...p, on: { uid: 2, slot: 1 } } : p)) }, 'a bad piece'],
+      [{ ...moved, placed: moved.placed.map((p) => (p.def === 'stool' ? { ...p, on: { uid: 8, slot: 0 } } : p)) }, 'a bad piece'],
+      [{ ...moved, placed: moved.placed.map((p) => (p.def === 'lamp' ? { uid: p.uid, def: p.def, x: 3, y: 9 } : p)) }, 'a bad piece'],
     ];
     for (const [room, why] of cases) {
       const result = loadProfile(saveText({ room }));

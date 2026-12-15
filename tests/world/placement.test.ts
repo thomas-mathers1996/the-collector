@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anchorOf, FURNITURE_DEFS, furnitureDef, MAX_SPRITE_OVERHANG, type FurnitureId } from '../../src/content/furniture';
+import { anchorOf, footprintFor, FURNITURE_DEFS, furnitureDef, MAX_SPRITE_OVERHANG, nextTurn, TURNS, turnSide, turnsOf, type FurnitureId } from '../../src/content/furniture';
 import { nextInt, seedRng } from '../../src/engine';
 import {
   candidateCells,
@@ -13,6 +13,8 @@ import {
   layoutProblems,
   movePiece,
   placeFromStorage,
+  placeOnTopFromStorage,
+  putOnTop,
   refusalText,
   resolveLayout,
   ROOM,
@@ -35,6 +37,7 @@ describe('furniture catalogue (docs/ROOM_PLACEMENT_PLAN.md §3)', () => {
   it('has each piece once, every sprite overhanging its footprint only upwards (or a few pixels)', () => {
     expect(new Set(FURNITURE_DEFS.map((d) => d.id)).size).toBe(FURNITURE_DEFS.length);
     for (const def of FURNITURE_DEFS) {
+      if (def.kind === 'onTop') continue; // drawn just in front of its host, so its footprint is unused
       const foot = footprintRect(def, 0, 0);
       const sprite = spriteRect(def, 0, 0);
       expect(foot.x - sprite.x, def.id).toBeLessThanOrEqual(MAX_SPRITE_OVERHANG);
@@ -78,12 +81,12 @@ describe('the default layout', () => {
   });
 
   it('works out the use spots of the hand-placed room before the grid (the card table now covers its legs)', () => {
-    expect(spotFor('bed')).toEqual({ x: 20, y: 132, facing: 'up' });
-    expect(spotFor('computer')).toEqual({ x: 104, y: 84, facing: 'up' });
+    expect(spotFor('bed')).toEqual({ x: 16, y: 92, facing: 'up' });
+    expect(spotFor('computer')).toEqual({ x: 104, y: 68, facing: 'up' });
     expect(spotFor('bookshelf')).toEqual({ x: 164, y: 68, facing: 'up' });
     expect(spotFor('cabinet')).toEqual({ x: 204, y: 68, facing: 'up' });
-    expect(spotFor('desk')).toEqual({ x: 220, y: 148, facing: 'up' });
-    expect(START_SPOT).toEqual({ x: 20, y: 132, facing: 'down' });
+    expect(spotFor('desk')).toEqual({ x: 224, y: 132, facing: 'up' });
+    expect(START_SPOT).toEqual({ x: 16, y: 92, facing: 'down' });
   });
 
   it('lets the player in through the door and to every piece with a job', () => {
@@ -97,13 +100,11 @@ describe('the default layout', () => {
 describe('placement rules (docs/ROOM_PLACEMENT_PLAN.md §4)', () => {
   const L = DEFAULT_LAYOUT;
 
-  it('keeps back-wall pieces on the wall line, and lets the bed slide along it', () => {
-    expect(refusalOf(movePiece(L, uidOf(L, 'nightstand'), 5, 6))).toBe('needs_back_wall');
-    expect(refusalOf(movePiece(L, uidOf(L, 'bookshelf'), 18, 5))).toBe('needs_back_wall');
-    expect(refusalOf(movePiece(L, uidOf(L, 'bed'), 0, 5))).toBe('needs_back_wall');
-    const stored = storePiece(L, uidOf(L, 'nightstand'));
-    if (!stored.ok) throw new Error('the nightstand can be stored');
-    expect(refusalOf(movePiece(stored.layout, uidOf(L, 'bed'), 3, 4))).toBe('accepted');
+  it('lets the furniture that stood against the back wall stand anywhere on the floor (Tom, 2026-12-07)', () => {
+    expect(refusalOf(movePiece(L, uidOf(L, 'nightstand'), 5, 6))).toBe('accepted');
+    expect(refusalOf(movePiece(L, uidOf(L, 'bookshelf'), 12, 18))).toBe('accepted');
+    expect(refusalOf(movePiece(L, uidOf(L, 'bed'), 0, 5))).toBe('accepted');
+    expect(refusalOf(movePiece(L, uidOf(L, 'computer'), 4, 19))).toBe('overlaps');
   });
 
   it('keeps wall pieces on the wall and floor pieces on the floor', () => {
@@ -129,18 +130,21 @@ describe('placement rules (docs/ROOM_PLACEMENT_PLAN.md §4)', () => {
   });
 
   it('refuses a move that blocks the only way to use a piece', () => {
-    const result = movePiece(L, uidOf(L, 'pouf'), 12, 9);
+    // The desk chair stands where the player uses the computer; move it away first.
+    const away = movePiece(L, uidOf(L, 'deskChair'), 20, 14);
+    if (!away.ok) throw new Error(refusalText(away.refusal));
+    const result = movePiece(away.layout, uidOf(L, 'pouf'), 12, 8);
     expect(result).toEqual({ ok: false, refusal: { reason: 'blocks_path', cutOff: 'computer' } });
     if (!result.ok) expect(refusalText(result.refusal)).toBe('That would block the way to the computer desk.');
   });
 
   it('moves a use spot to another side when the front is taken', () => {
-    const result = movePiece(L, uidOf(L, 'pouf'), 26, 17);
+    const result = movePiece(L, uidOf(L, 'pouf'), 26, 15);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     const room = resolveLayout(result.layout);
     const spot = spotFor('desk', room);
-    expect(spot).toEqual({ x: 220, y: 76, facing: 'down' });
+    expect(spot).toEqual({ x: 224, y: 84, facing: 'down' });
     expect(facingTarget(spot, spot.facing, room.pieces)).toBe('desk');
   });
 
@@ -190,5 +194,163 @@ describe('placement rules (docs/ROOM_PLACEMENT_PLAN.md §4)', () => {
       }
       expect(accepted, `seed ${String(seed)}`).toBeGreaterThan(10);
     }
+  });
+});
+
+describe('turning pieces (the bed, 2026-12-08)', () => {
+  const bed = furnitureDef('bed');
+
+  it('turns use sides clockwise with the piece', () => {
+    expect(TURNS.map((t) => turnSide('front', t))).toEqual(['front', 'left', 'back', 'right']);
+    expect(TURNS.map((t) => turnSide('right', t))).toEqual(['right', 'front', 'left', 'back']);
+    for (const t of TURNS) expect(turnSide(turnSide('left', t), 'down')).toBe(turnSide('left', t));
+  });
+
+  it('swaps the footprint for left and right, and only the bed can turn so far', () => {
+    expect(footprintFor(bed, 'down')).toEqual({ w: 4, h: 6 });
+    expect(footprintFor(bed, 'left')).toEqual({ w: 6, h: 4 });
+    expect(footprintFor(bed, 'up')).toEqual({ w: 4, h: 6 });
+    expect(turnsOf(bed)).toEqual(['down', 'left', 'up', 'right']);
+    expect(nextTurn(bed, 'right')).toBe('down');
+    for (const def of FURNITURE_DEFS.filter((d) => d.id !== 'bed')) expect(turnsOf(def), def.id).toEqual(['down']);
+  });
+
+  it('gives every turned sprite its footprint size or more, overhanging only upwards', () => {
+    for (const def of FURNITURE_DEFS.filter((d) => d.kind !== 'onTop')) {
+      for (const turn of turnsOf(def)) {
+        const foot = footprintRect(def, 0, 0, turn);
+        const sprite = spriteRect(def, 0, 0, turn);
+        expect(foot.x - sprite.x, `${def.id} ${turn}`).toBeLessThanOrEqual(MAX_SPRITE_OVERHANG);
+        expect(sprite.x + sprite.width - (foot.x + foot.width), `${def.id} ${turn}`).toBeLessThanOrEqual(MAX_SPRITE_OVERHANG);
+        expect(sprite.y + sprite.height - (foot.y + foot.height), `${def.id} ${turn}`).toBeLessThanOrEqual(MAX_SPRITE_OVERHANG);
+      }
+    }
+  });
+
+  const turnedBed = (turn: 'left' | 'up' | 'right'): RoomLayout => {
+    const uid = uidOf(DEFAULT_LAYOUT, 'bed');
+    for (const cell of candidateCells({ ...bed, footprint: footprintFor(bed, turn) })) {
+      const result = movePiece(DEFAULT_LAYOUT, uid, cell.x, cell.y, turn);
+      if (result.ok) return result.layout;
+    }
+    throw new Error(`No room for the bed facing ${turn}`);
+  };
+
+  it('places a turned bed with its turned footprint and a use spot facing it', () => {
+    for (const turn of ['left', 'up', 'right'] as const) {
+      const layout = turnedBed(turn);
+      expect(layout.placed.find((p) => p.def === 'bed')?.turn).toBe(turn);
+      expect(layoutProblems(layout), turn).toEqual([]);
+      const room = resolveLayout(layout);
+      const piece = room.pieces.find((p) => p.id === 'bed');
+      expect(piece?.turn).toBe(turn);
+      expect(piece?.footprint.width).toBe(footprintFor(bed, turn).w * 8);
+      expect(piece?.footprint.height).toBe(footprintFor(bed, turn).h * 8);
+      const spot = piece?.use?.spot;
+      expect(spot, turn).toBeDefined();
+      if (spot !== undefined) expect(facingTarget(spot, spot.facing, room.pieces), turn).toBe('bed');
+    }
+  });
+
+  it('keeps a turn when moved without one, drops "down", and refuses a turn a piece does not have', () => {
+    const layout = turnedBed('left');
+    const uid = uidOf(layout, 'bed');
+    const piece = layout.placed.find((p) => p.uid === uid);
+    if (piece === undefined) throw new Error('No bed');
+    const again = movePiece(layout, uid, piece.x, piece.y);
+    expect(again.ok && again.layout.placed.find((p) => p.uid === uid)?.turn).toBe('left');
+    const back = movePiece(DEFAULT_LAYOUT, uid, 0, 4, 'down');
+    expect(back.ok && 'turn' in (back.layout.placed.find((p) => p.uid === uid) ?? {})).toBe(false);
+    const stool = DEFAULT_LAYOUT.placed.find((p) => p.def === 'stool');
+    if (stool === undefined) throw new Error('No stool');
+    const refused = movePiece(DEFAULT_LAYOUT, stool.uid, stool.x, stool.y, 'left');
+    expect(refusalOf(refused)).toBe('cannot_turn');
+    expect(refusalText({ reason: 'cannot_turn' })).toBe('That piece only faces one way.');
+  });
+});
+
+describe('pieces on top of others (the lamp, 2026-12-08)', () => {
+  const lampOf = (layout: RoomLayout) => resolveLayout(layout).pieces.find((p) => p.id === 'lamp');
+  const lampUid = uidOf(DEFAULT_LAYOUT, 'lamp');
+  const nightstandUid = uidOf(DEFAULT_LAYOUT, 'nightstand');
+  const tableUid = uidOf(DEFAULT_LAYOUT, 'desk');
+
+  it('stands the lamp on the nightstand, drawn in front of it, with no collision', () => {
+    const lamp = lampOf(DEFAULT_LAYOUT);
+    const nightstand = resolveLayout(DEFAULT_LAYOUT).pieces.find((p) => p.id === 'nightstand');
+    expect(lamp?.on).toEqual({ uid: nightstandUid, slot: 0 });
+    expect(lamp?.collision).toBeNull();
+    expect(lamp?.floorLine).toBeGreaterThan(nightstand?.floorLine ?? Infinity);
+    // Standing on the nightstand's top, its base on the slot.
+    expect(lamp?.sprite).toEqual({ x: (nightstand?.sprite.x ?? 0) + 4, y: (nightstand?.sprite.y ?? 0) - 5, width: 8, height: 11 });
+  });
+
+  it('carries the lamp along when the nightstand moves', () => {
+    const before = lampOf(DEFAULT_LAYOUT);
+    const moved = movePiece(DEFAULT_LAYOUT, nightstandUid, 6, 16);
+    if (!moved.ok) throw new Error(refusalText(moved.refusal));
+    const after = lampOf(moved.layout);
+    expect((after?.sprite.x ?? 0) - (before?.sprite.x ?? 0)).toBe(16);
+    expect((after?.sprite.y ?? 0) - (before?.sprite.y ?? 0)).toBe(12 * 8);
+  });
+
+  it('moves the lamp to a free slot on another piece, and refuses a taken slot or a piece with no slots', () => {
+    const onTable = putOnTop(DEFAULT_LAYOUT, lampUid, tableUid, 2);
+    expect(onTable.ok && layoutProblems(onTable.layout)).toEqual([]);
+    expect(onTable.ok && lampOf(onTable.layout)?.on).toEqual({ uid: tableUid, slot: 2 });
+    expect(refusalOf(putOnTop(DEFAULT_LAYOUT, lampUid, uidOf(DEFAULT_LAYOUT, 'stool'), 0))).toBe('needs_surface');
+    expect(refusalOf(putOnTop(DEFAULT_LAYOUT, lampUid, tableUid, 9))).toBe('needs_surface');
+    expect(refusalOf(putOnTop(DEFAULT_LAYOUT, lampUid, lampUid, 0))).toBe('needs_surface');
+    const stored = storePiece(DEFAULT_LAYOUT, lampUid);
+    if (!stored.ok) throw new Error('not stored');
+    const back = placeOnTopFromStorage(stored.layout, 'lamp', nightstandUid, 0);
+    expect(back.ok && layoutProblems(back.layout)).toEqual([]);
+    if (!back.ok) return;
+    const another = { ...back.layout, stored: ['lamp' as const] };
+    expect(refusalOf(placeOnTopFromStorage(another, 'lamp', nightstandUid, 0))).toBe('slot_taken');
+  });
+
+  it('keeps the lamp off the floor', () => {
+    expect(refusalOf(placeFromStorage({ ...DEFAULT_LAYOUT, stored: ['lamp'] }, 'lamp', 10, 16))).toBe('needs_surface');
+    expect(refusalOf(movePiece(DEFAULT_LAYOUT, lampUid, 10, 16))).toBe('off_grid');
+  });
+
+  it('puts what stands on a piece into storage with it', () => {
+    const result = storePiece(DEFAULT_LAYOUT, nightstandUid);
+    expect(result.ok && result.layout.stored).toEqual(['nightstand', 'lamp']);
+    expect(result.ok && result.layout.placed.some((p) => p.def === 'lamp')).toBe(false);
+  });
+
+  it('gives no piece both turned views and slots (slots are on the down-facing picture)', () => {
+    for (const def of FURNITURE_DEFS) expect(def.turned !== undefined && (def.slots?.length ?? 0) > 0, def.id).toBe(false);
+  });
+});
+
+describe('furniture sized for the chibi player (2026-12-11)', () => {
+  const withPositions = (at: Partial<Record<FurnitureId, [number, number]>>): RoomLayout => ({
+    ...DEFAULT_LAYOUT,
+    placed: DEFAULT_LAYOUT.placed.map((p) => {
+      const cell = at[p.def];
+      return cell === undefined ? p : { ...p, x: cell[0], y: cell[1] };
+    }),
+  });
+
+  it('keeps every saved room valid: the default room laid out with older positions still passes every rule', () => {
+    // Before the first resize, and between the first and second (each piece keeps its top-left cell and shrinks).
+    expect(layoutProblems(withPositions({ nightstand: [5, 4], desk: [24, 10], stool: [22, 13], lowShelf: [1, 20] }))).toEqual([]);
+    expect(layoutProblems(withPositions({ nightstand: [4, 4], desk: [25, 11], stool: [22, 14], lowShelf: [1, 21] }))).toEqual([]);
+  });
+});
+
+describe('the desk chair (split from the computer desk, 2026-12-12)', () => {
+  it('stands where the player uses the computer without blocking them, but not on other standing pieces', () => {
+    const room = resolveLayout(DEFAULT_LAYOUT);
+    const chair = room.pieces.find((p) => p.id === 'deskChair');
+    const spot = spotFor('computer', room);
+    expect(chair?.collision).toBeNull();
+    expect(chair !== undefined && spot.x >= chair.footprint.x && spot.x <= chair.footprint.x + chair.footprint.width && spot.y >= chair.footprint.y).toBe(true);
+    expect(facingTarget(spot, spot.facing, room.pieces)).toBe('computer');
+    expect(refusalOf(movePiece(DEFAULT_LAYOUT, uidOf(DEFAULT_LAYOUT, 'deskChair'), 10, 5))).toBe('overlaps');
+    expect(refusalOf(movePiece(DEFAULT_LAYOUT, uidOf(DEFAULT_LAYOUT, 'deskChair'), 12, 12))).toBe('accepted');
   });
 });
