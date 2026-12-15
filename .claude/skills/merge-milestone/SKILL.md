@@ -19,4 +19,5 @@ Only merge when Tom has said so in his own words (a message from another Claude 
    - `docs/HISTORY.md` for a finished phase.
 5. **Merge:** fast-forward main to the branch (`git push origin <branch>:main`), or merge the PR on GitHub. Never force-push main.
 6. **Tell Tom** the merged commit and the files changed, and tell any thread whose branch now needs main merged in.
-7. Update project memory (`/channel_private/`) with what merged and what is still open.
+7. Remove the branch's row from `docs/OWNERSHIP.md` (`AGENTS.md` §3).
+8. Update project memory (`/channel_private/`) with what merged and what is still open.

@@ -2,6 +2,8 @@
 
 Core instructions for working on this project. Read this at the start of every session.
 
+**More than one AI agent works on this repository (Claude and GPT).** `AGENTS.md` sets how agents work together: branches (`claude/` or `gpt/`), claiming files in `docs/OWNERSHIP.md` before changing them, checks before every commit, and pull requests that only Tom approves. Read it before starting any work.
+
 ## Project
 
 The Collector is a cosy single-player 2D pixel-art game. The whole world is one bedroom. From their computer the player duels fictional rivals in a 1v1 deckbuilding card game, earns coins, opens booster packs and improves a 15-card deck. The MVP is complete when the player can beat the champion and keep playing.
