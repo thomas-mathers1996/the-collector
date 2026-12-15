@@ -38,6 +38,11 @@ function startGame(): Phaser.Game {
 void loadFonts().then(() => {
   const game = startGame();
   sharpScaling(game);
+  if (import.meta.env.DEV) {
+    void import('./game/dev/spriteHotReload').then((m) => {
+      m.enableSpriteHotReload(game);
+    });
+  }
   sound.listen();
   // Handy when poking at scenes from the browser console during development.
   if (import.meta.env.DEV) (window as unknown as { game: Phaser.Game }).game = game;
