@@ -6,7 +6,7 @@ Every agent reads this before starting work and follows `AGENTS.md` §3: claim t
 
 | Agent | Branch | Files and folders | Started | Status |
 | --- | --- | --- | --- | --- |
-| GPT | `gpt/beginners-cup` | `src/meta/{cup,index}.ts`, `src/game/cup/`, `src/game/scenes/{CupScene,ComputerScene,BattleScene,DeckbuilderScene,keys}.ts`, `src/game/battle/matchSetup.ts`, `src/main.ts`, `tests/meta/cup.test.ts`, `docs/TOURNAMENT_PROTOTYPE_PLAN.md`, `scripts/cup.ts` | 2026-12-16 | Beginner's Cup prototype |
+| GPT | `gpt/beginners-cup` | `src/meta/{cup,index}.ts`, `src/game/cup/`, `src/game/ui/PackReveal.ts`, `src/game/scenes/BootScene.ts`, `src/game/scenes/{CupScene,ComputerScene,BattleScene,DeckbuilderScene,keys}.ts`, `src/game/battle/matchSetup.ts`, `src/main.ts`, `tests/meta/cup.test.ts`, `docs/TOURNAMENT_PROTOTYPE_PLAN.md`, `scripts/cup.ts` | 2026-12-16 | Beginner's Cup prototype |
 | Claude | `claude/project-thread-2nzlw5` | Room art: `src/game/room/` (sprites, lighting, palette, room drawing), `src/content/furniture.ts`, `src/content/roomLayout.ts`, `src/world/`, `src/game/scenes/RoomScene.ts`, `src/game/scenes/DecorateScene.ts`, `art/room/`, `docs/ROOM_ART_PLAN.md`, `docs/ROOM_PLACEMENT_PLAN.md`, `tests/world/` | 2026-12-05 | Merged into `main` 2026-12-15; room art continues here |
 | Claude | `claude/project-thread-bw95i0` | Development tools: `src/game/dev/`, `scripts/art/` (except `shell.ts`, `planks.ts`, `snap.ts`), `scripts/shots*.ts`, `tests/art/`, `.github/`, `AGENTS.md`, `docs/OWNERSHIP.md`, the folder `CLAUDE.md` files' structure | 2026-12-13 | Tweak panel and agent rules; lighting sliders next |
 

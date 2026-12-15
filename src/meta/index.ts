@@ -3,6 +3,7 @@
  * "Progression"). Pure TypeScript like the engine: plain data in, new data out.
  * Code outside src/meta imports it through this file.
  */
+export * from './cup';
 export { addCards, collectionOf, distinctOwned, EMPTY_COLLECTION, ownedCount, totalCopies } from './collection';
 export type { Collection } from './collection';
 export {
