@@ -42,6 +42,9 @@ void loadFonts().then(() => {
     void import('./game/dev/spriteHotReload').then((m) => {
       m.enableSpriteHotReload(game);
     });
+    void import('./game/dev/tweakPanel').then((m) => {
+      m.enableTweakPanel(game);
+    });
   }
   sound.listen();
   // Handy when poking at scenes from the browser console during development.
