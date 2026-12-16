@@ -1130,3 +1130,7 @@ The font itself stays Pixel Operator (the user's choice in 6.3); only its colour
 ## 2026-12-16 Combat Lab
 
 Use a separate Vite development page and isolated browser storage so experiments can run without loading the career save. Live play and worker batches share one engine adapter for reproducible comparisons. Keep production rules and cards unchanged.
+
+## 2026-12-16 — Lab-only Power durability
+
+Tested direct attack redirection at 4, 8 and 12 HP to investigate repeatable three-card starts. With Max piloting the draft, all three Powers won 29/200 protected duels and fast poison won 113/200. At 8 HP the first player won 912/1600 and mean length rose from 9.34 to 10.38 turns with both sides choosing targets selectively. Keep this experimental pending human playtests. Methods and counts are in docs/COMBAT_LAB_PLAN.md.

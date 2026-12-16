@@ -1,5 +1,4 @@
 import {
-  applyAction,
   createBattle,
   describeDeckProblem,
   getEventsView,
@@ -18,6 +17,8 @@ import { STARTER_DECK } from '../../content/decks';
 import { MAX, RIVALS } from '../../content/rivals';
 import { profileAgent } from '../../ai';
 import { describeEvent } from '../battle/describeEvent';
+
+import { PowerTrial, type Durability, type Policy } from './powerTrial';
 
 export const limits = {
   startingHealth: ['Health', 10, 120],
@@ -38,6 +39,8 @@ export function defaults() {
     rules: { ...RULES },
     first: 'random' as PlayerId | 'random',
     seed: 123,
+    durability: 0 as Durability,
+    policy: 'selective' as Policy,
     locked: false,
     p1: { deck: [...STARTER_DECK.cards], ai: MAX.id, human: true },
     p2: { deck: [...MAX.deck.cards], ai: MAX.id, human: false },
@@ -82,7 +85,8 @@ export class Duel {
   private agents;
   readonly first: PlayerId;
   readonly log: string[] = [];
-  readonly actions: Action[] = [];
+  readonly actions: (Action & { target?: number })[] = [];
+  readonly trial: PowerTrial;
   plays = 0;
   triggers = 0;
 
@@ -90,6 +94,7 @@ export class Duel {
     readonly setup: Setup,
     private readonly silent = false,
   ) {
+    this.trial = new PowerTrial(setup.durability);
     const errors = problems(setup);
     if (errors.length) throw new Error(errors.join(' '));
     const player = (id: PlayerId) => ({ name: id.toUpperCase(), deck: setup[id].deck });
@@ -126,19 +131,22 @@ export class Duel {
     }
   }
 
-  act(action: Action) {
-    const result = applyAction(this.state, action);
-    if (!result.ok) throw new Error(result.error.message);
+  act(action: Action & { target?: number }) {
+    const result = this.trial.act(this.state, action, action.target);
     this.state = result.state;
     this.actions.push(action);
     this.record(result.events);
+    if (!this.silent && action.target !== undefined) {
+      this.log.push(`Power #${action.target} hit for ${result.amount}. ${result.destroyed ? 'Destroyed and discarded.' : String(this.trial.remaining(action.target)) + ' HP left.'}`);
+    }
   }
 
   step() {
     const id = this.state.activePlayer;
     const choice = this.agents[id](this.view(id), this.rng[id]);
     this.rng[id] = choice.rng;
-    this.act(choice.action);
+    const target = this.trial.target(this.view(id), choice.action, this.setup.policy);
+    this.act(target === undefined ? choice.action : {...choice.action, target});
   }
 
   finish() {

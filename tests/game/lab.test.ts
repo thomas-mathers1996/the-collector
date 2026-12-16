@@ -56,3 +56,61 @@ describe('Combat Lab', () => {
     });
   });
 });
+
+import { PowerTrial } from '../../src/game/lab/powerTrial';
+import { createBattle, getView, type Action } from '../../src/engine';
+import { CARDS } from '../../src/content/cards';
+
+function scenario() {
+  const {state} = createBattle({cards:CARDS,seed:1,firstPlayer:'p1',players:{
+    p1:{name:'A',deck:['quick_jab','heavy_swing','venom_needle','guard_up','quick_jab']},
+    p2:{name:'B',deck:['iron_memory']},
+  }});
+  const power = state.players.p2.drawPile.shift();
+  if (!power) throw new Error('Missing test power');
+  state.players.p2.powers.push(power);
+  state.players.p2.shield = 7;
+  const play = (id:string):Action => ({
+    type:'play_card',player:'p1',instanceId:state.players.p1.hand.find(c=>c.cardId===id)?.instanceId ?? -1,
+  });
+  return {state,id:power.instanceId,play};
+}
+
+describe('Power targeting', () => {
+  it('ignores shield, persists damage, discards the same instance and wastes overkill', () => {
+    const {state,id,play} = scenario();
+    const trial = new PowerTrial(8);
+    const first = trial.act(state,play('quick_jab'),id);
+    expect(trial.remaining(id)).toBe(4);
+    const second = trial.act(first.state,play('heavy_swing'),id);
+    expect(second.state.players.p2).toMatchObject({health:40,shield:7,powers:[],discardPile:[{instanceId:id}]});
+    expect(state.players.p2.powers).toHaveLength(1);
+    expect(trial.remaining(id)).toBe(8);
+    expect(trial.counts).toMatchObject({destroyed:1,unused:1});
+    const turn = trial.act(second.state,{type:'end_turn',player:'p1'});
+    const replay = trial.act(turn.state,{type:'play_card',player:'p2',instanceId:id});
+    expect(replay.state.players.p2.powers[0]?.instanceId).toBe(id);
+    expect(trial.counts.replayed).toBe(1);
+  });
+  it('redirects only direct damage and rejects invalid targets', () => {
+    const {state,id,play} = scenario();
+    const t = new PowerTrial(4);
+    expect(() => new PowerTrial(0).act(state,play('quick_jab'),id)).toThrow();
+    expect(() => t.act(state,play('guard_up'),id)).toThrow();
+    expect(() => t.act(state,play('quick_jab'),-1)).toThrow();
+    const result = t.act(state,play('venom_needle'),id);
+    expect(result.state.players.p2).toMatchObject({shield:7,poison:2,health:40});
+    expect(t.remaining(id)).toBe(3);
+  });
+  it('distinguishes ignoring, focusing and choosing lethal', () => {
+    const {state,id,play} = scenario();
+    const t = new PowerTrial(4);
+    const pick = (p:'face'|'selective'|'focus') => t.target(getView(state,'p1'),play('quick_jab'),p);
+    expect(pick('face')).toBeUndefined();
+    expect(pick('selective')).toBe(id);
+    state.players.p2.shield = 0;
+    state.players.p2.health = 4;
+    expect(pick('focus')).toBe(id);
+    expect(pick('selective')).toBeUndefined();
+  });
+});

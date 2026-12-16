@@ -47,3 +47,4 @@ The most important decisions, one line each. Full entries, with reasons and sim 
 - 2026-12-15: Claude and GPT share one rulebook, `AGENTS.md`: own branches (`claude/`, `gpt/`), files claimed in `docs/OWNERSHIP.md`, checks before every commit, merges only with Tom's approval (Tom). Details in `docs/DECISIONS.md`.
 
 - 2026-12-16 Combat Lab uses a development-only page and its own storage to isolate experiments from saves.
+- 2026-12-16 — Attackable Powers remain a Combat Lab experiment. See docs/COMBAT_LAB_PLAN.md for paired trials.

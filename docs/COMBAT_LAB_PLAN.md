@@ -15,3 +15,46 @@ Run `npm run dev` and open [Combat Lab](http://localhost:5173/src/game/lab/) or 
 - Deck size and copy limits apply to both seats. Fit both decks keeps legal cards in order and fills gaps in catalogue order. Review the additions before drawing balance conclusions. Impossible configurations stay blocked.
 - Named presets and the last 30 completed runs live in browser storage under `the-collector.lab.v1`. Export important runs before clearing storage. Leaving a duel early discards that run.
 - The lab uses the current engine and original card pool. Arena rules and permanent slots are future experiments requiring a separate decision.
+
+## Power targeting experiment · 2026-12-16
+
+The four shortcuts launch the same seed (123), decks and opponent. Try Original and 8 HP. Play Spore Engine and Quick Jab, then end turn. Select Iron Memory before your next attack to redirect direct damage. The target resets after attacking. Poison and shield break retain their normal targets. Player shields do not absorb damage to Powers. Damage persists until destruction, excess is lost and the actual instance returns to discard at full durability. The game outside the Lab is unchanged.
+
+### Reproduce
+
+- `npx tsx src/game/lab/powerStudy.ts screen` tests all 2,024 trios against 15 shared fixtures (seed 1). Use it for candidate selection only.
+- `npx tsx src/game/lab/powerStudy.ts compare 40` uses 40 fresh schedules (seed 824858) with Max AI piloting the draft against Max, Oliver, Max with Ramp, Luna and Violet. Each trio sees the same 200 duels per condition. Start with three Quick Jabs, three Guard Ups and the trio. Model one uniformly selected booster slot per round, with normal rarity odds and neither basic. Deck grows from 10 to 14. The study reuses identical results when no attack could target a Power.
+- `npx tsx src/game/lab/powerStudy.ts expert` repeats the protected and two-sided selective comparisons with Violet piloting the draft.
+- Face always attacks the player. Focus always redirects positive damage to the most wounded Power, even at lethal. Selective takes direct lethal and otherwise compares estimated prevention with lost face damage. All choose cards with the existing AI before choosing a target. This tests targeting heuristics only. A human can plan several attacks, draft for synergies and time a Power differently.
+
+### Player wins out of 200 with both sides selective
+
+| Trio | Original | 4 | 8 | 12 | Violet AI, same order |
+|---|---:|---:|---:|---:|---|
+| spore_engine, iron_memory, resonance | 29 | 36 | 42 | 49 | 38 / 41 / 48 / 72 |
+| spore_engine, venom_needle, bitter_brew | 88 | 107 | 111 | 106 | 90 / 115 / 125 / 113 |
+| iron_memory, stonewall, ramplate | 61 | 77 | 66 | 69 | 58 / 60 / 59 / 61 |
+| resonance, spark, arcane_note | 30 | 21 | 32 | 39 | 46 / 34 / 41 / 51 |
+| grow, haymaker, flicker | 95 | 102 | 99 | 96 | 99 / 112 / 101 / 104 |
+| venom_needle, bitter_brew, flicker | 113 | 132 | 119 | 117 | 125 / 143 / 134 / 130 |
+| venom_needle, flicker, resonance | 78 | 78 | 87 | 89 | 87 / 86 / 99 / 98 |
+| heavy_swing, venom_needle, flicker | 79 | 86 | 82 | 80 | 100 / 100 / 100 / 101 |
+
+### Totals for eight trios, 1,600 games per row
+
+Rivals only means the draft attacks the player. Unused counts destroyed instances that had not triggered since entering play. Turns count individual player turns. All comparisons reuse the same schedules.
+
+| HP | Policy | Targeting | Draft wins | First wins | Draws | Mean turns | Power hits / attacks | Played | Destroyed | Replayed | Unused |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Original | face | Neither | 573 | 939 | 0 | 9.34 | 0 / 30680 | 1105 | 0 | 0 | 0 |
+| 4 | selective | Both | 639 | 919 | 0 | 10.63 | 2181 / 33170 | 1635 | 1316 | 464 | 523 |
+| 4 | focus | Rivals only | 590 | 910 | 0 | 10.43 | 1885 / 32771 | 1748 | 1258 | 550 | 675 |
+| 4 | selective | Rivals only | 555 | 919 | 0 | 9.74 | 1268 / 31461 | 1345 | 658 | 187 | 177 |
+| 8 | selective | Both | 638 | 912 | 0 | 10.38 | 2304 / 32564 | 1494 | 774 | 326 | 212 |
+| 8 | focus | Rivals only | 652 | 902 | 0 | 10.67 | 2471 / 33439 | 1795 | 1291 | 584 | 679 |
+| 8 | selective | Rivals only | 598 | 918 | 0 | 9.82 | 1466 / 31710 | 1334 | 494 | 174 | 118 |
+| 12 | selective | Both | 645 | 923 | 0 | 9.97 | 2183 / 31809 | 1298 | 419 | 147 | 34 |
+| 12 | focus | Rivals only | 761 | 880 | 3 | 10.89 | 3302 / 34086 | 1649 | 1090 | 445 | 291 |
+| 12 | selective | Rivals only | 616 | 930 | 0 | 9.78 | 1440 / 31539 | 1231 | 284 | 94 | 35 |
+
+Fast poison led these eight on fresh seeds with both pilots. The screen winner Grow, Haymaker and Flicker fell to 95/200. At 8 HP, rivals always targeting Powers handed the player 117 new wins while taking away 38. Check the fun of deciding between a kill and disruption before adopting a rule. The sample cannot establish the strongest possible human build.

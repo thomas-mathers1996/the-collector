@@ -104,10 +104,10 @@ function nameOf(s: Setup, id: PlayerId) {
   return DECKS.find((d) => d.cards.join() === s[id].deck.join())?.name ?? 'Custom';
 }
 function summary(s: Setup) {
-  return `${nameOf(s, 'p1')} vs ${nameOf(s, 'p2')} · ${s.rules.startingHealth} HP · ${s.rules.energyPerTurn} energy · ${s.rules.minDeckSize} cards · seed ${s.seed}`;
+  return `${nameOf(s, 'p1')} vs ${nameOf(s, 'p2')} · ${s.rules.startingHealth} HP · ${s.rules.energyPerTurn} energy · ${s.rules.minDeckSize} cards · seed ${s.seed} · ${s.durability ? String(s.durability) + ' HP Powers' : 'Protected Powers'}`;
 }
 function restore(s: Setup, label: string) {
-  settings = structuredClone(s);
+  settings = { ...defaults(), ...structuredClone(s) };
   title = label;
   setup();
 }
@@ -118,6 +118,22 @@ function setup() {
   button(bar, 'Original MVP', () => {
     restore(defaults(), 'Baseline');
   });
+  const trial = panel(main, 'Power targeting · same opening hands');
+  el(trial, 'p', 'Play Poison against Fortress. Choose an opposing Power before playing an Attack, or hit the player. Destroyed Powers return to the discard pile.');
+  const quick = row(trial);
+  for (const durability of [0,4,8,12] as const) {
+    button(quick, durability ? String(durability) + ' HP' : 'Original', () => {
+      const s = defaults();
+      s.durability = durability;
+      s.locked = true;
+      s.rules.minDeckSize = s.rules.maxDeckSize = 10;
+      const base = ['quick_jab','guard_up','quick_jab','guard_up','quick_jab','guard_up'];
+      s.p1.deck = [...base,'spore_engine','venom_needle','bitter_brew','flicker'];
+      s.p2.deck = [...base,'iron_memory','stonewall','ramplate','heavy_swing'];
+      s.p2.ai = 'oliver';
+      playDuel(s);
+    }, durability === 8 ? 'primary' : '');
+  }
   const names = Object.keys(library.presets);
   const preset = select(bar, 'Saved presets', ['Choose…', ...names], 'Choose…', () => {});
   button(bar, 'Load', () => {
@@ -183,6 +199,12 @@ function setup() {
   el(info, 'small', 'Simulations use both AI profiles regardless of control.');
   const launch = panel(main, '03   Run experiment');
   const run = row(launch);
+  select(run, 'Power HP (0 = protected)', ['0','4','8','12'], String(settings.durability), v => {
+    settings.durability = Number(v) as Setup['durability'];
+  });
+  select(run, 'AI targeting', ['face','focus','selective'], settings.policy, v => {
+    settings.policy = v as Setup['policy'];
+  });
   select(run, 'Goes first', ['random', 'p1', 'p2'], settings.first, (v) => {
     settings.first = v as Setup['first'];
   });
@@ -352,6 +374,7 @@ function playDuel(s: Setup) {
   let revealed: PlayerId | undefined;
   const hotseat = s.p1.human && s.p2.human;
   let paused = false;
+  let target: number | undefined;
   function render() {
     const status = game.view('p1');
     const id = status.activePlayer;
@@ -401,12 +424,23 @@ function playDuel(s: Setup) {
       );
       for (const card of p.powers) {
         const c = getCard(card.cardId);
-        el(box, 'small', c.name + ' · ' + c.text);
+        const hp = game.trial.hp ? ' #' + String(card.instanceId) + ' · ' + String(game.trial.remaining(card.instanceId)) + ' HP' : '';
+        el(box, 'small', c.name + hp + ' · ' + c.text);
       }
     }
     player(view.opponent);
     player(view.self);
     if (!status.result && human) {
+      if (game.trial.hp && view.opponent.powers.length) {
+        const aim = row(main);
+        el(aim, 'strong', 'Next Attack');
+        const option = (label:string, key?:number) => button(aim,label,() => {
+          target = key;
+          render();
+        },target === key ? 'primary' : '');
+        option('Player');
+        for (const p of view.opponent.powers) option(getCard(p.cardId).name + ' #' + String(p.instanceId), p.instanceId);
+      }
       const hand = row(main, 'cards');
       const legal = game.legal(id);
       for (const instance of view.self.hand) {
@@ -417,7 +451,9 @@ function playDuel(s: Setup) {
           '',
           () => {
             if (action) {
-              game.act(action);
+              const aimed = c.type === 'attack';
+              game.act(aimed && target !== undefined ? {...action,target} : action);
+              if (aimed) target = undefined;
               render();
             }
           },
@@ -432,6 +468,7 @@ function playDuel(s: Setup) {
         main,
         'End turn',
         () => {
+          target = undefined;
           game.act({ type: 'end_turn', player: id });
           render();
         },
