@@ -16,7 +16,7 @@ import { BattleController, HUMAN, type BattlePresenter } from '../battle/BattleC
 import { describeEvent } from '../battle/describeEvent';
 import { matchMode, PRACTICE_REASON_TEXT, randomSeed, type MatchSetup } from '../battle/matchSetup';
 import { CUP_ERROR, cupState, saveCup } from '../cup/store';
-import { finishRound } from '../../meta';
+import { finishRound, pendingPicks } from '../../meta';
 import { beginMatch, ECONOMY, settleMatch, type MatchOutcome, type MatchReward } from '../../meta';
 import { getProfile, setProfile } from '../profileStore';
 import { BATTLE_LAYOUT, CARD_HEIGHT, CARD_WIDTH, COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH } from '../layout';
@@ -734,7 +734,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
       const outcome = result.kind === 'draw' ? 'draw' : won ? 'win' : 'loss';
       const next = finishRound(cupState(), this.setup.seed, outcome);
       const saved = saveCup(next);
-      const message = next.run?.pending ? 'Open a bonus pack before the next round.' : 'Cup complete! Choose your prizes.';
+      const message = pendingPicks(next) ? 'Pick one card from each of two packs.' : 'Cup complete! Choose your prizes.';
       addText(this, GAME_WIDTH / 2, 344, saved ? message : CUP_ERROR, {
         fontFamily: FONT_FAMILY, fontSize: '18px', color: saved ? COLORS.gold : COLORS.warning,
       }).setOrigin(0.5, 0).setDepth(depth + 1);

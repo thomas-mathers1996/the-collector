@@ -24,7 +24,6 @@ interface Slot {
 
 export interface PackRevealOptions {
   /** The centre of the row of cards, horizontally, and the top of the cards. */
-  owned?: (id: string) => number;
   centerX: number;
   top: number;
   depth?: number;
@@ -142,8 +141,8 @@ export class PackReveal {
       color: RARITY_COLOR[card.rarity],
       fontStyle: 'bold',
     }).setOrigin(0.5, 0);
-    const owned = this.options.owned?.(card.cardId) ?? ownedCount(getProfile().collection, card.cardId);
-    const ownedText = addText(scene, 0, CARD_HEIGHT / 2 + 38, `${this.options.owned ? 'Pool' : 'You own'} ${owned}`, { fontFamily: FONT_FAMILY, fontSize: '14px', color: COLORS.mutedText }).setOrigin(0.5, 0);
+    const owned = ownedCount(getProfile().collection, card.cardId);
+    const ownedText = addText(scene, 0, CARD_HEIGHT / 2 + 38, `You own ${owned}`, { fontFamily: FONT_FAMILY, fontSize: '14px', color: COLORS.mutedText }).setOrigin(0.5, 0);
     const flipping = scene.add.container(0, 0, [glow, face]).setScale(0, 1);
     holder.add([flipping, rarity, ownedText]);
     if (card.isNew) holder.add(this.newBadge());

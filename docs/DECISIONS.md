@@ -1132,3 +1132,9 @@ The font itself stays Pixel Operator (the user's choice in 6.3); only its colour
 Snapshot the career collection on first Cup entry. Keep prizes, the current pool, the deck, random state and round results together in a dedicated local save so a player can carry prizes into the next Cup without changing career progress. Reuse the battle engine and standard pack odds to isolate the format change. An unfinished round restarts on its original seed.
 
 In 1,000 Cups with three fixed entry cards, random legal deck filling and priority for missing prizes, every opening pool was playable. Opening packs averaged 15.51 distinct cards. The single continuous simulated binder filled by Cup 13. That result depends on the prize strategy and seed.
+
+## 2026-12-16 — Mandatory draft for the Beginner's Cup
+
+Tom approved replacing the editable pool with one automatic addition per pack so early collection choices matter and the player must adapt. Bring three distinct cards, add two Quick Jabs and two Guard Ups, then draft five cards followed by two between each of five rounds. Exclude both basics and offer five different cards per pack. Only drafted copies qualify for the separate binder. Preserve the original three-prize ceiling.
+
+The roster has four rivals. Max returns with Ramp in round three to avoid an easier match between Luna and Violet. Across 1,000 Cups (seed 1, fixed Heavy Swing, Deep Breath and Venom Needle, uniform picks, Max AI), player wins by round were 395, 363, 304, 159 and 191. First seat won 2,848 of 5,000 duels with no draws and a mean of 8.68 turns. One continuous binder prioritising missing prizes filled by Cup 15. This measures a random draft baseline, not optimal play.

@@ -1,14 +1,18 @@
-import { newCup, readCup, type Cup } from '../../meta';
+import { importCupBinder, newCup, readCup, type Cup } from '../../meta';
 import { getProfile } from '../profileStore';
 import { randomSeed } from '../battle/matchSetup';
 
-const KEY = 'the-collector.beginners-cup.v1';
+const KEY = 'the-collector.beginners-cup.v2';
 let current: Cup | undefined;
 let saved: string | null = null;
 export function cupState(): Cup {
   if (!current) {
     saved = localStorage.getItem(KEY);
-    current = saved === null ? newCup({ ...getProfile().collection }, randomSeed()) : readCup(saved);
+    if (saved !== null) current = readCup(saved);
+    else {
+      const legacy = localStorage.getItem('the-collector.beginners-cup.v1');
+      current = legacy === null ? newCup({ ...getProfile().collection }, randomSeed()) : importCupBinder(legacy);
+    }
   }
   return current;
 }

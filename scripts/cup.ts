@@ -1,79 +1,49 @@
-/** npx tsx scripts/cup.ts 1000. Fixed three-card entry, shuffle the pool before filling a legal deck, prefer new prizes. */
+/** npx tsx scripts/cup.ts 1000. Uniform picks, fixed starter trio, prioritise missing prizes. */
 import { playMatch, profileAgent } from '../src/ai';
 import { CARDS } from '../src/content/cards';
-import { MAX, RIVALS } from '../src/content/rivals';
-import { shuffle } from '../src/engine';
+import { MAX } from '../src/content/rivals';
+import { nextInt } from '../src/engine';
 import {
-  CUP,
-  addToDeck,
-  claimCup,
-  cupProfile,
-  editCupDeck,
-  enterCup,
-  finishRound,
-  newCup,
-  openCupPack,
-  prizeCount,
-  prizePool,
-  startingProfile,
-  totalCopies,
+  CUP, claimCup, cupDeck, cupPack, enterCup, finishRound, newCup, pendingPicks, pickCupCard,
+  prizeCount, startingProfile,
 } from '../src/meta';
 
 const runs = Number(process.argv[2] ?? 1000);
-let cup = newCup(startingProfile().collection, 123);
-let wins = 0,
-  extra = 0,
-  newPrizes = 0,
-  complete = 0,
-  unique = 0,
-  options = 0;
+let cup = newCup(startingProfile().collection, 1);
+let rng = 123;
+const wins = CUP.rivals.map(() => 0);
+let turns = 0, draws = 0, firstWins = 0, complete = 0;
 for (let i = 1; i <= runs; i++) {
-  cup = enterCup(cup, ['quick_jab', 'guard_up', 'venom_needle']);
-  for (const id of CUP.rivals) {
-    while (cup.run?.pending) cup = openCupPack(cup);
-    const run = cup.run;
-    const rival = RIVALS.find((r) => r.id === id);
-    if (!run || !rival) throw new Error('Missing round');
-    const { collection } = cupProfile(cup);
-    let deck: string[] = [];
-    const pool = run.opened.flat().map((c) => c.cardId);
-    if (run.results.length === 0) {
-      unique += new Set(pool).size;
-      extra += run.opened.length - CUP.opening;
-    } else if (run.opened.at(-1)?.some((card) => !pool.slice(0, -5).includes(card.cardId))) options++;
-    for (const card of [...run.brought, ...shuffle(pool, run.seed)[0]]) {
-      const edit = addToDeck(deck, card, collection, CARDS);
-      if (edit.ok) deck = edit.deck;
+  cup = enterCup(cup, ['heavy_swing', 'deep_breath', 'venom_needle']);
+  for (const [round, rival] of CUP.rivals.entries()) {
+    while (pendingPicks(cup)) {
+      const { cards } = cupPack(cup);
+      const [slot, next] = nextInt(rng, cards.length);
+      rng = next;
+      cup = pickCupCard(cup, cards[slot] ?? '');
     }
-    cup = editCupDeck(cup, deck);
-    const { state } = playMatch(
+    const run = cup.run;
+    const deck = cupDeck(cup);
+    if (!run || deck.length !== 12 + 2 * round) throw new Error('Unexpected round');
+    const { state, actions } = playMatch(
       {
-        seed: run.seed,
-        cards: CARDS,
-        players: { p1: { name: 'Test', deck }, p2: { name: id, deck: rival.deck.cards } },
+        seed: run.seed, cards: CARDS,
+        players: { p1: { name: 'Test', deck }, p2: { name: rival.name, deck: rival.deck.cards } },
       },
-      { p1: profileAgent(MAX.ai), p2: profileAgent(rival.ai) },
-      i,
+      { p1: profileAgent(MAX.ai), p2: profileAgent(rival.ai) }, i,
     );
-    const won = state.result?.kind === 'victory' && state.result.winner === 'p1';
-    if (won) wins++;
-    cup = finishRound(cup, run.seed, won ? 'win' : 'loss');
+    turns += state.turn;
+    const winner = state.result?.kind === 'victory' ? state.result.winner : null;
+    if (!winner) draws++;
+    if (winner === actions[0]?.player) firstWins++;
+    if (winner === 'p1') wins[round] = (wins[round] ?? 0) + 1;
+    cup = finishRound(cup, run.seed, !winner ? 'draw' : winner === 'p1' ? 'win' : 'loss');
   }
-  const pool = prizePool(cup);
-  const picks = Object.keys(pool)
-    .sort((a, b) => (cup.binder[a] ?? 0) - (cup.binder[b] ?? 0))
-    .slice(0, prizeCount(cup));
-  newPrizes += picks.filter((id) => !cup.binder[id]).length;
-  cup = claimCup(cup, picks);
+  const pool = cup.run?.picks ?? [];
+  const options = [...new Set(pool)].sort((a, b) => (cup.binder[a] ?? 0) - (cup.binder[b] ?? 0));
+  const copies = pool.filter((id, i) => pool.indexOf(id) !== i);
+  cup = claimCup(cup, [...options, ...copies].slice(0, prizeCount(cup)));
   if (!complete && Object.keys(cup.binder).length === CARDS.length) complete = i;
 }
-console.log({
-  runs,
-  wins,
-  extra,
-  meanDistinct: unique / runs,
-  bonusPacksWithNewType: options,
-  newPrizes,
-  firstCompleteCup: complete,
-  totalPrizes: totalCopies(cup.binder) - 15,
-});
+const games = runs * CUP.rivals.length;
+console.log({runs, wins, draws, meanTurns: turns / games, firstWins, firstCompleteCup: complete});

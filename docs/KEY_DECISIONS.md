@@ -47,3 +47,4 @@ The most important decisions, one line each. Full entries, with reasons and sim 
 - 2026-12-15: Claude and GPT share one rulebook, `AGENTS.md`: own branches (`claude/`, `gpt/`), files claimed in `docs/OWNERSHIP.md`, checks before every commit, merges only with Tom's approval (Tom). Details in `docs/DECISIONS.md`.
 
 - 2026-12-16 Beginner's Cup saves its binder and temporary pool separately so the experiment cannot pay into a career.
+- 2026-12-16 — Beginner's Cup uses three binder cards, four basics and mandatory one-card picks to grow from 12 to 20 cards over five duels. Only drafted cards can be prizes.

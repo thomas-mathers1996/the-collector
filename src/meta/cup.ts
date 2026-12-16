@@ -1,12 +1,19 @@
 import { CARDS, CARD_BY_ID } from '../content/cards';
-import { RULES, nextUint32 } from '../engine';
+import { RAMP_DECK } from '../content/decks';
+import { MAX, OLIVER, LUNA, VIOLET } from '../content/rivals';
+import { nextFloat, nextInt, nextUint32 } from '../engine';
 import { addCards, collectionOf, ownedCount, type Collection } from './collection';
-import { copyLimit, validatePlayerDeck, isSaveBlocking } from './deck';
-import { openPack, type PackCard } from './packs';
-import { startingProfile } from './profile';
+import { ECONOMY } from './economy';
 import type { MatchOutcome } from './matches';
 
-export const CUP = { bring: 3, opening: 5, rivals: ['max', 'oliver', 'luna'], prizes: [1, 1, 2, 3] } as const;
+export const CUP = {
+  bring: 3, opening: 5, between: 2,
+  basics: ['quick_jab', 'quick_jab', 'guard_up', 'guard_up'],
+  rivals: [MAX, OLIVER, { ...MAX, deck: { ...RAMP_DECK, name: 'Ramp' } }, LUNA, VIOLET],
+  prizes: [1, 1, 2, 3, 3, 3],
+} as const;
+const catalog = CARDS.filter(card => !CUP.basics.some(id => id === card.id));
+
 export interface Cup {
   binder: Collection;
   rng: number;
@@ -15,9 +22,7 @@ export interface Cup {
 }
 interface Run {
   brought: string[];
-  deck: string[];
-  opened: PackCard[][];
-  pending: number;
+  picks: string[];
   results: MatchOutcome[];
   seed: number;
 }
@@ -29,122 +34,89 @@ function active(c: Cup) {
   return c.run;
 }
 export function enterCup(c: Cup, cards: string[]): Cup {
-  if (
-    c.run ||
-    cards.length > CUP.bring ||
-    new Set(cards).size !== cards.length ||
-    cards.some((id) => !CARD_BY_ID.has(id) || !ownedCount(c.binder, id))
-  )
-    throw new Error('Invalid entry');
+  if (c.run || cards.length !== CUP.bring || new Set(cards).size !== cards.length ||
+    cards.some(id => !CARD_BY_ID.has(id) || !ownedCount(c.binder, id))) throw new Error('Invalid entry');
   const [seed, rng] = nextUint32(c.rng);
-  return { ...c, rng, run: { seed, brought: [...cards], opened: [], pending: CUP.opening, deck: [], results: [] } };
+  return { ...c, rng, run: { seed, brought: [...cards], picks: [], results: [] } };
+}
+export function cupDeck(c: Cup) {
+  const run = active(c);
+  return [...CUP.basics, ...run.brought, ...run.picks];
 }
 export function prizePool(c: Cup) {
-  return collectionOf(
-    active(c)
-      .opened.flat()
-      .map((x) => x.cardId),
-  );
+  return collectionOf(active(c).picks);
 }
-export function cupProfile(c: Cup) {
-  const run = active(c);
-  return {
-    ...startingProfile(c.rng),
-    collection: addCards(prizePool(c), run.brought),
-    activeDeck: run.deck,
-    unopenedPacks: run.pending,
-  };
+export function pendingPicks(c: Cup) {
+  const r = active(c);
+  return CUP.opening + CUP.between * Math.min(r.results.length, CUP.rivals.length - 1) - r.picks.length;
 }
-export function openCupPack(c: Cup): Cup {
-  const run = active(c);
-  const pack = openPack(cupProfile(c));
-  if (!pack.ok) throw new Error('No pending pack');
-  const capacity = CARDS.reduce(
-    (sum, card) => sum + Math.min(copyLimit(card), ownedCount(pack.profile.collection, card.id)),
-    0,
-  );
-  return {
-    ...c,
-    rng: pack.profile.packRng,
-    run: {
-      ...run,
-      opened: [...run.opened, pack.cards],
-      pending: Math.max(pack.profile.unopenedPacks, capacity < RULES.minDeckSize ? 1 : 0),
-    },
-  };
+
+// A pack is a preview of the saved RNG. Only committing a pick advances it.
+// Use shop rarity odds but draw without replacement within each offer.
+export function cupPack(c: Cup) {
+  if (pendingPicks(c) <= 0) throw new Error('No pending pack');
+  const [roll, afterRoll] = nextFloat(c.rng);
+  let rng = afterRoll;
+  const cards: string[] = [];
+  const slots = ['common', 'common', 'common', 'uncommon', roll < ECONOMY.rareChance ? 'rare' : 'uncommon'];
+  for (const rarity of slots) {
+    const pool = catalog.filter(card => card.rarity === rarity && !cards.includes(card.id));
+    const [index, next] = nextInt(rng, pool.length);
+    const card = pool[index];
+    if (!card) throw new Error('Empty Cup slot');
+    cards.push(card.id);
+    rng = next;
+  }
+  return { cards, rng };
 }
-export function editCupDeck(c: Cup, deck: string[]): Cup {
+export function pickCupCard(c: Cup, id: string): Cup {
   const run = active(c);
-  if (
-    run.pending ||
-    run.results.length >= CUP.rivals.length ||
-    validatePlayerDeck(deck, cupProfile(c).collection, CARDS).some(isSaveBlocking)
-  )
-    throw new Error('Invalid cup deck');
-  return { ...c, run: { ...run, deck: [...deck] } };
+  const { cards, rng } = cupPack(c);
+  if (!cards.includes(id)) throw new Error('Choose a card from the current pack');
+  return { ...c, rng, run: { ...run, picks: [...run.picks, id] } };
 }
 export function cupReady(c: Cup) {
-  const run = active(c);
-  return (
-    !run.pending &&
-    run.results.length < CUP.rivals.length &&
-    !validatePlayerDeck(run.deck, cupProfile(c).collection, CARDS).length
-  );
+  return pendingPicks(c) === 0 && active(c).results.length < CUP.rivals.length;
 }
 export function finishRound(c: Cup, seed: number, result: MatchOutcome): Cup {
   const run = active(c);
   if (run.seed !== seed || !cupReady(c)) throw new Error('Round already settled or unavailable');
-  const results = [...run.results, result];
   const [next, rng] = nextUint32(c.rng);
-  return { ...c, rng, run: { ...run, seed: next, results, pending: results.length < CUP.rivals.length ? 1 : 0 } };
+  return { ...c, rng, run: { ...run, seed: next, results: [...run.results, result] } };
 }
 export function prizeCount(c: Cup) {
   return CUP.prizes[active(c).results.filter((x) => x === 'win').length] ?? 1;
 }
 export function claimCup(c: Cup, picks: string[]): Cup {
-  const run = active(c);
   const pool = prizePool(c);
-  if (
-    run.results.length !== CUP.rivals.length ||
-    picks.length !== prizeCount(c) ||
-    Object.entries(collectionOf(picks)).some(([id, n]) => !CARD_BY_ID.has(id) || n > ownedCount(pool, id))
-  )
+  if (active(c).results.length !== CUP.rivals.length || picks.length !== prizeCount(c) ||
+    Object.entries(collectionOf(picks)).some(([id, n]) => !CARD_BY_ID.has(id) || n > ownedCount(pool, id)))
     throw new Error('Invalid prizes');
   return { ...c, binder: addCards(c.binder, picks), completed: c.completed + 1, run: null };
 }
 
-// Refuse corrupt data instead of replacing a binder with a fresh save.
 export function readCup(text: string): Cup {
   const c = JSON.parse(text) as Cup;
   const uint = (n: number) => Number.isInteger(n) && n >= 0 && n <= 0xffffffff;
-  if (
-    !uint(c.rng) ||
-    !uint(c.completed) ||
-    Array.isArray(c.binder) ||
-    typeof c.binder !== 'object' ||
-    Object.entries(c.binder).some(([id, n]) => !CARD_BY_ID.has(id) || !uint(n) || !n)
-  )
+  if (!uint(c.rng) || !uint(c.completed) || Array.isArray(c.binder) || typeof c.binder !== 'object' ||
+    Object.entries(c.binder).some(([id, n]) => !CARD_BY_ID.has(id) || !uint(n) || !n))
     throw new Error('Invalid binder');
   const r = c.run;
   if (r !== null) {
-    if (
-      !Array.isArray(r.brought) ||
-      !Array.isArray(r.deck) ||
-      !Array.isArray(r.results) ||
-      !Array.isArray(r.opened) ||
-      !uint(r.seed) ||
-      !uint(r.pending) ||
-      r.pending > CUP.opening ||
-      r.results.length > CUP.rivals.length ||
-      r.results.some((v) => !['win', 'loss', 'draw'].includes(v)) ||
-      r.opened.some(
-        (pack) => !Array.isArray(pack) || pack.length !== 5 || pack.some((card) => !CARD_BY_ID.has(card.cardId)),
-      ) ||
-      r.opened.length + r.pending < CUP.opening + Math.min(r.results.length, 2) ||
-      validatePlayerDeck(r.deck, cupProfile(c).collection, CARDS).some(isSaveBlocking)
-    )
+    if (!Array.isArray(r.brought) || !Array.isArray(r.results) || !Array.isArray(r.picks) ||
+      !uint(r.seed) || r.results.length > CUP.rivals.length ||
+      r.results.some(v => !['win','loss','draw'].includes(v)) ||
+      r.picks.some(id => !catalog.some(card => card.id === id)) ||
+      pendingPicks(c) < 0 || pendingPicks(c) > (r.results.length === 0 ? CUP.opening :
+        r.results.length === CUP.rivals.length ? 0 : CUP.between))
       throw new Error('Invalid tournament');
     enterCup({ ...c, run: null }, r.brought);
   }
   return c;
+}
+
+// Copy the previous prototype's binder once. Its editable runs remain in the old storage slot.
+export function importCupBinder(text: string): Cup {
+  const old = JSON.parse(text) as Cup;
+  return readCup(JSON.stringify({ binder: old.binder, rng: old.rng, completed: old.completed, run: null }));
 }

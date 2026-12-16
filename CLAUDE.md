@@ -15,7 +15,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 
 ## Current status
 
-- **Beginner's Cup prototype (2026-12-16)** Tournament on the bedroom computer (4) uses a separate binder and the usual duel, pack and deck screens. See `docs/TOURNAMENT_PROTOTYPE_PLAN.md`.
+- **Beginner's Cup prototype (2026-12-16)** Tournament on the bedroom computer (4) uses a separate binder, one mandatory pick per pack and five duels. See `docs/TOURNAMENT_PROTOTYPE_PLAN.md`.
 
 - **Phases 1–6 (complete 2026-12-03 to 2026-12-05).** Combat prototype, cards and rivals, collection and deckbuilder, economy and packs, the bedroom, saves and polish. Each phase's status notes, approved scope and milestones are in `docs/HISTORY.md`; decisions and tuning results are in `docs/DECISIONS.md`.
 - **The MVP is complete (2026-12-05).** The player can beat the champion and keep playing (GDD §11). Anything further (GDD §10a ideas, new cards and mechanics, a stalemate rule, final art) needs a new plan approved by the user.
