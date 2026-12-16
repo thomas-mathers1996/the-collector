@@ -97,7 +97,11 @@ export class Duel {
     this.trial = new PowerTrial(setup.durability);
     const errors = problems(setup);
     if (errors.length) throw new Error(errors.join(' '));
-    const player = (id: PlayerId) => ({ name: id.toUpperCase(), deck: setup[id].deck });
+    const solo = setup.p1.human !== setup.p2.human;
+    const player = (id: PlayerId) => ({
+      name: solo ? (setup[id].human ? 'You' : RIVALS.find(r => r.id === setup[id].ai)?.name ?? 'Opponent') : id.toUpperCase(),
+      deck: setup[id].deck,
+    });
     const { state, events } = createBattle({
       seed: setup.seed,
       rules: setup.rules,
@@ -122,22 +126,30 @@ export class Duel {
   }
 
   private record(events: BattleEvent[]) {
-    for (const event of getEventsView(events, 'p1')) {
+    const viewer = this.setup.p2.human ? 'p2' : 'p1';
+    const solo = this.setup.p1.human !== this.setup.p2.human;
+    const {p1, p2} = this.state.players;
+    for (const event of getEventsView(events, viewer)) {
       if (event.type === 'power_triggered') this.triggers++;
       if (event.type === 'card_played') this.plays++;
       if (this.silent) continue;
-      const line = describeEvent(event, { p1: 'P1', p2: 'P2' }, this.state.cards, true);
+      const line = describeEvent(event, { p1: p1.name, p2: p2.name }, this.state.cards, !solo, viewer);
       if (line) this.log.push(line);
     }
   }
 
   act(action: Action & { target?: number }) {
+    const enemy = action.target === undefined ? undefined : this.view(action.player).opponent;
     const result = this.trial.act(this.state, action, action.target);
     this.state = result.state;
     this.actions.push(action);
     this.record(result.events);
-    if (!this.silent && action.target !== undefined) {
-      this.log.push(`Power #${action.target} hit for ${result.amount}. ${result.destroyed ? 'Destroyed and discarded.' : String(this.trial.remaining(action.target)) + ' HP left.'}`);
+    if (!this.silent && action.target !== undefined && enemy) {
+      const power = enemy.powers.find(p => p.instanceId === action.target);
+      const owner = enemy.name === 'You' ? 'Your' : enemy.name + '’s';
+      const name = power ? getCard(power.cardId).name : 'Power';
+      const effect = result.destroyed ? 'Destroyed and discarded.' : String(this.trial.remaining(action.target)) + ' HP left.';
+      this.log.push(`${owner} ${name} took ${result.amount} damage. ${effect}`);
     }
   }
 

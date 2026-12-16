@@ -112,17 +112,16 @@ function restore(s: Setup, label: string) {
   setup();
 }
 
+let advanced = false;
 function setup() {
-  header('Practice only · no rewards or save changes');
-  const bar = row(main);
-  button(bar, 'Original MVP', () => {
-    restore(defaults(), 'Baseline');
-  });
-  const trial = panel(main, 'Power targeting · same opening hands');
-  el(trial, 'p', 'Play Poison against Fortress. Choose an opposing Power before playing an Attack, or hit the player. Destroyed Powers return to the discard pile.');
+  header('Practice only · your save is safe');
+  const trial = panel(main, 'You play Poison against Oliver’s Fortress');
+  trial.className = 'intro';
+  el(trial, 'p', 'Get Oliver to 0 health. Play cards from your hand to attack, apply poison or block damage.');
+  el(trial, 'p', 'Try the same opening twice. In Original, attacks hit Oliver. In 8 HP, you can also attack his Powers.');
   const quick = row(trial);
   for (const durability of [0,4,8,12] as const) {
-    button(quick, durability ? String(durability) + ' HP' : 'Original', () => {
+    button(quick, durability ? 'Play · ' + String(durability) + ' HP Powers' : 'Play · Original', () => {
       const s = defaults();
       s.durability = durability;
       s.locked = true;
@@ -134,6 +133,15 @@ function setup() {
       playDuel(s);
     }, durability === 8 ? 'primary' : '');
   }
+  button(main, advanced ? 'Hide advanced settings' : 'Advanced settings & results', () => {
+    advanced = !advanced;
+    setup();
+  });
+  if (!advanced) return;
+  const bar = row(main);
+  button(bar, 'Original MVP', () => {
+    restore(defaults(), 'Baseline');
+  });
   const names = Object.keys(library.presets);
   const preset = select(bar, 'Saved presets', ['Choose…', ...names], 'Choose…', () => {});
   button(bar, 'Load', () => {
@@ -379,26 +387,30 @@ function playDuel(s: Setup) {
     const status = game.view('p1');
     const id = status.activePlayer;
     const human = s[id].human;
-    header(summary(s));
-    const top = row(main);
-    button(top, 'Setup', setup);
-    button(top, 'Restart seed', () => {
+    const solo = s.p1.human !== s.p2.human;
+    const viewer = hotseat ? id : s.p2.human ? 'p2' : 'p1';
+    const view = game.view(viewer);
+    const opponent = view.opponent.name;
+    header(solo ? (s.durability ? String(s.durability) + ' HP Powers' : 'Original rules') : summary(s));
+    const top = row(main, 'row duel-tools');
+    button(top, 'Back to lab', setup);
+    button(top, 'Replay same deal', () => {
       playDuel(s);
     });
-    button(top, 'New seed', () => {
+    button(top, 'New deal', () => {
       playDuel({ ...s, seed: crypto.getRandomValues(new Uint32Array(1))[0] ?? 0 });
     });
-    el(
-      top,
-      'strong',
-      'Turn ' + String(status.turn) + ' · ' + id.toUpperCase() + ' · ' + String(game.plays) + ' cards played',
-    );
+    if (!status.result) {
+      const turn = solo ? (human ? 'Your turn' : opponent + ' is playing') : id.toUpperCase() + ' to play';
+      const banner = el(top, 'strong', turn + '  ·  Turn ' + String(status.turn), 'turn');
+      banner.setAttribute('role', 'status');
+    }
     if (status.result) {
-      const result = status.result.kind === 'draw' ? 'Draw' : status.result.winner.toUpperCase() + ' wins';
+      const result = status.result.kind === 'draw' ? 'Draw' : solo ? (status.result.winner === viewer ? 'You win!' : opponent + ' wins') : status.result.winner.toUpperCase() + ' wins';
       const text = `${result} · ${status.turn} turns · ${game.plays} plays · ${game.triggers} Power triggers`;
       record(s, text, game.actions);
       el(main, 'h2', text);
-      button(main, 'Results & notes', setup, 'primary');
+      button(main, 'Results & notes', () => { advanced = true; setup(); }, 'primary');
     } else if (hotseat && revealed !== id) {
       button(
         main,
@@ -411,38 +423,52 @@ function playDuel(s: Setup) {
       );
       return;
     }
-    const viewer = hotseat ? id : s.p2.human ? 'p2' : 'p1';
-    const view = game.view(viewer);
-    const board = row(main, 'grid');
+    const board = el(main, 'div', '', 'arena');
+    function powerName(p: OpponentView, card: OpponentView['powers'][number]) {
+      const copies = p.powers.filter(c => c.cardId === card.cardId);
+      const number = copies.length > 1 ? ' ' + String(copies.indexOf(card) + 1) : '';
+      return getCard(card.cardId).name + number;
+    }
     function player(p: OpponentView) {
-      const box = panel(board, p.name + ' · ' + String(p.health) + '/' + String(p.maxHealth) + ' HP');
-      el(box, 'strong', `${p.energy} energy · ${p.shield} shield · ${p.poison} poison`);
-      el(
-        box,
-        'p',
-        `Draw ${p.drawPileCount} · Hand ${p.handCount} · Discard ${p.discardPile.length} · Played ${p.cardsPlayedThisTurn}`,
-      );
+      const mine = p.id === viewer;
+      const name = solo ? (mine ? 'YOU' : opponent + ' · Opponent') : p.name + (s[p.id].human ? ' · Human' : ' · AI');
+      const box = el(board, 'section', '', mine ? 'self' : 'enemy');
+      const stats = row(box);
+      el(stats, 'h2', name);
+      const hp = el(stats, 'strong', `${p.health} / ${p.maxHealth} HP`);
+      const bar = el(hp, 'progress');
+      bar.max = p.maxHealth;
+      bar.value = p.health;
+      bar.setAttribute('aria-label', name + ' health');
+      el(stats, 'b', `${p.energy} energy`, 'energy');
+      el(stats, 'span', `${p.shield} shield`);
+      el(stats, 'span', `${p.poison} poison`);
+      el(stats, 'small', `Draw ${p.drawPileCount} · Hand ${p.handCount} · Discard ${p.discardPile.length}`);
       for (const card of p.powers) {
         const c = getCard(card.cardId);
-        const hp = game.trial.hp ? ' #' + String(card.instanceId) + ' · ' + String(game.trial.remaining(card.instanceId)) + ' HP' : '';
-        el(box, 'small', c.name + hp + ' · ' + c.text);
+        const hp = game.trial.hp ? ' · ' + String(game.trial.remaining(card.instanceId)) + ' HP' : '';
+        el(box, 'small', powerName(p, card) + hp + ' · ' + c.text);
       }
     }
     player(view.opponent);
     player(view.self);
-    if (!status.result && human) {
-      if (game.trial.hp && view.opponent.powers.length) {
+    if (!status.result && (human || solo)) {
+      if (human && game.trial.hp && view.opponent.powers.length) {
         const aim = row(main);
-        el(aim, 'strong', 'Next Attack');
-        const option = (label:string, key?:number) => button(aim,label,() => {
+        el(aim, 'strong', 'Choose where your next attack lands');
+        const option = (label:string, key?:number) => button(aim,target === key ? 'Target · ' + label : label,() => {
           target = key;
           render();
         },target === key ? 'primary' : '');
-        option('Player');
-        for (const p of view.opponent.powers) option(getCard(p.cardId).name + ' #' + String(p.instanceId), p.instanceId);
+        option(opponent);
+        for (const p of view.opponent.powers) option(powerName(view.opponent, p), p.instanceId);
       }
+      const legal = human ? game.legal(id) : [];
+      const prompt = row(main, 'row prompt');
+      const canPlay = legal.some(a => a.type === 'play_card');
+      el(prompt, 'h2', solo ? 'Your hand' : id.toUpperCase() + ' hand');
+      el(prompt, 'span', !human ? 'Wait for your turn.' : canPlay ? 'Click a card to play it. The number is its energy cost.' : 'No playable cards. End your turn.');
       const hand = row(main, 'cards');
-      const legal = game.legal(id);
       for (const instance of view.self.hand) {
         const c = getCard(instance.cardId);
         const action = legal.find((a) => a.type === 'play_card' && a.instanceId === instance.instanceId);
@@ -464,8 +490,8 @@ function playDuel(s: Setup) {
         el(card, 'small', c.type);
         el(card, 'p', c.text);
       }
-      button(
-        main,
+      if (human) button(
+        prompt,
         'End turn',
         () => {
           target = undefined;
@@ -474,7 +500,8 @@ function playDuel(s: Setup) {
         },
         'primary',
       );
-    } else if (!status.result) {
+    }
+    if (!status.result && !human) {
       button(top, paused ? 'Resume AI' : 'Pause AI', () => {
         paused = !paused;
         render();
@@ -485,6 +512,7 @@ function playDuel(s: Setup) {
           render();
         }, 500);
     }
+    el(main, 'small', 'Combat log · newest first');
     const log = el(main, 'section', '', 'log');
     for (const line of game.log.slice().reverse()) el(log, 'div', line);
   }

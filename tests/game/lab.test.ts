@@ -31,7 +31,7 @@ describe('Combat Lab', () => {
     s.rules.startingHealth = 55;
     s.rules.cardsDrawnPerTurn = 6;
     const game = new Duel(s);
-    expect(game.log[0]).toBe('P2 goes first.');
+    expect(game.log[0]).toBe('Max goes first.');
     expect(game.view('p2').self.health).toBe(55);
     expect(game.view('p2').self.hand).toHaveLength(6);
     expect(game.view('p1').opponent).not.toHaveProperty('hand');
@@ -113,4 +113,18 @@ describe('Power targeting', () => {
     expect(pick('focus')).toBe(id);
     expect(pick('selective')).toBeUndefined();
   });
+});
+
+it('labels the human even when seated second and keeps shared screens neutral', () => {
+  const s = defaults();
+  s.first = 'p2';
+  s.p2.human = true;
+  expect(new Duel(s).log[0]).toBe('P2 goes first.');
+  s.p1.human = false;
+  const game = new Duel(s);
+  expect(game.log[0]).toBe('You go first.');
+  expect(game.view('p2').self.name).toBe('You');
+  expect(game.view('p2').opponent.name).toBe('Max');
+  s.p2.human = false;
+  expect(new Duel(s).log[0]).toBe('P2 goes first.');
 });

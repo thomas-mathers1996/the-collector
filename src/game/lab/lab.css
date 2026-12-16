@@ -192,3 +192,48 @@ p {
     grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
   }
 }
+
+.intro {
+  max-width: 830px;
+  margin: 56px auto 24px;
+  padding: clamp(18px, 4vw, 44px);
+  border-top: 4px solid #9ae8cb;
+  line-height: 1.35;
+}
+.intro h2 { color: #9ae8cb; margin-bottom: 20px; }
+.intro .row { margin-top: 26px; }
+.intro button { padding: 12px; }
+.intro + button { display: block; margin: auto; }
+.arena section { padding: 8px 16px; border-left-width: 6px; }
+.arena .row { margin: 4px 0; gap: 8px 20px; }
+.arena h2, .prompt h2 { margin: 0; }
+.arena .self { background: #203a3d; border-color: #65cba7; }
+.arena .self h2, .prompt h2 { color: #a5ffdb; }
+.arena .enemy { background: #392737; border-color: #bd7081; }
+.enemy h2 { color: #ffb1ac; }
+.arena small { color: #e2d9eb; }
+.arena .row small { margin-left: auto; }
+.arena progress {
+  display: block;
+  width: 130px;
+  height: 9px;
+  accent-color: #65cba7;
+}
+.enemy progress { accent-color: #f78e99; }
+.energy { color: #ffdf87; }
+.turn { order: -1; margin-right: auto; font-size: 26px; }
+.prompt button { margin-left: auto; }
+.prompt span { color: #ddd1ed; }
+.arena ~ .cards { margin-top: 6px; }
+.arena ~ .cards button { min-height: 124px; }
+.arena ~ .cards button:enabled:hover { background: #645485; }
+.arena ~ .cards button:disabled { opacity: .7; background: #332e45; }
+@media (max-width: 650px) {
+  .turn { flex-basis: 100%; }
+  .arena section { padding: 6px 10px; }
+  .arena .row { gap: 6px 12px; }
+  .arena .row small { display: none; }
+  .prompt span { order: 1; width: 100%; }
+  .arena ~ .cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .intro { margin-top: 16px; }
+}

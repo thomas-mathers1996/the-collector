@@ -4,7 +4,7 @@ Run `npm run dev` and open [Combat Lab](http://localhost:5173/src/game/lab/) or 
 
 ## First experiment
 
-1. Select Original MVP and Fixed seed 123. Save a preset called Baseline. Play once and simulate 100 games.
+1. Open Advanced settings & results. Select Original MVP and Fixed seed 123. Save a preset called Baseline. Play once and simulate 100 games.
 2. Restore that result, change only health to 50, name the experiment and repeat. The batch uses the same consecutive seeds. Compare first-player wins, median turns and p95 (95% of games finished by this many individual turns). Win rates exclude draws. Play and Power trigger counts are totals.
 3. Try Poison against Oliver. Select both his deck and his AI profile. Record whether you had time to set up and whether you wanted another match. Export a result to share the setup, note and, for a live duel, the action list.
 

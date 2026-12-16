@@ -2,26 +2,27 @@ import { assertNever, type CardDefinition, type CardId, type PlayerId, type View
 
 /**
  * Turns one engine event into a combat-log line, from the human player's
- * point of view (p1 is "you"). Returns null for events too small to log.
+ * point of view (defaults to p1). Returns null for events too small to log.
  */
 export function describeEvent(
   event: ViewEvent,
   names: Record<PlayerId, string>,
   cards: Readonly<Record<CardId, CardDefinition>>,
   spectator = false,
+  viewer: PlayerId = 'p1',
 ): string | null {
-  const who = (p: PlayerId): string => (!spectator && p === 'p1' ? 'You' : names[p]);
-  const whose = (p: PlayerId): string => (!spectator && p === 'p1' ? 'Your' : `${names[p]}'s`);
-  const verb = (p: PlayerId, base: string, third = `${base}s`): string => (!spectator && p === 'p1' ? base : third);
+  const who = (p: PlayerId): string => (!spectator && p === viewer ? 'You' : names[p]);
+  const whose = (p: PlayerId): string => (!spectator && p === viewer ? 'Your' : `${names[p]}'s`);
+  const verb = (p: PlayerId, base: string, third = `${base}s`): string => (!spectator && p === viewer ? base : third);
 
   switch (event.type) {
     case 'battle_started':
       return `${who(event.firstPlayer)} ${verb(event.firstPlayer, 'go', 'goes')} first.`;
     case 'turn_started':
-      return `== Turn ${event.turn}: ${!spectator && event.player === 'p1' ? 'your' : `${names[event.player]}'s`} turn ==`;
+      return `== Turn ${event.turn}: ${!spectator && event.player === viewer ? 'your' : `${names[event.player]}'s`} turn ==`;
     case 'shield_expired':
       return event.shield > 0
-        ? `${event.amount} of ${!spectator && event.player === 'p1' ? 'your' : `${names[event.player]}'s`} shield fades; ${event.shield} is kept.`
+        ? `${event.amount} of ${!spectator && event.player === viewer ? 'your' : `${names[event.player]}'s`} shield fades; ${event.shield} is kept.`
         : `${whose(event.player)} ${event.amount} shield fades.`;
     case 'energy_gained':
       return `${who(event.player)} ${verb(event.player, 'gain')} ${event.amount} energy (${event.energy} now).`;
@@ -67,7 +68,7 @@ export function describeEvent(
         ? `${who(event.player)} ${verb(event.player, 'have', 'has')} no poison to remove.`
         : `${who(event.player)} ${verb(event.player, 'remove')} ${event.amount} poison (${event.poison} left).`;
     case 'poison_ticked':
-      return `Poison deals ${event.damage} damage to ${!spectator && event.player === 'p1' ? 'you' : names[event.player]} (${event.poison} poison left).`;
+      return `Poison deals ${event.damage} damage to ${!spectator && event.player === viewer ? 'you' : names[event.player]} (${event.poison} poison left).`;
     case 'hand_discarded':
       return `${who(event.player)} ${verb(event.player, 'discard')} ${event.cards.length} unplayed card${event.cards.length === 1 ? '' : 's'}.`;
     case 'battle_ended': {
@@ -75,7 +76,7 @@ export function describeEvent(
       if (result.kind === 'draw') {
         return result.reason === 'turn_limit' ? 'Draw: the turn limit was reached.' : 'Draw: both players fell.';
       }
-      return !spectator && result.winner === 'p1' ? 'You win!' : `${names[result.winner]} wins.`;
+      return !spectator && result.winner === viewer ? 'You win!' : `${names[result.winner]} wins.`;
     }
     default:
       return assertNever(event, 'event');
