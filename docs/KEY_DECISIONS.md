@@ -45,3 +45,5 @@ The most important decisions, one line each. Full entries, with reasons and sim 
 - 2026-12-12: The desk chair is its own walkable 2×2 piece (no collision); older saves get it in front of the computer, or stored if that spot is blocked (Tom). Details in `docs/DECISIONS.md`.
 - 2026-12-13: F2 in development opens a tweak panel (Tweakpane) for piece offsets, lights and colour tests, with Copy changes; lighting sliders and saving wait for the room branch (Tom). Details in `docs/DECISIONS.md`.
 - 2026-12-15: Claude and GPT share one rulebook, `AGENTS.md`: own branches (`claude/`, `gpt/`), files claimed in `docs/OWNERSHIP.md`, checks before every commit, merges only with Tom's approval (Tom). Details in `docs/DECISIONS.md`.
+
+- 2026-12-16 Beginner's Cup saves its binder and temporary pool separately so the experiment cannot pay into a career.

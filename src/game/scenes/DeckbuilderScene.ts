@@ -14,6 +14,8 @@ import {
   validatePlayerDeck,
 } from '../../meta';
 import { CARD_HEIGHT, CARD_WIDTH, COLORS, FONT_FAMILY, GAME_WIDTH, GROUP_COLORS } from '../layout';
+import { cupProfile, editCupDeck } from '../../meta';
+import { cupState, saveCup, CUP_ERROR } from '../cup/store';
 import { getProfile, setProfile } from '../profileStore';
 import { Button } from '../ui/Button';
 import { CardView } from '../ui/CardView';
@@ -24,6 +26,7 @@ import { SCENE_KEYS } from './keys';
 import { playSfx } from '../audio/sound';
 
 export interface DeckbuilderSceneData {
+  cup?: boolean;
   /** The menu's selections, handed back on leaving so nothing is lost. */
   menu?: MenuSceneData;
   /** Opened from the bedroom: leaving goes back there instead of to the menu. */
@@ -43,6 +46,8 @@ const CURVE = { x: 470, y: 520, width: 360, height: 100 } as const;
  * stops it going into a duel. Reached from the desk in the room (and the dev menu).
  */
 export class DeckbuilderScene extends Phaser.Scene {
+  private cup = false;
+  private profile() { return this.cup ? cupProfile(cupState()) : getProfile(); }
   private menuData: MenuSceneData = {};
   private fromRoom = false;
   private deck: CardId[] = [];
@@ -65,7 +70,8 @@ export class DeckbuilderScene extends Phaser.Scene {
   init(data: DeckbuilderSceneData): void {
     this.menuData = data.menu ?? {};
     this.fromRoom = data.fromRoom ?? false;
-    this.saved = getProfile().activeDeck;
+    this.cup = data.cup === true;
+    this.saved = this.profile().activeDeck;
     this.deck = [...this.saved];
     this.confirmLeave = false;
     this.collectionRows = [];
@@ -76,7 +82,7 @@ export class DeckbuilderScene extends Phaser.Scene {
 
   create(): void {
     this.cameras.main.setBackgroundColor(COLORS.background);
-    const title = addText(this, COLLECTION.x, 18, 'Deckbuilder', { fontFamily: FONT_FAMILY, fontSize: '30px', color: COLORS.gold, fontStyle: 'bold' });
+    const title = addText(this, COLLECTION.x, 18, this.cup ? 'Cup deck' : 'Deckbuilder', { fontFamily: FONT_FAMILY, fontSize: '30px', color: COLORS.gold, fontStyle: 'bold' });
     const besideTitle = title.x + title.width + 24;
     this.sizeText = addText(this, besideTitle, 22, '', { fontFamily: FONT_FAMILY, fontSize: '20px', color: COLORS.text, fontStyle: 'bold' });
     this.statusText = addText(this, besideTitle, 50, '', { fontFamily: FONT_FAMILY, fontSize: '14px', color: COLORS.mutedText });
@@ -122,7 +128,7 @@ export class DeckbuilderScene extends Phaser.Scene {
   // ---- Editing ---------------------------------------------------------------
 
   private addCard(card: CardDefinition): void {
-    const { collection } = getProfile();
+    const { collection } = this.profile();
     const result = addToDeck(this.deck, card.id, collection, CARDS);
     if (result.ok) {
       this.deck = result.deck;
@@ -146,13 +152,18 @@ export class DeckbuilderScene extends Phaser.Scene {
   }
 
   private save(): void {
-    const result = saveActiveDeck(getProfile(), this.deck);
+    const result = saveActiveDeck(this.profile(), this.deck);
     if (!result.ok) {
       playSfx('deny');
       this.setStatus(`Not saved: ${result.problems.map((p) => describePlayerDeckProblem(p, CARDS)).join(' ')}`, COLORS.damage);
       return;
     }
-    setProfile(result.profile);
+    if (this.cup) {
+      if (!saveCup(editCupDeck(cupState(), this.deck))) {
+        this.setStatus(CUP_ERROR, COLORS.damage);
+        return;
+      }
+    } else setProfile(result.profile);
     this.saved = result.profile.activeDeck;
     playSfx('confirm');
     const ready = validatePlayerDeck(this.deck, result.profile.collection, CARDS).length === 0;
@@ -172,7 +183,8 @@ export class DeckbuilderScene extends Phaser.Scene {
       this.setStatus('Unsaved changes. Press Esc again to leave without saving, or S to save.', COLORS.warning);
       return;
     }
-    if (this.fromRoom) this.scene.start(SCENE_KEYS.room, {});
+    if (this.cup) this.scene.start(SCENE_KEYS.cup, {});
+    else if (this.fromRoom) this.scene.start(SCENE_KEYS.room, {});
     else this.scene.start(SCENE_KEYS.menu, this.menuData);
   }
 
@@ -189,7 +201,7 @@ export class DeckbuilderScene extends Phaser.Scene {
   // ---- Drawing ---------------------------------------------------------------
 
   private refresh(): void {
-    const { collection } = getProfile();
+    const { collection } = this.profile();
     const problems = validatePlayerDeck(this.deck, collection, CARDS);
     const size = this.deck.length;
     const ready = problems.length === 0;
@@ -220,7 +232,7 @@ export class DeckbuilderScene extends Phaser.Scene {
 
   /** One collection row: group stripe, cost, name, rarity and "in deck / owned". Unowned rows are faded and can't be added. */
   private collectionRow(card: CardDefinition, index: number): Phaser.GameObjects.Container {
-    const owned = ownedCount(getProfile().collection, card.id);
+    const owned = ownedCount(this.profile().collection, card.id);
     const used = countInDeck(this.deck, card.id);
     const row = this.row(COLLECTION.x, COLLECTION.y + index * COLLECTION.step, COLLECTION.width, COLLECTION.rowHeight, card, () => {
       this.addCard(card);

@@ -23,6 +23,7 @@ export interface MatchSetup {
   mode: MatchMode;
   /** Started from the computer in the room: leaving the duel goes back to the room, next to the computer. Otherwise to the dev menu. */
   fromRoom?: boolean;
+  cup?: boolean;
 }
 
 /** Whether a duel pays (the rule is `matchMode` in `src/meta/matches.ts`). */
