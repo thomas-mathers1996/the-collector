@@ -1,3 +1,4 @@
+import { scenario } from '../lab/planner';
 import { shuffle } from '../../engine';
 import { getCard } from '../../content/cards';
 import {
@@ -266,6 +267,7 @@ export const decks: Record<string, string[]> = {
   ],
 };
 export function deck(name: string) {
+  if (name === 'Burst') return scenario(name);
   const d = decks[name];
   if (!d) throw Error('Unknown deck');
   return d;

@@ -1143,3 +1143,7 @@ Tested direct attack redirection at 4, 8 and 12 HP to investigate repeatable thr
 ## 2026-12-17 — Simultaneous planning trial
 
 Tom approved a Lab experiment to test whether revealed commitments create useful decisions. Fixed positions changed 83/720 matched outcomes and movable reveals changed 115/720. Selective drawing won 181/720 with the Draw deck against 20/720 for drawing at every opportunity under moderate exposure. Retain both timing options for playtesting. Attackable Powers are shelved. See docs/COMBAT_LAB_PLAN.md for assumptions and limits.
+
+## 2026-12-17 — Whole-turn practice
+
+Tom approved a Phaser playtest with independent card sequences, reserved energy and six reaction abilities to test whether seeing the two combinations build makes combat easier to follow. The adaptive pilot drew 352 of 720 games through mutual defeat. The paired baseline drew 49. Keep the experiment separate from release and tournament combat. See docs/COMBAT_REINVENTION.md for timing and study design.

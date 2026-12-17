@@ -51,3 +51,4 @@ The most important decisions, one line each. Full entries, with reasons and sim 
 - 2026-12-16 Combat Lab uses a development-only page and its own storage to isolate experiments from saves.
 - 2026-12-16 — Attackable Powers remain a Combat Lab experiment. See docs/COMBAT_LAB_PLAN.md for paired trials.
 - 2026-12-17 — Compare fixed and movable reveals in the Lab. Release combat stays unchanged pending playtesting.
+- 2026-12-17 — Whole-turn reactions and shared impact are development practice only. Frequent mutual knockouts need review.

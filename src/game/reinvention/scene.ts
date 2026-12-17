@@ -24,7 +24,7 @@ const gold = '#ffcf77',
   mint = '#8ceac6',
   rose = '#ffa39e',
   muted = '#cfbfda';
-const names = Object.keys(decks);
+const names = [...Object.keys(decks), 'Burst'];
 const rivalId: Record<string, string> = {
   Fortress: 'oliver',
   Venom: 'violet',
