@@ -60,6 +60,21 @@ export function canReact(v: View, l: Lock, plan: string[], used: Reply[], shown:
     !(id === 'shatter' && used.some((x) => x.id === id && x.target === target))
   );
 }
+// Use the same redacted targets and legality check as the targeting controls.
+export function reactionBlock(c: Commit, plan: string[], shown: string[], id: string): string {
+  if (!reactions[id]) return 'No reaction';
+  if (reserve(c.v, c.l, c.used) < getCard(id).cost) return 'No reserve';
+  if (!remaining(c.v.hand, [...plan, ...c.used.map((r) => r.id), id])) return 'Already played';
+  for (let target = -1; target < shown.length; target++) {
+    if (canReact(c.v, c.l, plan, c.used, shown, { id, target })) return '';
+  }
+  if (id === 'shatter')
+    return shown.some((card) => accepts(id, card)) ? 'Already cancelled' : 'No locked shield';
+  if (id === 'stonewall') return 'No locked attack';
+  if (id === 'counterpoint') return 'No locked 1-cost';
+  if (c.used.some((r) => r.id === id) && id !== 'arcane_note') return 'Already used';
+  return 'No hidden cards';
+}
 export interface Commit {
   v: View;
   l: Lock;

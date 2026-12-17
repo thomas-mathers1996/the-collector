@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { CARDS } from '../../src/content/cards';
 import { start, view, finished, type Pair, type Side } from '../../src/game/lab/simultaneous';
 import {
+  reactionBlock,
   resolveRound,
   respond,
   valid,
@@ -34,6 +35,19 @@ function setup(p: string[], rest: string[] = [], reserve = 1) {
   return commit(view(s, empty()), p);
 }
 describe('Whole-turn trial', () => {
+  it('explains Shatter on the exact Arcane Note opening without exposing the hidden card', () => {
+    const d = new Duel(['Workshop', 'Fortress'], 3562584740);
+    expect(d.draw('arcane_note', [])).toBe(true);
+    const p = ['stonewall'];
+    d.reveal(p, []);
+    const c = d.locked;
+    if (!c) throw Error('Missing commitment');
+    expect(d.shown).toEqual(['', 'heavy_swing']);
+    expect(reactionBlock(c, p, d.shown, 'shatter')).toBe('No locked shield');
+    expect(d.react(reply('shatter', 0), p)).toBe(false);
+    expect(reactionBlock(c, p, ['guard_up', 'heavy_swing'], 'shatter')).toBe('');
+    expect(reactionBlock(setup([], ['shatter'], 0), [], ['guard_up'], 'shatter')).toBe('No reserve');
+  });
   it('applies all shields at impact, preserves order within a stack and handles double lethal', () => {
     expect(run(play(['quick_jab', 'guard_up']), play(['heavy_swing'])).after[0].hp).toBe(36);
     expect(run(play(['guard_up', 'ramplate']), play(['shatter'])).hits).toEqual([2, 4]);

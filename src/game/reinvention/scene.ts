@@ -16,7 +16,17 @@ import {
   type Pair,
 } from '../lab/simultaneous';
 import { Duel, decks } from './duel';
-import { build, canReact, reactions, reserve, valid, type Result, type Cue, type Totals } from './whole';
+import {
+  build,
+  canReact,
+  reactionBlock,
+  reactions,
+  reserve,
+  valid,
+  type Result,
+  type Cue,
+  type Totals,
+} from './whole';
 
 export const KEY = 'stack-practice';
 const gold = '#ffcf77',
@@ -354,6 +364,12 @@ export class StackScene extends Phaser.Scene {
     let tip = c
       ? 'Use a gold button to react. Select an unlocked card to replace it.'
       : 'Click or drag cards to queue. Unspent energy pays for reactions.';
+    const hand = remaining(v.hand, [...this.plan, ...used.map((r) => r.id)]) ?? [];
+    if (c && free > 0 && !hand.some((id) => !reactionBlock(c, this.plan, shown, id)))
+      tip =
+        'No valid reaction. Your ' +
+        n(free) +
+        ' reserved energy can only pay for reactions. Hover over a card to see why.';
     if (goal && ((!this.plan.length && !c) || this.plan.join() === 'heavy_swing'))
       tip = !c
         ? this.plan.length
@@ -520,15 +536,13 @@ export class StackScene extends Phaser.Scene {
         ' heal     •     before rival effects',
       mint,
     );
-    const hand = remaining(v.hand, [...this.plan, ...used.map((r) => r.id)]) ?? [];
     hand.forEach((id, i) => {
       const x = 640 + center(i, hand.length, 1090, 159),
         y = 557;
-      const canReply =
-        !!c &&
-        Array.from({ length: shown.length + 1 }, (_, j) => j - 1).some((target) =>
-          canReact(v, c.l, this.plan, used, shown, { id, target }),
-        );
+      const reason = c ? reactionBlock(c, this.plan, shown, id) : '';
+      const canReply = !!c && !reason;
+      const description = reactions[id];
+      const hint = description ? (c && reason ? reason + '. ' : 'React · ') + description : rules(id);
       const next = [...this.plan];
       if (this.selected >= 0) next[this.selected] = id;
       else next.push(id);
@@ -538,7 +552,7 @@ export class StackScene extends Phaser.Scene {
         ((!c && !this.plan.length && id === 'heavy_swing') || (c && canReply && id === 'stonewall'))
       )
         this.box(x, y, 148, 204, 0xffce71, 0xffde90);
-      const card = this.card(x, y, id, !!c && canReply && !normal);
+      const card = this.card(x, y, id, !!c && !!description && !normal);
       card.setPlayable(!!normal || canReply);
       if (dealing && this.speed < 2)
         this.tweens.add({
@@ -565,6 +579,7 @@ export class StackScene extends Phaser.Scene {
         hit,
         () => {
           if (!normal && canReply) pick();
+          else if (c && !normal && description) this.hint(hint);
           else this.use(id);
         },
         (px, py) => {
@@ -577,8 +592,7 @@ export class StackScene extends Phaser.Scene {
           }
         },
         (on) => {
-          if (!this.target && !(goal && !this.plan.length))
-            this.hint(on ? (reactions[id] ? 'React · ' + (reactions[id] ?? '') : rules(id)) : tip);
+          if (!this.target && !(goal && !this.plan.length)) this.hint(on ? hint : tip);
           if (!this.tweens.isTweening(card)) card.setY(y - 98 - (on ? 10 : 0)).setDepth(on ? 8 : 0);
         },
       );
@@ -591,7 +605,13 @@ export class StackScene extends Phaser.Scene {
           pick,
           true,
         );
-      else if (reactions[id]) this.text(x, 678, c ? 'Unavailable' : 'Dual purpose', muted);
+      else if (description)
+        fitText(
+          this.text(x, 678, c ? reason : 'Dual purpose', c ? rose : muted),
+          Math.min(139, Math.floor(1090 / hand.length)),
+          24,
+          12,
+        );
     });
     if (!hand.length) this.text(640, 551, 'Your hand is empty', muted);
     this.text(
