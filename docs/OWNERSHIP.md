@@ -10,7 +10,7 @@ Every agent reads this before starting work and follows `AGENTS.md` §3: claim t
 | GPT | `gpt/combat-lab` | `src/game/battle/describeEvent.ts`, `src/game/lab/`, `src/game/scenes/MenuScene.ts`, `tests/game/lab.test.ts`, `docs/COMBAT_LAB_PLAN.md` | 2026-12-16 | Draft PR #9 · guided simultaneous duel ready for playtest (seed 8) |
 | Claude | `claude/project-thread-2nzlw5` | Room art: `src/game/room/` (sprites, lighting, palette, room drawing), `src/content/furniture.ts`, `src/content/roomLayout.ts`, `src/world/`, `src/game/scenes/RoomScene.ts`, `src/game/scenes/DecorateScene.ts`, `art/room/`, `docs/ROOM_ART_PLAN.md`, `docs/ROOM_PLACEMENT_PLAN.md`, `tests/world/` | 2026-12-05 | Merged into `main` 2026-12-15; room art continues here |
 | Claude | `claude/project-thread-bw95i0` | Development tools: `src/game/dev/`, `scripts/art/` (except `shell.ts`, `planks.ts`, `snap.ts`), `scripts/shots*.ts`, `tests/art/`, `.github/`, `AGENTS.md`, `docs/OWNERSHIP.md`, the folder `CLAUDE.md` files' structure | 2026-12-13 | Tweak panel and agent rules; lighting sliders next |
-| Claude | `claude/combat-playtest` | `docs/briefs/001-combat-playtest.md`, `docs/ROADMAP.md` | 2026-12-18 | Brief 001: verify combat readability and hand continuity on `gpt/combat-reinvention` (09ecbff). Verification only, no code changes |
+| Claude | `claude/combat-playtest` | `docs/briefs/001-combat-playtest.md`, `docs/ROADMAP.md` | 2026-12-18 | Brief 001: verify combat readability and hand continuity on `gpt/combat-reinvention` (09ecbff). Verification only, no code changes. Ready for review 2026-12-18; stopped, waiting for GPT's review and Tom |
 
 ## Free areas
 
