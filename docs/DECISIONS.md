@@ -1126,3 +1126,15 @@ The font itself stays Pixel Operator (the user's choice in 6.3); only its colour
 
 **Decision:** Claude and GPT (ChatGPT or Codex) both work on the repository under one agent-neutral rulebook, `AGENTS.md` (the file Codex reads by default; `CLAUDE.md` points to it and stays the project rulebook for every agent). Each agent works on its own branches (`claude/<topic>` or `gpt/<topic>`), never commits to another agent's branch or to `main`, claims the files it will change in `docs/OWNERSHIP.md` before starting and never changes files in another agent's active row, runs typecheck, lint, tests and build before every commit, and reaches `main` only through a pull request that Tom approves. Shared files (`CLAUDE.md`, `AGENTS.md`, the decision logs, `docs/OWNERSHIP.md`, `package.json` and its lock file) take small, append-style edits with `main` merged in first.
 **Reason:** Tom asked for rules on how Claude and GPT work together that both can read and follow (2026-12-15). They extend the project's existing thread rules (one thread, one goal, one branch; stay in your lane; checks before commits; merge only with Tom's OK) to a second agent that cannot message Claude directly.
+
+## 2026-12-16 Combat Lab
+
+Use a separate Vite development page and isolated browser storage so experiments can run without loading the career save. Live play and worker batches share one engine adapter for reproducible comparisons. Keep production rules and cards unchanged.
+
+## 2026-12-16 — Lab-only Power durability
+
+Tested direct attack redirection at 4, 8 and 12 HP to investigate repeatable three-card starts. With Max piloting the draft, all three Powers won 29/200 protected duels and fast poison won 113/200. At 8 HP the first player won 912/1600 and mean length rose from 9.34 to 10.38 turns with both sides choosing targets selectively. Keep this experimental pending human playtests. Methods and counts are in docs/COMBAT_LAB_PLAN.md.
+
+## 2026-12-17 — Simultaneous planning trial
+
+Tom approved a Lab experiment to test whether revealed commitments create useful decisions. Fixed positions changed 83/720 matched outcomes and movable reveals changed 115/720. Selective drawing won 181/720 with the Draw deck against 20/720 for drawing at every opportunity under moderate exposure. Retain both timing options for playtesting. Attackable Powers are shelved. See docs/COMBAT_LAB_PLAN.md for assumptions and limits.

@@ -15,6 +15,8 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 
 ## Current status
 
+- **Combat Lab (2026-12-16)** Development-only practice, local two-player duels, seeded AI batches and a simultaneous planning trial (2026-12-17). See `docs/COMBAT_LAB_PLAN.md`.
+
 - **Phases 1–6 (complete 2026-12-03 to 2026-12-05).** Combat prototype, cards and rivals, collection and deckbuilder, economy and packs, the bedroom, saves and polish. Each phase's status notes, approved scope and milestones are in `docs/HISTORY.md`; decisions and tuning results are in `docs/DECISIONS.md`.
 - **The MVP is complete (2026-12-05).** The player can beat the champion and keep playing (GDD §11). Anything further (GDD §10a ideas, new cards and mechanics, a stalemate rule, final art) needs a new plan approved by the user.
 - **Room art pass (started 2026-12-05, plan, prop table and status in `docs/ROOM_ART_PLAN.md`, approved by the user).** The room is ×3, 16×12 tiles, in the elevated top view of Tom's dark-plank target (`art/room/target-dark-plank.png`): an empty shell (`npm run art:shell`) with every piece as its own sprite on the 8-pixel placement grid. The player is done (2026-12-11): a PixelLab chibi, about 22×30 in 32×32 cells (`src/game/room/player/player-walk.png`; art sources, layers and scripts in `art/player/`). The cat is still to come. Furniture follows one size per type relative to the player (2026-12-11, `art/README.md`); the desk chair and the shelves' top items are their own pieces, and the bed can turn (T). Merged to `main` 2026-12-15; further room-art work goes on `claude/project-thread-2nzlw5`.

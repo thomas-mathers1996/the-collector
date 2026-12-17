@@ -123,6 +123,9 @@ export class MenuScene extends Phaser.Scene {
       );
     });
     this.addDevProgressButtons();
+    new Button(this, { x: 1060, y: 670, width: 160, height: 36 }, 'Combat Lab', () => {
+      window.location.assign('./src/game/lab/');
+    }, 16);
 
     this.heading(LEFT, 128, 'Rival');
     const rivalWidth = (2 * COLUMN_WIDTH + COLUMN_GAP - (RIVALS.length - 1) * 10) / RIVALS.length;
