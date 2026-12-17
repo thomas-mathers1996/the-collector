@@ -18,11 +18,13 @@ Baseline: `gpt/combat-reinvention` at `09ecbff` (draft PR #11, which also carrie
 
 | # | Question | Brief | Owner | Status |
 | --- | --- | --- | --- | --- |
-| 1 | Can Tom follow the resolution and explain the outcome? | [001](briefs/001-combat-playtest.md) | Claude (verify) | Ready for review |
-| 2 | Does carrying a card make the next deal feel connected? | [001](briefs/001-combat-playtest.md) | Claude (verify) | Ready for review |
+| 1 | Can Tom follow the resolution and explain the outcome? | [001](briefs/001-combat-playtest.md) verified, [002](briefs/002-combat-stability.md) fixes | Claude (build), GPT (review) | 001 Complete · 002 Building |
+| 2 | Does carrying a card make the next deal feel connected? | [001](briefs/001-combat-playtest.md) verified, [002](briefs/002-combat-stability.md) Kept tag | Claude (build), GPT (review) | 001 Complete · 002 Building |
 | 3 | Do expensive cards create real choices before the duel ends? | 001 (exploratory only) | — | Not started |
 | 4 | Review stack interactions, including Shatter and Flicker. | — | — | Not started |
 | 5 | Review draw exposure and counterplay. | — | — | Not started |
 | 6 | Consider tournament integration only after combat works. | — | — | Not started |
 
-**Next decision (Tom, with GPT's review of brief 001):** whether to fix the ghost-input defect found in 001 before Tom's own playtest, and who builds it (it is in GPT-owned `src/game/reinvention/scene.ts`).
+Ownership: `src/game/reinvention/scene.ts` moved from GPT to Claude on 2026-12-17 (Tom). The rest of `src/game/reinvention/` stays with GPT.
+
+**Next decision (Tom, after GPT reviews brief 002):** whether 002's fixes are ready for Tom's own playtest, and what brief 003 covers (roadmap item 3 or 4).
