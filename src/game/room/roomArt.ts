@@ -13,7 +13,7 @@ import { ROOM_PALETTE } from './palette';
  * `npm run art:shell`, loaded at boot) with every piece of furniture and
  * decor on top as its own sprite, so the room can be decorated. Most pieces
  * are PNGs in `src/game/room/sprites/` (`roomSprites.ts`); this file draws
- * the rest (the window, rug, doormat and floor cushion), a plain fallback
+ * the rest (the window, rug and doormat), a plain fallback
  * block for a piece whose PNG is missing and the room's small textures
  * (the player is a PNG sheet, `playerSprite.ts`). Light and shade are in `lighting.ts`.
  */
@@ -112,7 +112,6 @@ const CODE_ART: Partial<Record<FurnitureId, (g: Graphics, w: number, h: number) 
   window: paintWindow,
   rug: paintRug,
   doormat: paintDoormat,
-  cushion: paintCushion,
 };
 
 function paintFurniture(g: Graphics, id: FurnitureId, w: number, h: number): void {
@@ -127,13 +126,6 @@ function block(g: Graphics, x: number, y: number, w: number, h: number, top: num
   box(g, x, y, w, h, shade(color, 0.78));
   rect(g, x + 1, y + 1, w - 2, top - 1, color);
   rect(g, x + 1, y + top, w - 2, 1, P.ink, 0.35);
-}
-
-/** The floor cushion: olive with a button in the middle. */
-function paintCushion(g: Graphics, w: number, h: number): void {
-  box(g, 0, 0, w, h, P.olive, P.oliveDark);
-  rect(g, 2, 2, w - 4, h - 4, P.oliveLight, 0.5);
-  rect(g, w / 2 - 1, h / 2 - 1, 2, 2, P.oliveDark);
 }
 
 // Flat floor pieces: finished art.
