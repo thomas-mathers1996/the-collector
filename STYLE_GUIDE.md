@@ -177,7 +177,7 @@ Based on the Slay the Spire layout, with Joustus portrait corners and the cream 
 
 - Opening the computer shows a monitor bezel framing a retro desktop (pixel-desktop and Kingsway references).
 - The MVP has two apps, **Rivals** and **Shop**, opened as single windows with title bars and a close button. Escape closes them (GDD §3).
-- The taskbar shows the day counter and coin balance.
+- Classic Desktop (2026-12-17): a dark strip across the top shows the way back to the room, the day counter, coin balance and unopened boosters; there is no taskbar. The desktop is a static pixel sunset over a lake, with the app shortcuts in a column on the left.
 
 ### 6.3 Shop
 

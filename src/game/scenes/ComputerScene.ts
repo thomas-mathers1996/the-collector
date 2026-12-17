@@ -2,7 +2,15 @@ import Phaser from 'phaser';
 import type { RivalDefinition } from '../../content/rivals';
 import { myDeck, newMatch, type MatchSetup } from '../battle/matchSetup';
 import type { ComputerApp } from '../computer/apps';
-import { ICON_SIZE, OS_PALETTE, UI_SCALE, type DesktopApp } from '../computer/computerArt';
+import {
+  DESKTOP_ICON_SIZE,
+  DESKTOP_KEYS,
+  DESKTOP_PALETTE,
+  ICON_SIZE,
+  OS_PALETTE,
+  UI_SCALE,
+  type DesktopApp,
+} from '../computer/computerArt';
 import { OsButton } from '../computer/osButton';
 import { RivalsApp } from '../computer/RivalsApp';
 import { SettingsApp } from '../computer/SettingsApp';
@@ -24,28 +32,41 @@ export interface ComputerSceneData {
 }
 
 const INK = '#302616';
-const HIGHLIGHT = '#fffdf4';
+const CREAM = '#f6ecd2';
+const MUTED = '#a9a3c9';
+const D = DESKTOP_PALETTE;
 
 /** The monitor: a cream bezel around the screen, with a chin below it (STYLE_GUIDE.md §6.2). */
 const BEZEL = { x: 16, y: 8, width: 1248, height: 704 } as const;
 const SCREEN = { x: 52, y: 36, width: 1176, height: 624 } as const;
-const TASKBAR_HEIGHT = 36;
-const TASKBAR_Y = SCREEN.y + SCREEN.height - TASKBAR_HEIGHT;
-/** One window at a time (STYLE_GUIDE.md §6.2), to the right of the desktop icons. */
-const WINDOW = { x: 168, y: 48, width: 1048, height: 568, titleHeight: 30 } as const;
+/** Classic Desktop (2026-12-17): one dark strip across the top instead of a taskbar. */
+const STRIP_HEIGHT = 44;
+const STRIP_MID = SCREEN.y + STRIP_HEIGHT / 2;
+/** One window at a time (STYLE_GUIDE.md §6.2), to the right of the icon column. */
+const WINDOW = { x: 222, y: 88, width: 994, height: 564, titleHeight: 38 } as const;
 
+/** The shortcut column: its centre line, and each shortcut's centre at rest and with a window open. */
+const COLUMN_X = 134;
+const SHORTCUT = { width: 140, restHeight: 112, openHeight: 92, restY: [154, 292, 430], openY: [150, 264, 378] } as const;
+
+/** Top to bottom. The keys stay 1, 2, 3 (the Tournament shortcut, key 4, waits for the Cup). */
 const APPS: readonly { app: DesktopApp; title: string; key: string }[] = [
   { app: 'rivals', title: 'Rivals', key: '1' },
   { app: 'shop', title: 'Shop', key: '2' },
   { app: 'settings', title: 'Settings', key: '3' },
 ];
 
+function plural(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
 /**
- * The computer (GDD §3): a retro desktop in a monitor frame, with a taskbar
- * (the day, coins and boosters) and three apps, Rivals, Shop and Settings, each in a
- * single window with a title bar and a close button. Esc closes the window,
- * then leaves the computer; the player is back in the room in front of it.
- * Duels started here return to the room too.
+ * The computer (GDD §3), as the Classic Desktop: a monitor with a sunset
+ * wallpaper, a strip along the top (back to the room, the day, coins and
+ * boosters), a column of shortcuts on the left and three apps, Rivals, Shop
+ * and Settings, each in a single window with a title bar and a close button.
+ * Esc closes the window, then leaves the computer; the player is back in the
+ * room in front of it. Duels started here return to the room too.
  */
 export class ComputerScene extends Phaser.Scene {
   private appId: DesktopApp | null = null;
@@ -53,7 +74,7 @@ export class ComputerScene extends Phaser.Scene {
   private app: ComputerApp | null = null;
   private rivals: RivalsApp | null = null;
   private leaving = false;
-  private status!: Phaser.GameObjects.Text;
+  private status: { day: Phaser.GameObjects.Text; coinIcon: Phaser.GameObjects.Image; coins: Phaser.GameObjects.Text; packIcon: Phaser.GameObjects.Image; packs: Phaser.GameObjects.Text } | null = null;
 
   constructor() {
     super(SCENE_KEYS.computer);
@@ -65,23 +86,15 @@ export class ComputerScene extends Phaser.Scene {
     this.app = null;
     this.rivals = null;
     this.leaving = false;
+    this.status = null;
   }
 
   create(): void {
     this.cameras.main.setBackgroundColor(COLORS.background);
     this.drawMonitor();
-    this.drawDesktopIcons();
-    this.drawTaskbar();
+    this.drawStrip();
+    this.drawShortcuts();
     if (this.appId !== null) this.openWindow(this.appId);
-    else {
-      addText(this, SCREEN.x + SCREEN.width / 2 + 60, SCREEN.y + SCREEN.height / 2 - 20, 'Click an icon, or press 1 for Rivals, 2 for the Shop or 3 for Settings.\nEsc: back to the room', {
-        fontFamily: FONT_FAMILY,
-        fontSize: '18px',
-        color: HIGHLIGHT,
-        align: 'center',
-        lineSpacing: 8,
-      }).setOrigin(0.5, 0.5);
-    }
 
     this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
       this.onKey(event);
@@ -126,69 +139,113 @@ export class ComputerScene extends Phaser.Scene {
   private drawMonitor(): void {
     this.add.rectangle(BEZEL.x, BEZEL.y, BEZEL.width, BEZEL.height, OS_PALETTE.bezel).setOrigin(0, 0).setStrokeStyle(4, OS_PALETTE.ink);
     this.add.rectangle(SCREEN.x - 8, SCREEN.y - 8, SCREEN.width + 16, SCREEN.height + 16, OS_PALETTE.bezelShade).setOrigin(0, 0);
-    this.add.rectangle(SCREEN.x, SCREEN.y, SCREEN.width, SCREEN.height, OS_PALETTE.desktop).setOrigin(0, 0).setStrokeStyle(2, OS_PALETTE.ink);
+    this.add.rectangle(SCREEN.x, SCREEN.y, SCREEN.width, SCREEN.height, D.strip).setOrigin(0, 0);
+    this.add.image(SCREEN.x, SCREEN.y + STRIP_HEIGHT, DESKTOP_KEYS.wallpaper).setOrigin(0, 0).setScale(UI_SCALE);
+    const edge = this.add.rectangle(SCREEN.x, SCREEN.y, SCREEN.width, SCREEN.height).setOrigin(0, 0).setStrokeStyle(2, OS_PALETTE.ink).setDepth(50);
+    edge.isFilled = false;
     const chinY = (SCREEN.y + SCREEN.height + BEZEL.y + BEZEL.height) / 2 + 2;
     addText(this, SCREEN.x, chinY, 'COLLECTOR PC', { fontFamily: FONT_FAMILY, fontSize: '14px', color: INK, fontStyle: 'bold' }).setOrigin(0, 0.5);
     this.add.rectangle(SCREEN.x + SCREEN.width - 8, chinY, 10, 10, OS_PALETTE.led).setStrokeStyle(2, OS_PALETTE.ink);
   }
 
-  private drawDesktopIcons(): void {
-    const size = ICON_SIZE * UI_SCALE;
-    APPS.forEach(({ app, title, key }, i) => {
-      const x = SCREEN.x + 24;
-      const y = SCREEN.y + 24 + i * 104;
-      const hit = this.add.rectangle(x - 8, y - 6, size + 40, size + 44, OS_PALETTE.title, 0).setOrigin(0, 0);
-      this.add.image(x + 12, y, TEXTURE_KEYS.desktopIcon(app)).setOrigin(0, 0).setScale(UI_SCALE);
-      addText(this, x + 12 + size / 2, y + size + 6, `${title} (${key})`, { fontFamily: FONT_FAMILY, fontSize: '14px', color: HIGHLIGHT, fontStyle: 'bold' })
-        .setOrigin(0.5, 0)
-        .setStroke(INK, 4);
-      hit.setInteractive({ useHandCursor: true });
-      hit.on('pointerover', () => hit.setFillStyle(OS_PALETTE.title, 0.5));
-      hit.on('pointerout', () => hit.setFillStyle(OS_PALETTE.title, this.appId === app ? 0.35 : 0));
-      hit.on('pointerdown', () => {
-        this.switchTo(app);
-      });
-      if (this.appId === app) hit.setFillStyle(OS_PALETTE.title, 0.35);
-    });
-  }
-
-  private drawTaskbar(): void {
-    this.add.rectangle(SCREEN.x, TASKBAR_Y, SCREEN.width, TASKBAR_HEIGHT, OS_PALETTE.window).setOrigin(0, 0).setStrokeStyle(2, OS_PALETTE.ink);
-    this.add.rectangle(SCREEN.x + 2, TASKBAR_Y + 2, SCREEN.width - 4, 2, OS_PALETTE.highlight).setOrigin(0, 0);
-    const y = TASKBAR_Y + 5;
-    new OsButton(this, { x: SCREEN.x + 6, y, width: 190, height: 26 }, 'Back to room (Esc)', () => {
+  /** The top strip: ‹ Room on the left (Esc beside it while Esc leaves), the day, coins and boosters on the right. */
+  private drawStrip(): void {
+    const room = addText(this, SCREEN.x + 18, STRIP_MID, '‹  Room', { fontFamily: FONT_FAMILY, fontSize: '16px', color: CREAM, fontStyle: 'bold' }).setOrigin(0, 0.5);
+    let right = room.x + room.width;
+    if (this.appId === null) {
+      const esc = addText(this, right + 10, STRIP_MID + 1, 'Esc', { fontFamily: FONT_FAMILY, fontSize: '14px', color: MUTED }).setOrigin(0, 0.5);
+      right = esc.x + esc.width;
+    }
+    const hit = this.add.rectangle(SCREEN.x + 4, SCREEN.y + 4, right - SCREEN.x + 10, STRIP_HEIGHT - 8, D.select, 0).setOrigin(0, 0);
+    hit.setInteractive({ useHandCursor: true });
+    hit.on('pointerover', () => hit.setFillStyle(D.select, 0.2));
+    hit.on('pointerout', () => hit.setFillStyle(D.select, 0));
+    hit.on('pointerdown', () => {
+      playSfx('click');
       this.leaveToRoom();
     });
-    APPS.forEach(({ app, title }, i) => {
-      new OsButton(this, { x: SCREEN.x + 206 + i * 136, y, width: 128, height: 26 }, title, () => {
-        this.switchTo(this.appId === app ? null : app);
-      }).setPressed(this.appId === app);
-    });
-    this.status = addText(this, SCREEN.x + SCREEN.width - 14, TASKBAR_Y + TASKBAR_HEIGHT / 2 + 1, '', {
-      fontFamily: FONT_FAMILY,
-      fontSize: '15px',
-      color: INK,
-      fontStyle: 'bold',
-    }).setOrigin(1, 0.5);
+
+    const text = (): Phaser.GameObjects.Text => addText(this, 0, STRIP_MID, '', { fontFamily: FONT_FAMILY, fontSize: '16px', color: CREAM, fontStyle: 'bold' }).setOrigin(1, 0.5);
+    this.status = {
+      day: text(),
+      coinIcon: this.add.image(0, STRIP_MID, DESKTOP_KEYS.coin).setOrigin(1, 0.5).setScale(UI_SCALE),
+      coins: text(),
+      packIcon: this.add.image(0, STRIP_MID, DESKTOP_KEYS.pack).setOrigin(1, 0.5).setScale(UI_SCALE),
+      packs: text(),
+    };
     this.refreshStatus();
   }
 
+  /** Live profile numbers, laid out right to left; the Shop calls this after a purchase. */
   private refreshStatus(): void {
+    if (this.status === null) return;
     const profile = getProfile();
-    this.status.setText(`Day ${profile.day}   ·   Coins ${profile.coins}   ·   Boosters ${profile.unopenedPacks}`);
+    const { day, coinIcon, coins, packIcon, packs } = this.status;
+    day.setText(`Day ${profile.day}`);
+    coins.setText(plural(profile.coins, 'coin', 'coins'));
+    packs.setText(plural(profile.unopenedPacks, 'pack', 'packs'));
+    let x = SCREEN.x + SCREEN.width - 20;
+    for (const [item, gap] of [[packs, 10], [packIcon, 28], [coins, 10], [coinIcon, 28], [day, 0]] as const) {
+      item.setX(x);
+      x -= item.displayWidth + gap;
+    }
+  }
+
+  /** The shortcut column: big icons at rest, smaller and closer while a window is open. */
+  private drawShortcuts(): void {
+    const open = this.appId !== null;
+    const iconSize = (open ? ICON_SIZE : DESKTOP_ICON_SIZE) * UI_SCALE;
+    const height = open ? SHORTCUT.openHeight : SHORTCUT.restHeight;
+    APPS.forEach(({ app, title, key }, i) => {
+      const cy = (open ? SHORTCUT.openY : SHORTCUT.restY)[i] ?? 0;
+      const top = cy - height / 2;
+      const selected = this.appId === app;
+      const hit = this.add.rectangle(COLUMN_X - SHORTCUT.width / 2, top, SHORTCUT.width, height, D.select, 0).setOrigin(0, 0);
+      const iconKey = open ? DESKTOP_KEYS.smallIcon(app) : TEXTURE_KEYS.desktopIcon(app);
+      this.add.image(COLUMN_X, top + 8, iconKey).setOrigin(0.5, 0).setScale(UI_SCALE);
+      const labelY = top + 8 + iconSize + 6;
+      const label = addText(this, COLUMN_X, labelY, title, { fontFamily: FONT_FAMILY, fontSize: '16px', color: '#ffffff', fontStyle: 'bold' }).setOrigin(0.5, 0);
+      if (selected) {
+        this.add.rectangle(COLUMN_X, labelY + label.height / 2, label.width + 12, label.height + 2, D.titleBar).setStrokeStyle(2, OS_PALETTE.ink);
+        label.setDepth(1);
+      } else label.setStroke(INK, 4);
+      // The number key, shown while the pointer is over the shortcut.
+      const hint = this.add.container(COLUMN_X + SHORTCUT.width / 2 - 14, top + 14, [
+        this.add.rectangle(0, 0, 20, 22, D.strip).setStrokeStyle(2, D.selectEdge),
+        addText(this, 0, 0, key, { fontFamily: FONT_FAMILY, fontSize: '14px', color: CREAM, fontStyle: 'bold' }).setOrigin(0.5, 0.5),
+      ]).setDepth(2);
+      const setLook = (hovered: boolean): void => {
+        const lit = hovered || selected;
+        hit.setFillStyle(D.select, lit ? (hovered ? 0.35 : 0.25) : 0);
+        hit.setStrokeStyle(2, D.selectEdge, lit ? 0.7 : 0);
+        hint.setVisible(hovered);
+      };
+      setLook(false);
+      hit.setInteractive({ useHandCursor: true });
+      hit.on('pointerover', () => {
+        setLook(true);
+      });
+      hit.on('pointerout', () => {
+        setLook(false);
+      });
+      hit.on('pointerdown', () => {
+        this.switchTo(app);
+      });
+    });
   }
 
   private openWindow(app: DesktopApp): void {
     const title = APPS.find((a) => a.app === app)?.title ?? app;
     const { x, y, width, height, titleHeight } = WINDOW;
-    this.add.rectangle(x, y, width, height, OS_PALETTE.window).setOrigin(0, 0).setStrokeStyle(2, OS_PALETTE.ink);
-    this.add.rectangle(x + 4, y + 4, width - 8, titleHeight - 4, OS_PALETTE.title).setOrigin(0, 0);
-    addText(this, x + 14, y + 2 + titleHeight / 2, title, { fontFamily: FONT_FAMILY, fontSize: '16px', color: HIGHLIGHT, fontStyle: 'bold' }).setOrigin(0, 0.5);
-    new OsButton(this, { x: x + width - 32, y: y + 7, width: 22, height: 20 }, 'X', () => {
+    this.add.rectangle(x + 6, y + 6, width, height, OS_PALETTE.ink, 0.35).setOrigin(0, 0);
+    this.add.rectangle(x, y, width, height, D.frame).setOrigin(0, 0).setStrokeStyle(2, OS_PALETTE.ink);
+    this.add.rectangle(x + 4, y + 4, width - 8, titleHeight - 4, D.titleBar).setOrigin(0, 0).setStrokeStyle(2, OS_PALETTE.ink);
+    addText(this, x + 16, y + 2 + titleHeight / 2, title, { fontFamily: FONT_FAMILY, fontSize: '16px', color: CREAM, fontStyle: 'bold' }).setOrigin(0, 0.5);
+    new OsButton(this, { x: x + width - 36, y: y + 9, width: 24, height: 22 }, 'X', () => {
       this.switchTo(null);
     }, 13);
     const body = { x: x + 4, y: y + titleHeight + 4, width: width - 8, height: height - titleHeight - 8 };
-    this.add.rectangle(body.x, body.y, body.width, body.height, COLORS.panel).setOrigin(0, 0);
+    this.add.rectangle(body.x, body.y, body.width, body.height, COLORS.panel).setOrigin(0, 0).setStrokeStyle(2, OS_PALETTE.ink);
     switch (app) {
       case 'rivals':
         this.rivals = new RivalsApp(this, body, savedRival(), (rival) => {

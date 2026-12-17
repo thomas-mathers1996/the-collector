@@ -179,14 +179,14 @@ export const FURNITURE_DEFS: readonly FurnitureDef[] = [
   // On top of other pieces.
   def({ id: 'lamp', name: 'Lamp', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-4, -11, 8, 11), storable: true, lights: [{ kind: 'lantern', x: 4, y: 4 }] }),
   def({ id: 'shelfPlant', name: 'Small potted plant', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-6, -14, 12, 14), storable: true }),
-  def({ id: 'foxFigure', name: 'Fox figure', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-5, -11, 11, 11), storable: true }),
-  def({ id: 'bearFigure', name: 'Bear figure', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-4, -11, 9, 11), storable: true }),
+  def({ id: 'foxFigure', name: 'Fox figure', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-6, -13, 12, 13), storable: true }),
+  def({ id: 'bearFigure', name: 'Bear figure', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-6, -13, 12, 13), storable: true }),
   def({ id: 'flowerPot', name: 'Flower pot', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-8, -17, 16, 17), storable: true }),
   def({ id: 'shelfLantern', name: 'Lantern', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-4, -12, 9, 12), storable: true, lights: [{ kind: 'lantern', x: 4, y: 5 }] }),
-  def({ id: 'dogFigure', name: 'Dog figure', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-5, -12, 11, 12), storable: true }),
+  def({ id: 'dogFigure', name: 'Dog figure', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-6, -12, 12, 12), storable: true }),
   // Flat on the floor.
   def({ id: 'rug', name: 'Rug', kind: 'flat', footprint: { w: 12, h: 8 }, sprite: sprite(0, 0, 96, 64), storable: true }),
-  def({ id: 'cushion', name: 'Floor cushion', kind: 'flat', footprint: { w: 3, h: 3 }, sprite: sprite(0, 2, 24, 18), storable: true }),
+  def({ id: 'cushion', name: 'Small mat', kind: 'flat', footprint: { w: 3, h: 3 }, sprite: sprite(0, 2, 24, 18), storable: true }),
   def({ id: 'doormat', name: 'Doormat', kind: 'flat', footprint: { w: 4, h: 2 }, sprite: sprite(0, 4, 32, 12), storable: false, fixed: true }),
   // On the back wall.
   def({ id: 'hangingPlant', name: 'Hanging plant', kind: 'wallHung', footprint: { w: 3, h: WALL_ROWS }, sprite: sprite(2, 1, 19, 31), storable: true }),
