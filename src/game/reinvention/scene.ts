@@ -7,7 +7,19 @@ import { playSfx } from '../audio/sound';
 import { burst } from '../ui/fx';
 import { remaining, type Board, type Pair } from '../lab/simultaneous';
 import { Duel, decks } from './duel';
-import { build, canReact, reactionBlock, reactions, reserve, valid, type Result, type Cue } from './whole';
+import {
+  build,
+  canReact,
+  reactionBlock,
+  reactions,
+  reserve,
+  valid,
+  type Result,
+  type Cue,
+  type Totals,
+} from './whole';
+import { StackPanel } from '../practice/StackPanel';
+import { describeReactions, project, refundOn, refundUse } from '../practice/stackFeedback';
 
 export const KEY = 'stack-practice';
 const gold = '#ffcf77',
@@ -46,6 +58,8 @@ export class StackScene extends Phaser.Scene {
   private aim?: Phaser.GameObjects.Graphics;
   private last = '';
   private phase = 'menu';
+  /** The card carried over from the last round (Keep one), tagged until the next deal. */
+  private kept = '';
   constructor() {
     super(KEY);
   }
@@ -68,7 +82,9 @@ export class StackScene extends Phaser.Scene {
     this.phase = phase;
     this.time.removeAllEvents();
     this.tweens.killAll();
-    this.children.removeAll(true);
+    // Destroy, don't detach: List.removeAll(true) only skips callbacks, so detached
+    // objects kept their input handlers and old screens stayed clickable (brief 001 D1).
+    for (const child of [...this.children.list]) child.destroy();
     delete this.aim;
     this.cameras.main.setBackgroundColor(0x191624);
     for (let y = 0; y < 720; y += 48) this.add.rectangle(640, y + 23, 1280, 46, 0x241e31);
@@ -175,6 +191,7 @@ export class StackScene extends Phaser.Scene {
     this.guide = guide;
     this.model = new Duel(this.decks, this.seed, !guide && this.keepOne);
     this.last = '';
+    this.kept = '';
     this.fresh();
   }
   private fresh(keep?: string) {
@@ -189,15 +206,16 @@ export class StackScene extends Phaser.Scene {
   }
   private stats(x: number, y: number, b: Board, foe: boolean, hurt = false) {
     const id = foe ? (rivalId[this.decks[1]] ?? 'oliver') : PLAYER_PORTRAIT;
-    const tone = foe ? rose : mint;
-    this.box(x, y, 202, 148, foe ? 0x402837 : 0x203b40, foe ? 0xb26979 : 0x549687);
-    this.add.image(x - 55, y - 22, tex.portrait(id, hurt ? 'hurt' : b.hp < 12 ? 'worried' : 'neutral'));
-    this.text(x + 40, y - 49, foe ? id.toUpperCase() : 'YOU', tone, 17);
-    this.text(x + 40, y - 13, n(b.hp) + ' HP', gold, 18);
-    this.add.rectangle(x, y + 23, 176, 8, 0x171621);
-    this.add.rectangle(x - 88, y + 23, (176 * b.hp) / 40, 8, foe ? 0xf38787 : 0x6ce6ba).setOrigin(0, 0.5);
-    this.text(x, y + 43, 'Shield ' + n(b.shield) + '   Poison ' + n(b.poison));
-    this.text(x, y + 61, b.powers.map(label).join(' • '), tone).setScale(b.powers.length > 1 ? 0.8 : 1);
+    return new StackPanel(this, {
+      x,
+      y,
+      foe,
+      name: foe ? id.toUpperCase() : 'YOU',
+      portrait: id,
+      board: b,
+      powers: b.powers.map(label),
+      hurt,
+    });
   }
   private hint(s: string) {
     this.info.setText(s);
@@ -367,8 +385,24 @@ export class StackScene extends Phaser.Scene {
     if (this.target) tip = reactions[this.target] ?? 'Choose a target.';
     this.info = this.text(1129, 174, tip, cream, 16, 233);
     this.text(1129, 252, n(free) + (c ? ' reserved' : ' energy free'), gold, 18);
-    const refunds = own.reduce((count, id, i) => count + flickerRefund(id, i), 0);
-    if (refunds) this.text(1129, 218, n(refunds) + ' refunded within stack', mint);
+    const refund = refundUse(this.plan, v.draws.length, v.energy);
+    const paid = refund.enables === undefined ? '' : (this.plan[refund.enables] ?? '');
+    if (refund.refund)
+      fitText(
+        this.text(
+          1129,
+          218,
+          paid
+            ? 'Flicker +' + n(refund.refund) + ' energy pays for ' + label(paid)
+            : refund.saved
+              ? 'Flicker +' + n(refund.saved) + ' energy kept for reactions'
+              : 'Flicker +' + n(refund.refund) + ' energy, not needed',
+          mint,
+        ),
+        236,
+        19,
+        10,
+      );
     const cap = v.energy + v.draws.length;
     for (let i = 0; i < cap; i++)
       this.add
@@ -383,7 +417,7 @@ export class StackScene extends Phaser.Scene {
       () => {
         if (c) {
           const outcome = m.resolve(this.plan);
-          this.play(outcome, [v.self, v.foe], hand);
+          this.play(outcome, [v.self, v.foe], hand, paid);
         } else {
           m.reveal(this.plan, this.order);
           this.resetPick();
@@ -438,7 +472,10 @@ export class StackScene extends Phaser.Scene {
         enemy &&
         c &&
         this.target &&
-        canReact(v, c.l, this.plan, used, shown, { id: this.target, target: index })
+        canReact(v, c.l, this.plan, used, shown, {
+          id: this.target,
+          target: index,
+        })
       );
       const frozen = i < 0 || (!!c && exposed);
       const edge = can || (!enemy && this.selected === i && i >= 0) ? 0xffcf77 : enemy ? 0xb76982 : 0x65bda7;
@@ -463,9 +500,16 @@ export class StackScene extends Phaser.Scene {
         if (!enemy && flickerRefund(id, index)) {
           const badge = this.text(x, y + 25, 'Refund +1', gold);
           fitText(badge, w - 6, 19, 10);
+        } else if (!enemy && i >= 0 && i === refund.enables) {
+          const badge = this.text(x, y + 25, 'Paid by refund', mint);
+          fitText(badge, w - 6, 19, 10);
         }
         if (flip && enemy && this.speed < 2)
-          this.tweens.add({ targets: art, scaleX: { from: 0, to: art.scaleX }, duration: 250 });
+          this.tweens.add({
+            targets: art,
+            scaleX: { from: 0, to: art.scaleX },
+            duration: 250,
+          });
       } else {
         this.add.image(x, y, tex.cardBack).setDisplaySize(Math.min(78, w - 8), 108);
         this.text(x, y, '?', cream, 24);
@@ -545,6 +589,7 @@ export class StackScene extends Phaser.Scene {
         this.box(x, y, 148, 204, 0xffce71, 0xffde90);
       const card = this.card(x, y, id, !!c && !!description && !normal);
       card.setPlayable(!!normal || canReply);
+      if (id === this.kept && hand.indexOf(id) === i) this.keptTag(card);
       if (dealing && this.speed < 2 && !(i === 0 && id === keep))
         this.tweens.add({
           targets: card,
@@ -619,7 +664,7 @@ export class StackScene extends Phaser.Scene {
     if (this.target) this.aim = this.add.graphics().setDepth(100);
   }
 
-  private play(r: Result, before: Pair<Board>, unplayed: string[]) {
+  private play(r: Result, before: Pair<Board>, unplayed: string[], paid = '') {
     const cues = [...r.cues.filter((c) => c.kind === 'react'), ...r.cues.filter((c) => c.kind !== 'react')];
     const stacks = [cues.filter((c) => !c.actor), cues.filter((c) => c.actor)];
     const cursor: Pair<number> = [0, 0];
@@ -735,6 +780,25 @@ export class StackScene extends Phaser.Scene {
       done();
       return;
     }
+    const { notes, changed } = describeReactions(r.cues);
+    const targeted = new Set<Cue>();
+    const latest = (side: 0 | 1): Totals | undefined => stacks[side]?.[cursor[side] - 1]?.totals;
+    // Shown values from the previous step, so a panel only pops what just changed.
+    let shownBefore = project(before, [undefined, undefined]);
+    const panels = () => {
+      const now = project(before, [latest(0), latest(1)]);
+      for (const side of [0, 1] as const) {
+        const was = shownBefore[side];
+        const panel = this.stats(
+          side ? 1170 : 110,
+          288,
+          { ...before[side], shield: was.shield, poison: was.tick },
+          !!side,
+        );
+        panel.preview(now[side], now[side].tick);
+      }
+      shownBefore = now;
+    };
     const drawStack = (side: 0 | 1) => {
       const x = side ? 941 : 339,
         stack = stacks[side] ?? [];
@@ -743,23 +807,54 @@ export class StackScene extends Phaser.Scene {
       stack.forEach((cue, i) => {
         const slot = x + center(i, stack.length, 516 - gap, gap);
         const current = cue === active[side],
-          resolved = i < cursor[side];
-        this.box(slot, 164, gap - 3, 43, current ? 0xffcf77 : 0x41374d, resolved ? 0x73c5a7 : 0x846995);
-        this.add
-          .image(slot, 164, tex.cardArt(getCard(cue.id).artKey))
-          .setDisplaySize(gap - 8, 25)
-          .setAlpha(resolved ? 1 : 0.52);
+          resolved = i < cursor[side],
+          react = cue.kind === 'react';
+        const edge = targeted.has(cue) ? 0xf29cff : resolved ? 0x73c5a7 : 0x846995;
+        const box = this.box(
+          slot,
+          164,
+          gap - 3,
+          43,
+          current ? (react ? 0x7b4a8f : 0xffcf77) : react ? 0x4b2f5e : 0x41374d,
+          react ? 0xf29cff : edge,
+        );
+        if (react || targeted.has(cue)) box.setStrokeStyle(3, 0xf29cff);
+        // The rival's cards stay face down until they resolve.
+        if (side && !resolved && !current)
+          this.add.image(slot, 164, tex.cardBack).setDisplaySize(Math.min(24, gap - 10), 34);
+        else
+          this.add
+            .image(slot, 164, tex.cardArt(getCard(cue.id).artKey))
+            .setDisplaySize(gap - 8, 25)
+            .setAlpha(resolved ? 1 : 0.52);
+        if (react) fitText(this.text(slot, 181, 'REACT', '#f6c2ff', 10), gap - 6, 10, 8);
       });
     };
     const impact = () => {
       this.clear('resolve');
+      active[0] = active[1] = undefined;
+      targeted.clear();
+      cursor[0] = stacks[0]?.length ?? 0;
+      cursor[1] = stacks[1]?.length ?? 0;
       this.text(640, 66, 'SHARED IMPACT', gold, 24);
+      const final = project(before, [r.sums[0], r.sums[1]]);
+      const poisonDelay = 520;
       for (const side of [0, 1] as const) {
         drawStack(side);
         const x = side ? 941 : 339;
         const incoming = r.sums[side ? 0 : 1];
         const actualLoss = Math.max(0, before[side].hp + r.healed[side] - r.after[side].hp);
-        this.stats(x, 303, r.after[side], !!side, actualLoss > 0);
+        const panel = this.stats(
+          x,
+          303,
+          {
+            ...before[side],
+            shield: r.sums[side].shield,
+            poison: before[side].poison,
+          },
+          !!side,
+        );
+        panel.impact(final[side], before[side], r.after[side], poisonDelay);
         this.text(
           x,
           420,
@@ -786,12 +881,14 @@ export class StackScene extends Phaser.Scene {
           18,
         );
         if (incoming.breaks) this.text(x, 542, 'Shield shattered before impact', rose);
-        if (actualLoss || r.blocked[side])
-          burst(this, x, 300, { count: 22, distance: 126, color: side ? 0xff8980 : 0x8dbfff });
       }
-      if (r.hits.some(Boolean)) playSfx(Math.max(...r.hits) >= 8 ? 'bigHit' : 'hit');
+      const biggest = Math.max(...r.hits);
+      if (biggest) {
+        playSfx(biggest >= 8 ? 'bigHit' : 'hit');
+        this.cameras.main.shake(90 + biggest * 8, Math.min(0.012, 0.002 + biggest * 0.0006));
+      }
       if (r.tick.some(Boolean))
-        this.time.delayedCall(160, () => {
+        this.time.delayedCall(poisonDelay, () => {
           playSfx('poisonTick');
         });
       this.button(640, 632, 230, 'Round summary', done, true);
@@ -799,17 +896,24 @@ export class StackScene extends Phaser.Scene {
     const show = (animate: boolean) => {
       this.clear('resolve');
       this.text(640, 66, 'RESOLVING STACKS', gold, 24);
+      targeted.clear();
+      for (const side of [0, 1] as const) {
+        const cue = active[side];
+        const aim = cue && notes.get(cue)?.target;
+        if (aim) targeted.add(aim);
+      }
+      panels();
       for (const side of [0, 1] as const) {
         drawStack(side);
         const x = side ? 941 : 339,
           cue = active[side],
-          latest = stacks[side]?.[cursor[side] - 1];
+          latestCue = stacks[side]?.[cursor[side] - 1];
         if (cue) {
           if (animate) this.animateCard(cue, x, step, 1);
           else this.card(x, 288, cue.id, cue.kind === 'react');
         }
-        if (!cue) this.text(x, 315, latest ? 'Waiting for impact' : 'Waiting to play', muted);
-        const totals = latest?.totals;
+        if (!cue) this.text(x, 315, latestCue ? 'Waiting for impact' : 'Waiting to play', muted);
+        const totals = latestCue?.totals;
         this.text(
           x,
           432,
@@ -822,7 +926,7 @@ export class StackScene extends Phaser.Scene {
           mint,
           18,
         );
-        this.text(x, 477, effects[side], cream, 16, 485);
+        this.text(x, 477, effects[side], cue?.kind === 'react' ? '#f6c2ff' : cream, 16, 485);
       }
       const more = stacks.some((stack, side) => stack.length > (cursor[side] ?? 0));
       this.button(640, 639, 202, more ? 'Next step' : 'Show shared impact', advance, true);
@@ -868,17 +972,27 @@ export class StackScene extends Phaser.Scene {
         if (cue.totals.breaks && !old?.breaks) changes.push('breaks shield at impact');
         if (cue.totals.powers.length > (old?.powers.length ?? before[side].powers.length))
           changes.push('Power enters play');
-        if (cue.totals.reduced > (old?.reduced ?? 0))
+        const note = changed.get(cue);
+        if (note && cue.kind === 'play') {
+          // The note already says what the attack became.
+          const attack = changes.findIndex((c) => c.endsWith(' attack'));
+          if (attack >= 0) changes.splice(attack, 1);
+          changes.unshift(note);
+        } else if (cue.totals.reduced > (old?.reduced ?? 0))
           changes.push(n(cue.totals.reduced - (old?.reduced ?? 0)) + ' damage prevented');
+        const refund = refundOn(stack, index);
+        if (refund)
+          changes.push(
+            '+' + n(refund) + ' energy refund' + (!side && paid ? ' paid for ' + label(paid) : ''),
+          );
         const summary =
           cue.kind === 'cancel'
-            ? 'Cancelled'
+            ? (note ?? 'Cancelled')
             : cue.kind === 'react'
-              ? cue.target
-                ? 'Reacts to ' + label(cue.target)
-                : reactions[cue.id]
+              ? (notes.get(cue)?.text ?? reactions[cue.id])
               : changes.join('   •   ') || 'No change to totals';
-        effects[side] = label(cue.id) + ' · ' + (summary ?? 'Reaction');
+        effects[side] =
+          cue.kind === 'react' ? (summary ?? 'Reaction') : label(cue.id) + ' · ' + (summary ?? '');
         cursor[side]++;
       }
       step++;
@@ -901,6 +1015,7 @@ export class StackScene extends Phaser.Scene {
     const next = () => {
       this.model.next();
       this.guide = false;
+      this.kept = keep ?? '';
       this.fresh(keep);
     };
     if (this.speed === 2) {
@@ -922,6 +1037,17 @@ export class StackScene extends Phaser.Scene {
     });
     this.time.delayedCall(690 + discard.length * 65, next);
   }
+  /** A small gold tab on the card carried over from last round. */
+  private keptTag(card: CardView) {
+    const tag = addText(this, 70, -2, 'Kept', {
+      color: '#392438',
+      backgroundColor: '#ffcf77',
+      fontSize: '10px',
+      fontStyle: 'bold',
+      padding: { x: 4, y: 1 },
+    }).setOrigin(0.5);
+    card.add(tag);
+  }
   private animateCard(cue: Cue, x: number, step: number, speed: number) {
     const { id, kind, target, triggers } = cue,
       c = getCard(id);
@@ -930,18 +1056,27 @@ export class StackScene extends Phaser.Scene {
       react = kind === 'react';
     const color = cancel
       ? 0xf98980
-      : copy
-        ? 0xc399fa
-        : c.group === 'poison'
-          ? 0x97e075
-          : c.type === 'power'
-            ? 0xe4a3ff
-            : c.effects.some((e) => e.op === 'shield')
-              ? 0x80caff
-              : 0xffce70;
+      : react
+        ? 0xf29cff
+        : copy
+          ? 0xc399fa
+          : c.group === 'poison'
+            ? 0x97e075
+            : c.type === 'power'
+              ? 0xe4a3ff
+              : c.effects.some((e) => e.op === 'shield')
+                ? 0x80caff
+                : 0xffce70;
     const card = this.card(x, 288, id, react);
+    // Reactions keep a pink frame so they never read as an ordinary play.
+    if (react) this.add.rectangle(x, 288, 146, 202).setStrokeStyle(3, color).setDepth(-1);
     const rim = this.add.rectangle(x, 288, 150, 206, color, 0).setStrokeStyle(3, color);
-    this.tweens.add({ targets: rim, scale: 1.23, alpha: 0, duration: 500 * speed });
+    this.tweens.add({
+      targets: rim,
+      scale: 1.23,
+      alpha: 0,
+      duration: 500 * speed,
+    });
     if (copy || (id === 'counterpoint' && react)) {
       const ghost = this.add
         .image(1280 - x, 284, tex.cardArt(getCard(target || id).artKey))
@@ -993,11 +1128,11 @@ export class StackScene extends Phaser.Scene {
     const msg = cancel
       ? 'Cancelled'
       : react
-        ? 'React' + (target ? ' → ' + label(target) : '')
+        ? 'Reaction' + (target ? ' → ' + label(target) : '')
         : copy
           ? 'Copied'
           : rules(id);
-    this.text(x, 539, msg, cancel ? rose : gold, 16, 440);
+    this.text(x, 539, msg, cancel ? rose : react ? '#f6c2ff' : gold, 16, 440);
     this.text(x, 586, triggers.map(label).join(' + '), mint);
     playSfx(
       cancel || id === 'shatter'
@@ -1017,9 +1152,21 @@ export class StackScene extends Phaser.Scene {
                     : 'cardPlay',
     );
     this.time.delayedCall(245 * speed, () => {
-      burst(this, x, 275, { distance: 116 + step * 5, color, count: 14 + step * 4, size: 4, speed });
+      burst(this, x, 275, {
+        distance: 116 + step * 5,
+        color,
+        count: 14 + step * 4,
+        size: 4,
+        speed,
+      });
       if (triggers.length) playSfx('power');
-      if (cancel) this.tweens.add({ targets: card, alpha: 0, angle: 14, duration: 260 * speed });
+      if (cancel)
+        this.tweens.add({
+          targets: card,
+          alpha: 0,
+          angle: 14,
+          duration: 260 * speed,
+        });
     });
   }
 }
