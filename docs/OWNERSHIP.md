@@ -8,6 +8,7 @@ Every agent reads this before starting work and follows `AGENTS.md` §3: claim t
 | --- | --- | --- | --- | --- |
 | Claude | `claude/project-thread-2nzlw5` | Room art: `src/game/room/` (sprites, lighting, palette, room drawing), `src/content/furniture.ts`, `src/content/roomLayout.ts`, `src/world/`, `src/game/scenes/RoomScene.ts`, `src/game/scenes/DecorateScene.ts`, `art/room/`, `docs/ROOM_ART_PLAN.md`, `docs/ROOM_PLACEMENT_PLAN.md`, `tests/world/` | 2026-12-05 | Merged into `main` 2026-12-15; room art continues here |
 | Claude | `claude/project-thread-bw95i0` | Development tools: `src/game/dev/`, `scripts/art/` (except `shell.ts`, `planks.ts`, `snap.ts`), `scripts/shots*.ts`, `tests/art/`, `.github/`, `AGENTS.md`, `docs/OWNERSHIP.md`, the folder `CLAUDE.md` files' structure | 2026-12-13 | Tweak panel and agent rules; lighting sliders next |
+| Claude | `claude/project-thread-sk58bv` | Computer Classic Desktop: `src/game/scenes/ComputerScene.ts`, `src/game/computer/computerArt.ts`, `src/game/computer/desktopWallpaper.ts`, `src/game/computer/osButton.ts`, `tests/game/desktopWallpaper.test.ts`, `STYLE_GUIDE.md` §6.2 | 2026-12-17 | Started from `main` with Tom's OK while GPT's PR #8 (which also changes `ComputerScene.ts`) is parked; Tournament shortcut left out until the Cup is integrated |
 
 ## Free areas
 
