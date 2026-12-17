@@ -21,7 +21,7 @@ Baseline: `gpt/combat-reinvention` at `09ecbff` (draft PR #11, which also carrie
 | 1 | Can Tom follow the resolution and explain the outcome? | [001](briefs/001-combat-playtest.md) verified, [002](briefs/002-combat-stability.md) fixes | Claude (build), GPT (review) | 001 Complete · 002 Ready for review |
 | 2 | Does carrying a card make the next deal feel connected? | [001](briefs/001-combat-playtest.md) verified, [002](briefs/002-combat-stability.md) Kept tag | Claude (build), GPT (review) | 001 Complete · 002 Ready for review |
 | 3 | Do expensive cards create real choices before the duel ends? | 001 (exploratory only) | — | Not started |
-| 4 | Review stack interactions, including Shatter and Flicker. | [003](briefs/003-response-study.md) (responses: visibility and payoff) | Claude (study), GPT (review) | 003 Building |
+| 4 | Review stack interactions, including Shatter and Flicker. | [003](briefs/003-response-study.md) (responses: visibility and payoff) | Claude (study), GPT (review) | 003 Ready for review |
 | 5 | Review draw exposure and counterplay. | — | — | Not started |
 | 6 | Consider tournament integration only after combat works. | — | — | Not started |
 
