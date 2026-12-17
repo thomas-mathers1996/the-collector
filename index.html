@@ -21,5 +21,8 @@
   <body>
     <div id="game"></div>
     <script type="module" src="/src/main.ts"></script>
+    <script type="module">
+      if (import.meta.env.DEV) void import('/src/game/reinvention/install.ts');
+    </script>
   </body>
 </html>

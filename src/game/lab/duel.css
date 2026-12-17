@@ -1,0 +1,478 @@
+.paired h2:nth-of-type(2) {
+  margin: 24px 0 0;
+}
+.paired .row {
+  margin: 12px 0;
+}
+.duel {
+  --gold: #ffcf75;
+  --mint: #91e6c8;
+  --rose: #ffaca1;
+  --ink: #211a2e;
+}
+.tools,
+.phases,
+.meter,
+.hand,
+.showdown,
+.edits,
+.gems {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tools h2,
+.clash h2 {
+  margin: 0;
+}
+.tools small {
+  margin-right: auto;
+}
+.tools button,
+.edits button {
+  font-size: 18px;
+  padding: 4px 9px;
+  min-height: 29px;
+}
+.phases {
+  margin: 12px 0;
+  gap: 4px;
+}
+.phases span {
+  flex: 1;
+  text-align: center;
+  padding: 6px 0;
+  background: #342b44;
+  color: #cbbfdc;
+  font-weight: bold;
+}
+.phases .active {
+  background: var(--mint);
+  color: var(--ink);
+  box-shadow: inset 0 -4px #58ab9a;
+}
+.react .active {
+  background: var(--gold);
+  box-shadow: inset 0 -4px #d09447;
+}
+.resolve .active {
+  background: var(--rose);
+  box-shadow: inset 0 -4px #c16c76;
+}
+.battlefield,
+.playback {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr) 246px;
+  gap: 12px;
+}
+.sides,
+.pair,
+.coach,
+.stats,
+.clash {
+  display: flex;
+  flex-direction: column;
+}
+.sides {
+  justify-content: space-between;
+  gap: 20px;
+}
+.stats {
+  padding: 9px 11px;
+  gap: 4px;
+  background: #22383d;
+  border: 2px solid #46867c;
+  box-shadow: 0 4px #120f19;
+  flex: 1;
+}
+.stats strong {
+  color: var(--mint);
+  font-size: 23px;
+}
+.stats.rival {
+  background: #422b3b;
+  border-color: #995568;
+}
+.rival strong {
+  color: var(--rose);
+}
+.stats progress {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--mint);
+}
+.rival progress {
+  accent-color: var(--rose);
+}
+.stats small {
+  margin: 0;
+}
+.shield {
+  color: #acd6ff;
+}
+.toxin {
+  color: #bfe696;
+}
+.track {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  align-items: center;
+  padding: 6px 10px;
+  background: #272237;
+  border: 2px solid #443959;
+}
+.pair {
+  align-items: center;
+  flex: 1 0 145px;
+  position: relative;
+}
+.pairNumber {
+  font-size: 18px;
+  color: #d5c6e4;
+  padding: 6px 0;
+}
+.face,
+.blank,
+.back {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  width: 164px;
+  min-height: 196px;
+  text-align: center;
+  box-shadow: 0 4px #110e18;
+  padding: 4px;
+  border: 3px solid var(--trim);
+  background: #33263d;
+  color: #fff1cf;
+  gap: 3px;
+}
+.face {
+  --trim: #e4b46e;
+  --banner: #84503a;
+  --light: #ffdfa0;
+}
+.face.fortress {
+  --trim: #9fcbff;
+  --banner: #38577f;
+  --light: #c3e4ff;
+}
+.face.spellcasting {
+  --trim: #d8a6ff;
+  --banner: #70478e;
+  --light: #e8caff;
+}
+.face.poison {
+  --trim: #9edc87;
+  --banner: #396551;
+  --light: #c4ed9d;
+}
+.face strong {
+  display: grid;
+  place-content: center;
+  width: 100%;
+  background: var(--banner);
+  font-size: 18px;
+  min-height: 24px;
+  color: white;
+}
+.face .gem {
+  position: absolute;
+  top: -7px;
+  left: -8px;
+  z-index: 1;
+  border-radius: 50%;
+  border: 2px solid #462e29;
+  background: #ffce71;
+  box-shadow: 0 0 0 2px #ffeac0;
+  width: 25px;
+  color: #36243b;
+  font-size: 19px;
+}
+.picture {
+  width: 100%;
+  background: radial-gradient(ellipse, var(--light) 0 26%, var(--trim) 27% 45%, var(--banner) 46%);
+  display: grid;
+  place-content: center;
+  padding: 4px;
+}
+.picture canvas {
+  image-rendering: pixelated;
+  width: 48px;
+  height: 48px;
+}
+.ribbon {
+  font-size: 16px;
+  line-height: 17px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--light);
+}
+.rule {
+  font-size: 18px;
+  line-height: 1;
+  font-weight: 400;
+  padding: 2px;
+}
+.mini,
+.pair .back,
+.pair .blank {
+  width: min(100%, 172px);
+  height: 118px;
+  min-height: 118px;
+  justify-content: center;
+}
+.mini em {
+  font:
+    700 17px PixelOperator,
+    monospace;
+  color: var(--mint);
+}
+.mini.locked em,
+.pair .flip em,
+.pair div.mini em {
+  color: var(--gold);
+}
+.mini.locked em:before,
+.pair div.mini em:before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 8px;
+  background: var(--gold);
+  margin-right: 6px;
+  box-shadow:
+    0 -4px 0 -2px #35273b,
+    0 -6px 0 -1px var(--gold);
+}
+.mini:disabled {
+  opacity: 1;
+}
+.blank,
+.back {
+  justify-content: center;
+  border: 2px dashed #665975;
+  color: #b9a9c6;
+  background: #1f1a2b;
+  box-shadow: none;
+}
+.back {
+  background: repeating-linear-gradient(45deg, #69384c 0 6px, #743e54 6px 12px);
+  box-shadow:
+    inset 0 0 0 4px #472336,
+    inset 0 0 0 6px #b66877;
+  border: 3px solid #cb828b;
+  font-size: 24px;
+  font-weight: bold;
+  color: #ffd4cd;
+  text-shadow: 2px 2px #412435;
+}
+.coach {
+  margin: 0;
+  gap: 9px;
+  border-top: 4px solid var(--mint);
+  padding: 14px;
+}
+.react .coach {
+  border-top-color: var(--gold);
+}
+.coach .headline {
+  order: -1;
+  color: var(--mint);
+  font-size: 23px;
+}
+.react .headline {
+  color: var(--gold);
+}
+.message {
+  line-height: 1.13;
+  min-height: 88px;
+}
+.coach .primary {
+  margin-top: auto;
+  min-height: 46px;
+  font-size: 23px;
+}
+.edits {
+  gap: 6px;
+}
+.meter {
+  padding: 8px 4px;
+  margin: 9px 0;
+  color: #d5c6e4;
+  font-size: 18px;
+}
+.meter strong {
+  margin-right: auto;
+  font-size: 22px;
+  color: #fff1cf;
+}
+.meter b {
+  color: var(--gold);
+}
+.gems {
+  gap: 6px;
+}
+.gems i {
+  display: block;
+  width: 14px;
+  height: 18px;
+  clip-path: polygon(50% 0, 100% 35%, 100% 65%, 50% 100%, 0 65%, 0 35%);
+  background: #58495f;
+}
+.gems .lit {
+  background: linear-gradient(110deg, #fff5b3 35%, #ffcc65 35% 68%, #d07b43 68%);
+}
+.gems .lost {
+  background: #843e51;
+}
+.hand,
+.showdown {
+  justify-content: center;
+  gap: 16px;
+  align-items: stretch;
+}
+.hand {
+  padding: 5px 0;
+}
+.hand button:hover {
+  transform: translateY(-5px);
+}
+.hand .unavailable {
+  filter: saturate(0.4);
+  opacity: 0.73;
+}
+.duel .chosen,
+.duel .over,
+.duel .hint {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.duel .chosen,
+.duel .over {
+  outline-color: var(--mint);
+}
+.playback {
+  grid-template-columns: 1fr 2.3fr 1fr;
+  margin: 24px 0;
+  align-items: center;
+}
+.clash {
+  align-items: center;
+  gap: 18px;
+}
+.report {
+  text-align: center;
+  line-height: 1.5;
+}
+.change {
+  color: #ffda96;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flip {
+    animation: turn 0.45s ease-out;
+  }
+  @keyframes turn {
+    0% {
+      transform: perspective(500px) rotateY(90deg);
+    }
+    100% {
+      transform: perspective(500px) rotateY(0);
+    }
+  }
+  .showdown .face {
+    animation: strike 0.45s ease-out;
+  }
+  @keyframes strike {
+    from {
+      opacity: 0.2;
+      translate: 0 -18px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+  .change {
+    animation: rise 0.5s ease-out;
+  }
+  @keyframes rise {
+    from {
+      translate: 0 8px;
+      color: white;
+    }
+  }
+}
+@media (max-width: 990px) {
+  .battlefield {
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+  .coach {
+    grid-column: 1/-1;
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    padding: 8px;
+  }
+  .message {
+    min-height: 0;
+    flex: 1 1 230px;
+  }
+  .coach .primary {
+    margin: auto;
+  }
+}
+@media (max-width: 700px) {
+  .battlefield,
+  .playback {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .sides {
+    flex-direction: row-reverse;
+    gap: 6px;
+  }
+  .stats {
+    font-size: 16px;
+    display: block;
+    padding: 4px;
+  }
+  .stats span {
+    margin-right: 6px;
+  }
+  .stats strong {
+    font-size: 18px;
+  }
+  .phases span {
+    font-size: 16px;
+  }
+  .hand .face,
+  .showdown .face {
+    width: calc(50% - 10px);
+  }
+  .pair {
+    flex-basis: 140px;
+  }
+}
+.mini .picture {
+  grid-template-columns: 36px 1fr;
+  align-items: center;
+  gap: 3px;
+  background: var(--banner);
+  font-size: 16px;
+  font-weight: bold;
+  color: #fff7df;
+  padding: 6px 3px;
+  min-height: 52px;
+}
+.mini .picture canvas {
+  width: 36px;
+  height: 36px;
+}
+.mini .picture span {
+  line-height: 1;
+}

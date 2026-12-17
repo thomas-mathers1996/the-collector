@@ -1131,3 +1131,19 @@ The font itself stays Pixel Operator (the user's choice in 6.3); only its colour
 
 **Decision:** The computer screen follows Tom's Classic Desktop concept (brief and mockups made with GPT, 2026-12-17). The taskbar, its app buttons and the centre instructions are gone. A 44 px indigo strip runs across the top of the screen: "‹ Room" on the left (with "Esc" beside it while Esc leaves the computer), and the day, coins and unopened boosters on the right, refreshed after a Shop purchase. Below it is an original, static pixel sunset over a lake (stepped sky, pale sun about two thirds across, layered hills, sun path on the water, pines and a lit cabin on a jetty), drawn in code at ×2 by `src/game/computer/desktopWallpaper.ts`. The shortcuts are a column on the left: Rivals (1), Shop (2), Settings (3), as 32×32 icons at rest and 24×24 while a window is open, with a translucent blue highlight on hover, the number key shown on hover and the open app's label on a blue plate. The one window sits at (222, 88), 994 × 564, with a cream frame and a blue title bar. The apps, their keys and the two Esc steps are unchanged. The mockup's Tournament shortcut (key 4) waits until the Beginner's Cup is integrated.
 **Reason:** Tom wants the idle computer to feel like someone's home computer, with the picture visible down to the bezel (2026-12-17). He parked GPT's Cup PR #8 while the combat system changes (PR #9) and asked for this to be built from `main` without the Tournament shortcut. The narrower window still fits the widest Shop and Settings states (checked on screen). STYLE_GUIDE.md §6.2 is updated to match.
+
+## 2026-12-16 Combat Lab
+
+Use a separate Vite development page and isolated browser storage so experiments can run without loading the career save. Live play and worker batches share one engine adapter for reproducible comparisons. Keep production rules and cards unchanged.
+
+## 2026-12-16 — Lab-only Power durability
+
+Tested direct attack redirection at 4, 8 and 12 HP to investigate repeatable three-card starts. With Max piloting the draft, all three Powers won 29/200 protected duels and fast poison won 113/200. At 8 HP the first player won 912/1600 and mean length rose from 9.34 to 10.38 turns with both sides choosing targets selectively. Keep this experimental pending human playtests. Methods and counts are in docs/COMBAT_LAB_PLAN.md.
+
+## 2026-12-17 — Simultaneous planning trial
+
+Tom approved a Lab experiment to test whether revealed commitments create useful decisions. Fixed positions changed 83/720 matched outcomes and movable reveals changed 115/720. Selective drawing won 181/720 with the Draw deck against 20/720 for drawing at every opportunity under moderate exposure. Retain both timing options for playtesting. Attackable Powers are shelved. See docs/COMBAT_LAB_PLAN.md for assumptions and limits.
+
+## 2026-12-17 — Whole-turn practice
+
+Tom approved a Phaser playtest with independent card sequences, reserved energy and six reaction abilities to test whether seeing the two combinations build makes combat easier to follow. The adaptive pilot drew 352 of 720 games through mutual defeat. The paired baseline drew 49. Keep the experiment separate from release and tournament combat. See docs/COMBAT_REINVENTION.md for timing and study design.
