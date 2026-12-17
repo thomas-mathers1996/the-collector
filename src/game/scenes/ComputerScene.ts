@@ -3,6 +3,7 @@ import type { RivalDefinition } from '../../content/rivals';
 import { myDeck, newMatch, type MatchSetup } from '../battle/matchSetup';
 import type { ComputerApp } from '../computer/apps';
 import { ICON_SIZE, OS_PALETTE, UI_SCALE, type DesktopApp } from '../computer/computerArt';
+import { Button } from '../ui/Button';
 import { OsButton } from '../computer/osButton';
 import { RivalsApp } from '../computer/RivalsApp';
 import { SettingsApp } from '../computer/SettingsApp';
@@ -74,6 +75,9 @@ export class ComputerScene extends Phaser.Scene {
     this.drawTaskbar();
     if (this.appId !== null) this.openWindow(this.appId);
     else {
+      new Button(this, { x: 544, y: 390, width: 312, height: 58 }, "Tournament (4)  ·  Beginner's Cup", () => {
+        this.scene.start(SCENE_KEYS.cup, {});
+      });
       addText(this, SCREEN.x + SCREEN.width / 2 + 60, SCREEN.y + SCREEN.height / 2 - 20, 'Click an icon, or press 1 for Rivals, 2 for the Shop or 3 for Settings.\nEsc: back to the room', {
         fontFamily: FONT_FAMILY,
         fontSize: '18px',
@@ -99,6 +103,10 @@ export class ComputerScene extends Phaser.Scene {
     if (this.leaving) return;
     if (event.key === ' ' || event.key.startsWith('Arrow')) event.preventDefault();
     if (this.app?.onKey(event.key) === true) return;
+    if (event.key === '4' && this.appId === null) {
+      this.scene.start(SCENE_KEYS.cup, {});
+      return;
+    }
     const app = APPS.find((a) => a.key === event.key);
     if (app !== undefined) {
       this.switchTo(app.app);

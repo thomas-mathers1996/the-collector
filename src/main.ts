@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from './game/layout';
+import { CupScene } from './game/scenes/CupScene';
 import { BattleScene } from './game/scenes/BattleScene';
 import { MenuScene } from './game/scenes/MenuScene';
 import { BootScene } from './game/scenes/BootScene';
@@ -30,7 +31,7 @@ function startGame(): Phaser.Game {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
-    scene: [BootScene, TitleScene, MenuScene, BattleScene, BinderScene, DeckbuilderScene, RoomScene, ComputerScene, DeskScene, CabinetScene, DecorateScene],
+    scene: [BootScene, TitleScene, CupScene, MenuScene, BattleScene, BinderScene, DeckbuilderScene, RoomScene, ComputerScene, DeskScene, CabinetScene, DecorateScene],
   });
 }
 

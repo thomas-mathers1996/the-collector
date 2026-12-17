@@ -15,6 +15,8 @@ import { RIVALS } from '../../content/rivals';
 import { BattleController, HUMAN, type BattlePresenter } from '../battle/BattleController';
 import { describeEvent } from '../battle/describeEvent';
 import { matchMode, PRACTICE_REASON_TEXT, randomSeed, type MatchSetup } from '../battle/matchSetup';
+import { CUP_ERROR, cupState, saveCup } from '../cup/store';
+import { finishRound, pendingPicks } from '../../meta';
 import { beginMatch, ECONOMY, settleMatch, type MatchOutcome, type MatchReward } from '../../meta';
 import { getProfile, setProfile } from '../profileStore';
 import { BATTLE_LAYOUT, CARD_HEIGHT, CARD_WIDTH, COLORS, FONT_FAMILY, GAME_HEIGHT, GAME_WIDTH } from '../layout';
@@ -85,7 +87,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
     this.cameras.main.setBackgroundColor(COLORS.background);
     const { setup } = this;
     this.names = { p1: 'You', p2: setup.rival.name };
-    if (setup.mode.kind === 'real') {
+    if (!setup.cup && setup.mode.kind === 'real') {
       // Leaving before the end (Esc or a reload) abandons the match: it earns nothing and records no loss.
       const begun = beginMatch(getProfile(), setup.rival.id);
       if (begun.ok) {
@@ -128,7 +130,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
     addText(this, 
       info.x,
       info.y + 24,
-      `${this.modeLine()} · Seed ${setup.seed}\nYou: ${setup.playerDeck.name}  vs  ${setup.rival.name}: ${setup.rivalDeck.name}\nC copy replay · F fast · Esc ${setup.fromRoom === true ? 'room' : 'menu'}`,
+      `${this.modeLine()} · Seed ${setup.seed}\nYou: ${setup.playerDeck.name}  vs  ${setup.rival.name}: ${setup.rivalDeck.name}\nC copy replay · F fast · Esc ${setup.cup ? 'Cup' : setup.fromRoom === true ? 'room' : 'menu'}`,
       { fontFamily: FONT_FAMILY, fontSize: '12px', color: COLORS.mutedText, lineSpacing: 3 },
     );
     addText(this, BATTLE_LAYOUT.hand.left, GAME_HEIGHT - 6, 'Click a card (or press 1-9) to play it. Space ends your turn.', {
@@ -389,6 +391,10 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
   private onKey(event: KeyboardEvent): void {
     const key = event.key.toLowerCase();
     if (this.resultShown) {
+      if (this.setup.cup) {
+        if (['m', 'escape', 'enter', ' '].includes(key)) this.leave();
+        return;
+      }
       if (key === 'r' || key === 'enter' || key === ' ') this.rematch(randomSeed(), true);
       else if (key === 's') this.rematch(this.setup.seed, false);
       else if (key === 'm' || key === 'escape') this.leave();
@@ -438,6 +444,7 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
   }
 
   private modeLine(): string {
+    if (this.setup.cup) return "Beginner's Cup";
     const { mode } = this.setup;
     if (mode.kind === 'practice') return 'Practice: no rewards';
     return this.matchId === null ? 'Practice: no rewards' : 'Real match: coins and unlocks';
@@ -478,6 +485,10 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
 
   /** Back to the room next to the computer for a duel started there, otherwise to the dev menu with its choices. */
   private leave(): void {
+    if (this.setup.cup) {
+      this.scene.start(SCENE_KEYS.cup, {});
+      return;
+    }
     if (this.setup.fromRoom === true) {
       const data: RoomSceneData = { spot: 'computer' };
       this.scene.start(SCENE_KEYS.room, data);
@@ -719,6 +730,19 @@ export class BattleScene extends Phaser.Scene implements BattlePresenter {
       })
       .setOrigin(0.5, 0)
       .setDepth(depth + 1);
+    if (this.setup.cup) {
+      const outcome = result.kind === 'draw' ? 'draw' : won ? 'win' : 'loss';
+      const next = finishRound(cupState(), this.setup.seed, outcome);
+      const saved = saveCup(next);
+      const message = pendingPicks(next) ? 'Pick one card from each of two packs.' : 'Cup complete! Choose your prizes.';
+      addText(this, GAME_WIDTH / 2, 344, saved ? message : CUP_ERROR, {
+        fontFamily: FONT_FAMILY, fontSize: '18px', color: saved ? COLORS.gold : COLORS.warning,
+      }).setOrigin(0.5, 0).setDepth(depth + 1);
+      new Button(this, { x: 490, y: 450, width: 300, height: 56 }, 'Back to Cup (Enter)', () => {
+        this.leave();
+      }).setDepth(depth + 2);
+      return;
+    }
     this.rewardLines(reward).forEach((line, i) => {
       addText(this, GAME_WIDTH / 2, 328 + i * 26, line.text, { fontFamily: FONT_FAMILY, fontSize: '17px', color: line.color, align: 'center' })
         .setOrigin(0.5, 0)

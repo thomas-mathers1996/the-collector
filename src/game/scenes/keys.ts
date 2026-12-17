@@ -3,6 +3,7 @@ import type { PortraitMood } from '../layout';
 
 export const SCENE_KEYS = {
   boot: 'boot',
+  cup: 'cup',
   menu: 'menu',
   battle: 'battle',
   binder: 'binder',
