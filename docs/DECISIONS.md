@@ -1147,3 +1147,7 @@ Tom approved a Lab experiment to test whether revealed commitments create useful
 ## 2026-12-17 — Whole-turn practice
 
 Tom approved a Phaser playtest with independent card sequences, reserved energy and six reaction abilities to test whether seeing the two combinations build makes combat easier to follow. The adaptive pilot drew 352 of 720 games through mutual defeat. The paired baseline drew 49. Keep the experiment separate from release and tournament combat. See docs/COMBAT_REINVENTION.md for timing and study design.
+
+## 2026-12-18 — Resolution and refill playtest
+
+Tom approved step-by-step stack resolution and a visible Flicker refund. The next playtest keeps Fresh five as the default and offers a same-seed comparison that carries one unplayed card. The separate Finisher preset adds a six-cost attack to test the late-round energy ramp. See docs/COMBAT_REINVENTION.md.

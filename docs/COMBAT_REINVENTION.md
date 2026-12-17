@@ -39,3 +39,11 @@ The screen tests all 2,024 trios on 15 shared fixtures each, with three Jabs, th
 | Grow, Haymaker, Heavy Swing | 32 | 83 |
 
 The AI uses a bounded local search and approximates hidden cards as Jabs. It does not learn human bluffing or value every cancellation. The high mutual knockout rate, weak deliberate reserving and rare late turns make balance the first issue to revisit before any tournament integration. No release cards, career progression or ladder tuning changed.
+
+### Resolution and hand comparison
+
+Step mode waits after every play and before the shared impact. Both stacks stay in view. The running totals show attack, shield and poison as each card resolves. Auto advances card steps every 1.9 seconds and waits for the shared impact. Skip goes straight to the damage breakdown. The round summary stays until you choose to continue, then the remaining hand discards before the deal.
+
+Flicker shows Refund +1 from the third card onward, including activated draws at the front. Pay the printed cost first. The refund can fund later cards within the stack.
+
+Free play offers Fresh five and Keep one. With Keep one, choose an unplayed card after the impact. The new hand tops up to five before bonus draws. Use the same-seed button on the round summary for a matched opening under the other hand rule. The separate Finisher deck swaps one of Burst's Haymakers for Meteor Strike, a six-cost attack that deals 28 damage.

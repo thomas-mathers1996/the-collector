@@ -1,3 +1,4 @@
+import { budget, flickerRefund, getCard, legal } from '../../src/game/reinvention/planning';
 import { describe, it, expect } from 'vitest';
 import { CARDS } from '../../src/content/cards';
 import { start, view, finished, type Pair, type Side } from '../../src/game/lab/simultaneous';
@@ -35,6 +36,42 @@ function setup(p: string[], rest: string[] = [], reserve = 1) {
   return commit(view(s, empty()), p);
 }
 describe('Whole-turn trial', () => {
+  it('needs the upfront energy for Flicker and credits the refund to later plays', () => {
+    expect(flickerRefund('flicker', 1)).toBe(0);
+    expect(flickerRefund('flicker', 2)).toBe(1);
+    expect(budget(['guard_up', 'quick_jab', 'flicker', 'heavy_swing'], 0)).toBe(4);
+    expect(budget(['guard_up', 'quick_jab', 'heavy_swing', 'flicker'], 0)).toBe(5);
+    expect(budget(['flicker'], 2)).toBe(1);
+  });
+  it('keeps one unplayed card and tops up to five with the same seeded opening', () => {
+    const names = ['Workshop', 'Fortress'] as const;
+    const a = new Duel([...names], 37);
+    const b = new Duel([...names], 37, true);
+    expect(a.state.hand).toEqual(b.state.hand);
+    b.reveal(['heavy_swing'], []);
+    b.resolve(['heavy_swing']);
+    expect(b.carryOptions).toContain('stonewall');
+    expect(b.carryOptions).not.toContain('heavy_swing');
+    b.carry('stonewall');
+    expect(() => {
+      b.carry('stonewall');
+    }).toThrow();
+    b.next();
+    expect(b.state.hand).toHaveLength(5);
+    expect(b.state.hand[0]).toBe('stonewall');
+  });
+  it('uses experimental finisher cost and effects throughout the practice model', () => {
+    const side = empty();
+    side.hand = ['meteor_strike'];
+    side.energy = 5;
+    expect(legal(view(side, empty()), ['meteor_strike'])).toBe(false);
+    side.energy = 6;
+    const committed = commit(view(side, empty()), ['meteor_strike']);
+    expect(committed.l.limit).toBe(6);
+    expect(committed.l.cap).toBe(6);
+    expect(getCard('meteor_strike').cost).toBe(6);
+    expect(run(turn(committed), play([])).hits[1]).toBe(28);
+  });
   it('explains Shatter on the exact Arcane Note opening without exposing the hidden card', () => {
     const d = new Duel(['Workshop', 'Fortress'], 3562584740);
     expect(d.draw('arcane_note', [])).toBe(true);

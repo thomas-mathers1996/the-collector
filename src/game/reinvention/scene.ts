@@ -1,32 +1,13 @@
 import Phaser from 'phaser';
-import { getCard } from '../../content/cards';
+import { budget, drawCount, flickerRefund, getCard, legal, reveal } from './planning';
 import { CardView } from '../ui/CardView';
 import { addText, fitText } from '../ui/text';
 import { PLAYER_PORTRAIT, TEXTURE_KEYS as tex } from '../scenes/keys';
 import { playSfx } from '../audio/sound';
 import { burst } from '../ui/fx';
-import {
-  budget,
-  drawCount,
-  legal,
-  remaining,
-  reveal,
-  standard,
-  type Board,
-  type Pair,
-} from '../lab/simultaneous';
+import { remaining, type Board, type Pair } from '../lab/simultaneous';
 import { Duel, decks } from './duel';
-import {
-  build,
-  canReact,
-  reactionBlock,
-  reactions,
-  reserve,
-  valid,
-  type Result,
-  type Cue,
-  type Totals,
-} from './whole';
+import { build, canReact, reactionBlock, reactions, reserve, valid, type Result, type Cue } from './whole';
 
 export const KEY = 'stack-practice';
 const gold = '#ffcf77',
@@ -34,14 +15,14 @@ const gold = '#ffcf77',
   mint = '#8ceac6',
   rose = '#ffa39e',
   muted = '#cfbfda';
-const names = [...Object.keys(decks), 'Burst'];
+const names = [...Object.keys(decks), 'Burst', 'Finisher'];
 const rivalId: Record<string, string> = {
   Fortress: 'oliver',
   Venom: 'violet',
   Workshop: 'max',
   Storm: 'luna',
 };
-const speeds = ['Normal', 'Fast', 'Instant'];
+const speeds = ['Step', 'Auto', 'Instant'];
 const n = String;
 const label = (id: string) => getCard(id).name;
 const rules = (id: string) =>
@@ -55,6 +36,7 @@ export class StackScene extends Phaser.Scene {
   private decks: Pair<string> = ['Workshop', 'Fortress'];
   private seed = 37;
   private speed = 0;
+  private keepOne = false;
   private plan: string[] = [];
   private order: number[] = [];
   private selected = -1;
@@ -154,7 +136,10 @@ export class StackScene extends Phaser.Scene {
       },
       true,
     );
-    this.text(640, 515, 'FREE PLAY     /     Choose decks below', muted);
+    this.button(640, 515, 272, this.keepOne ? 'Hand rule · Keep one' : 'Hand rule · Fresh five', () => {
+      this.keepOne = !this.keepOne;
+      this.menu();
+    });
     for (const a of [0, 1] as const)
       this.button(435 + 410 * a, 558, 265, (a ? 'Rival   ' : 'You   ') + this.decks[a] + '   >', () => {
         this.decks[a] = names[(names.indexOf(this.decks[a]) + 1) % names.length] ?? 'Workshop';
@@ -188,15 +173,15 @@ export class StackScene extends Phaser.Scene {
   }
   private startDuel(guide: boolean) {
     this.guide = guide;
-    this.model = new Duel(this.decks, this.seed);
+    this.model = new Duel(this.decks, this.seed, !guide && this.keepOne);
     this.last = '';
     this.fresh();
   }
-  private fresh() {
+  private fresh(keep?: string) {
     this.plan = [];
     this.order = [];
     this.resetPick();
-    this.paint(true);
+    this.paint(true, false, keep);
   }
   private resetPick() {
     this.selected = -1;
@@ -315,12 +300,12 @@ export class StackScene extends Phaser.Scene {
     }
   }
 
-  private paint(dealing = false, flip = false) {
+  private paint(dealing = false, flip = false, keep?: string) {
     this.clear('turn');
     const m = this.model,
       v = m.state,
       c = m.locked,
-      locked = c?.l ?? reveal(v, this.plan, standard, this.order);
+      locked = c?.l ?? reveal(v, this.plan, this.order);
     const used = c?.used ?? [],
       free = c ? reserve(v, c.l, used) : v.energy - budget(this.plan, v.draws.length);
     const seen = m.seen,
@@ -382,6 +367,8 @@ export class StackScene extends Phaser.Scene {
     if (this.target) tip = reactions[this.target] ?? 'Choose a target.';
     this.info = this.text(1129, 174, tip, cream, 16, 233);
     this.text(1129, 252, n(free) + (c ? ' reserved' : ' energy free'), gold, 18);
+    const refunds = own.reduce((count, id, i) => count + flickerRefund(id, i), 0);
+    if (refunds) this.text(1129, 218, n(refunds) + ' refunded within stack', mint);
     const cap = v.energy + v.draws.length;
     for (let i = 0; i < cap; i++)
       this.add
@@ -396,7 +383,7 @@ export class StackScene extends Phaser.Scene {
       () => {
         if (c) {
           const outcome = m.resolve(this.plan);
-          this.play(outcome, [v.self, v.foe]);
+          this.play(outcome, [v.self, v.foe], hand);
         } else {
           m.reveal(this.plan, this.order);
           this.resetPick();
@@ -473,6 +460,10 @@ export class StackScene extends Phaser.Scene {
                 : 'Will lock'
               : 'Edit';
         this.text(x, y + 43, state, exposed ? gold : mint);
+        if (!enemy && flickerRefund(id, index)) {
+          const badge = this.text(x, y + 25, 'Refund +1', gold);
+          fitText(badge, w - 6, 19, 10);
+        }
         if (flip && enemy && this.speed < 2)
           this.tweens.add({ targets: art, scaleX: { from: 0, to: art.scaleX }, duration: 250 });
       } else {
@@ -554,7 +545,7 @@ export class StackScene extends Phaser.Scene {
         this.box(x, y, 148, 204, 0xffce71, 0xffde90);
       const card = this.card(x, y, id, !!c && !!description && !normal);
       card.setPlayable(!!normal || canReply);
-      if (dealing && this.speed < 2)
+      if (dealing && this.speed < 2 && !(i === 0 && id === keep))
         this.tweens.add({
           targets: card,
           x: { from: 10, to: x - 70 },
@@ -628,174 +619,308 @@ export class StackScene extends Phaser.Scene {
     if (this.target) this.aim = this.add.graphics().setDepth(100);
   }
 
-  private play(r: Result, before: Pair<Board>) {
-    this.clear('resolve');
-    const speed = this.speed === 1 ? 0.36 : 1;
-    const cues = [...r.cues.filter((e) => e.kind === 'react'), ...r.cues.filter((e) => e.kind !== 'react')];
-    const queues = [0, 1].map((a) => cues.filter((e) => e.actor === a));
-    const totals: Pair<Totals | undefined> = [undefined, undefined];
-    const renderTotals = (x: number, a: 0 | 1) => {
-      const t = totals[a];
-      this.text(x, 419, n(t?.attack ?? 0) + ' ATK   ' + n(t?.shield ?? before[a].shield) + ' DEF', gold, 18);
-      this.text(
-        x,
-        454,
-        'Poison dealt  +' + n((t?.poison ?? before[a === 0 ? 1 : 0].poison) - before[a === 0 ? 1 : 0].poison),
-        mint,
-      );
-    };
-    const delay = (ms: number, next: () => void) => {
-      this.time.delayedCall(Math.round(ms * speed), next);
-    };
+  private play(r: Result, before: Pair<Board>, unplayed: string[]) {
+    const cues = [...r.cues.filter((c) => c.kind === 'react'), ...r.cues.filter((c) => c.kind !== 'react')];
+    const stacks = [cues.filter((c) => !c.actor), cues.filter((c) => c.actor)];
+    const cursor: Pair<number> = [0, 0];
+    const active: Pair<Cue | undefined> = [undefined, undefined];
+    const effects: Pair<string> = ['', ''];
+    let auto = this.speed === 1;
+    let step = 0;
     const done = () => {
       this.clear('result');
-      const [a, b] = r.after;
+      const [you, rival] = r.after;
       const winner =
-        !a.hp && !b.hp ? 'Mutual knockout' : !a.hp ? 'Defeat' : !b.hp ? 'Victory' : 'Practice limit';
-      this.last = 'Last round    •    You ' + n(a.hp) + ' HP    /    Rival ' + n(b.hp) + ' HP';
+        !you.hp && !rival.hp
+          ? 'Mutual knockout'
+          : !you.hp
+            ? 'Defeat'
+            : !rival.hp
+              ? 'Victory'
+              : 'Practice limit';
+      this.last = 'Last round    •    You ' + n(you.hp) + ' HP    /    Rival ' + n(rival.hp) + ' HP';
       this.text(640, 92, this.model.done ? winner : 'Round ' + n(this.model.round) + ' complete', gold, 32);
-      for (const k of [0, 1] as const) {
-        const x = k ? 884 : 396;
-        this.stats(x, 235, r.after[k], !!k, r.hits[k] > 0);
+      for (const side of [0, 1] as const) {
+        const x = side ? 884 : 396;
+        const incoming = r.sums[side ? 0 : 1];
+        this.stats(x, 225, r.after[side], !!side, r.hits[side] > 0);
         this.text(
           x,
-          349,
-          n(r.sums[k === 0 ? 1 : 0].reduced) +
-            ' prevented  /  ' +
-            n(r.blocked[k]) +
-            ' shielded  /  ' +
-            n(r.hits[k]) +
-            ' through',
+          326,
+          n(incoming.attack + incoming.reduced) +
+            ' incoming   −   ' +
+            n(incoming.reduced) +
+            ' prevented   −   ' +
+            n(r.blocked[side]) +
+            ' shield',
           cream,
-          16,
         );
-        this.text(x, 392, n(r.tick[k]) + ' poison damage   •   ' + n(r.healed[k]) + ' HP restored', mint);
-        if (r.sums[k === 0 ? 1 : 0].breaks) this.text(x, 423, 'Shield shattered', rose);
+        this.text(
+          x,
+          359,
+          n(r.hits[side]) +
+            ' attack damage   •   ' +
+            n(r.tick[side]) +
+            ' poison damage   •   ' +
+            n(r.healed[side]) +
+            ' healed',
+          side ? rose : mint,
+        );
+        if (incoming.breaks) this.text(x, 386, 'Shield shattered before impact', rose);
       }
-      const reactionsPlayed = cues
-        .filter((e) => e.kind === 'react')
+      const responses = cues
+        .filter((c) => c.kind === 'react')
         .map(
-          (e) =>
-            (e.actor ? 'Rival' : 'You') + ' used ' + label(e.id) + (e.target ? ' on ' + label(e.target) : ''),
+          (c) =>
+            (c.actor ? 'Rival' : 'You') + ' used ' + label(c.id) + (c.target ? ' on ' + label(c.target) : ''),
         );
-      this.text(640, 475, reactionsPlayed.join('   /   ') || 'No reaction cards played', muted, 16, 1060);
+      this.text(640, 420, responses.join('   /   ') || 'No reaction cards played', muted, 16, 1040);
       if (this.model.done) {
-        playSfx(a.hp && !b.hp ? 'victory' : 'defeat');
+        if (you.hp !== rival.hp) playSfx(you.hp ? 'victory' : 'defeat');
         this.button(
           640,
-          565,
-          280,
+          552,
+          272,
           'Rematch same deal',
           () => {
             this.startDuel(false);
           },
           true,
         );
-      } else
+      } else {
+        const choices = this.model.carryOptions;
+        if (choices.length) {
+          this.text(640, 462, 'Choose one unplayed card to keep', mint, 18);
+          choices.forEach((id, i) => {
+            const width = Math.min(140, Math.floor(1120 / choices.length) - 8);
+            this.button(
+              640 + center(i, choices.length, 1120 - width, width + 8),
+              510,
+              width,
+              label(id),
+              () => {
+                this.model.carry(id);
+                this.depart(unplayed, id);
+              },
+              true,
+            );
+          });
+        }
         this.button(
           640,
-          565,
-          280,
-          'Next round',
+          576,
+          272,
+          choices.length ? 'Discard all and continue' : 'Next round',
           () => {
-            this.model.next();
-            this.guide = false;
-            this.fresh();
+            this.depart(unplayed);
           },
-          true,
+          !choices.length,
         );
-      this.button(640, 625, 280, 'Practice menu', () => {
+      }
+      this.button(440, 650, 210, 'Practice menu', () => {
         this.menu();
       });
+      this.button(
+        840,
+        650,
+        275,
+        this.model.keepOne ? 'Same seed · Fresh five' : 'Same seed · Keep one',
+        () => {
+          this.keepOne = !this.model.keepOne;
+          this.startDuel(false);
+        },
+      );
     };
     if (this.speed === 2) {
       done();
       return;
     }
-    const impact = () => {
-      this.clear('resolve');
-      this.text(640, 91, 'SHARED IMPACT', gold, 24);
-      for (const a of [0, 1] as const) {
-        const x = a ? 996 : 284;
-        this.stats(x, 326, before[a], !!a);
-        renderTotals(x, a);
-        if (!r.sums[a].attack) continue;
-        const beam = this.add.rectangle(x, 295 + a * 58, 80, 12, a ? 0xff9580 : 0x81ead0);
-        this.tweens.add({ targets: beam, x: 1280 - x, duration: 380 * speed, ease: 'Cubic.In' });
-      }
-      delay(385, () => {
-        const big = Math.max(...r.hits) >= 8;
-        if (r.hits.some(Boolean)) this.cameras.main.shake(140 * speed, big ? 0.008 : 0.003);
-        playSfx(big ? 'bigHit' : r.hits.some(Boolean) ? 'hit' : 'block');
-        for (const a of [0, 1] as const) {
-          const x = a ? 996 : 284;
-          this.stats(x, 326, r.after[a], !!a, !!(r.hits[a] || r.tick[a]));
-          const loss = before[a].hp - r.after[a].hp;
-          if (loss > 0) {
-            const bar = this.add
-              .rectangle(x - 88 + (176 * r.after[a].hp) / 40, 349, (176 * loss) / 40, 8, 0xffedbd)
-              .setOrigin(0, 0.5);
-            this.tweens.add({ targets: bar, scaleX: 0, duration: 625 * speed });
-          }
-          if (r.hits[a] || r.blocked[a] || r.tick[a])
-            burst(this, x, 315, {
-              count: big ? 38 : 18,
-              distance: 130,
-              color: r.blocked[a] ? [0x8dbfff, 0xf8e6ab] : 0xff8980,
-              speed,
-            });
-          const lost = this.text(
-            x,
-            206,
-            (loss > 0 ? '−' : '+') + n(Math.abs(loss)) + ' HP',
-            loss > 0 ? rose : mint,
-            24,
-          );
-          this.tweens.add({ targets: lost, y: 170, duration: 580 * speed });
-          this.text(x, 512, n(r.blocked[a]) + ' blocked   /   ' + n(r.tick[a]) + ' poison', mint, 18);
-        }
-        if (r.tick.some(Boolean)) playSfx('poisonTick');
-        delay(1200, done);
+    const drawStack = (side: 0 | 1) => {
+      const x = side ? 941 : 339,
+        stack = stacks[side] ?? [];
+      this.text(x, 119, side ? 'RIVAL STACK' : 'YOUR STACK', side ? rose : mint, 18);
+      const gap = Math.min(52, Math.floor(516 / Math.max(1, stack.length)));
+      stack.forEach((cue, i) => {
+        const slot = x + center(i, stack.length, 516 - gap, gap);
+        const current = cue === active[side],
+          resolved = i < cursor[side];
+        this.box(slot, 164, gap - 3, 43, current ? 0xffcf77 : 0x41374d, resolved ? 0x73c5a7 : 0x846995);
+        this.add
+          .image(slot, 164, tex.cardArt(getCard(cue.id).artKey))
+          .setDisplaySize(gap - 8, 25)
+          .setAlpha(resolved ? 1 : 0.52);
       });
     };
-    let step = 0;
-    const next = () => {
-      if (queues.every((q) => !q.length)) {
+    const impact = () => {
+      this.clear('resolve');
+      this.text(640, 66, 'SHARED IMPACT', gold, 24);
+      for (const side of [0, 1] as const) {
+        drawStack(side);
+        const x = side ? 941 : 339;
+        const incoming = r.sums[side ? 0 : 1];
+        const actualLoss = Math.max(0, before[side].hp + r.healed[side] - r.after[side].hp);
+        this.stats(x, 303, r.after[side], !!side, actualLoss > 0);
+        this.text(
+          x,
+          420,
+          n(incoming.attack + incoming.reduced) +
+            ' incoming   −   ' +
+            n(incoming.reduced) +
+            ' prevented   −   ' +
+            n(r.blocked[side]) +
+            ' shield',
+          cream,
+        );
+        this.text(
+          x,
+          458,
+          n(r.hits[side]) + ' attack damage   +   ' + n(r.tick[side]) + ' poison damage',
+          cream,
+          18,
+        );
+        this.text(
+          x,
+          507,
+          n(actualLoss) + ' HP lost   •   ' + n(r.healed[side]) + ' HP healed',
+          side ? rose : mint,
+          18,
+        );
+        if (incoming.breaks) this.text(x, 542, 'Shield shattered before impact', rose);
+        if (actualLoss || r.blocked[side])
+          burst(this, x, 300, { count: 22, distance: 126, color: side ? 0xff8980 : 0x8dbfff });
+      }
+      if (r.hits.some(Boolean)) playSfx(Math.max(...r.hits) >= 8 ? 'bigHit' : 'hit');
+      if (r.tick.some(Boolean))
+        this.time.delayedCall(160, () => {
+          playSfx('poisonTick');
+        });
+      this.button(640, 632, 230, 'Round summary', done, true);
+    };
+    const show = (animate: boolean) => {
+      this.clear('resolve');
+      this.text(640, 66, 'RESOLVING STACKS', gold, 24);
+      for (const side of [0, 1] as const) {
+        drawStack(side);
+        const x = side ? 941 : 339,
+          cue = active[side],
+          latest = stacks[side]?.[cursor[side] - 1];
+        if (cue) {
+          if (animate) this.animateCard(cue, x, step, 1);
+          else this.card(x, 288, cue.id, cue.kind === 'react');
+        }
+        if (!cue) this.text(x, 315, latest ? 'Waiting for impact' : 'Waiting to play', muted);
+        const totals = latest?.totals;
+        this.text(
+          x,
+          432,
+          n(totals?.attack ?? 0) +
+            ' attack   •   ' +
+            n(totals?.shield ?? before[side].shield) +
+            ' shield   •   +' +
+            n((totals?.poison ?? before[side ? 0 : 1].poison) - before[side ? 0 : 1].poison) +
+            ' poison',
+          mint,
+          18,
+        );
+        this.text(x, 477, effects[side], cream, 16, 485);
+      }
+      const more = stacks.some((stack, side) => stack.length > (cursor[side] ?? 0));
+      this.button(640, 639, 202, more ? 'Next step' : 'Show shared impact', advance, true);
+      this.button(393, 639, 170, auto ? 'Pause' : 'Auto', () => {
+        auto = !auto;
+        show(false);
+      });
+      this.text(640, 684, auto ? 'Playing automatically' : 'Step at your own pace', muted);
+      this.button(887, 639, 170, 'Skip to impact', impact);
+      if (auto && more) this.time.delayedCall(1900, advance);
+    };
+
+    const advance = () => {
+      const waiting = stacks.some((stack, side) => stack.length > (cursor[side] ?? 0));
+      if (!waiting) {
         impact();
         return;
       }
-      this.clear('resolve');
-      this.text(640, 63, '03   RESOLVE', gold, 21);
-      this.text(640, 104, 'Your combinations build independently. Damage lands together.', muted);
-      for (const a of [0, 1] as const) {
-        const sequence = cues.filter((e) => e.actor === a);
-        const first = sequence.length - (queues[a]?.length ?? 0);
-        sequence.forEach((e, i) => {
-          const x = (a ? 903 : 377) + center(i, sequence.length, 416, 54);
-          this.box(x, 657, 46, 32, i === first ? 0xffcf77 : 0x41374d, i < first ? 0x73c5a7 : 0x846995);
-          this.add
-            .image(x, 657, tex.cardArt(getCard(e.id).artKey))
-            .setDisplaySize(40, 22)
-            .setAlpha(i > first ? 0.45 : 1);
-        });
-      }
-      this.button(1160, 55, 152, 'Skip effects', done);
-      const reacting = queues.some((q) => q[0]?.kind === 'react');
-      for (const a of [0, 1] as const) {
-        const q = queues[a];
-        const cue = q && (!reacting || q[0]?.kind === 'react') ? q.shift() : undefined;
-        const x = a ? 903 : 377;
-        this.text(x, 155, a ? 'RIVAL' : 'YOU', a ? rose : mint, 18);
-        if (cue) {
-          totals[a] = cue.totals;
-          this.animateCard(cue, x, step, speed);
-        } else this.text(x, 295, reacting ? 'Waiting for reactions' : 'Ready', muted);
-        renderTotals(x, a);
+      const reacting = stacks.some((stack, side) => stack[cursor[side] ?? 0]?.kind === 'react');
+      for (const side of [0, 1] as const) {
+        const stack = stacks[side] ?? [],
+          index = cursor[side],
+          cue = stack[index];
+        active[side] = cue && (!reacting || cue.kind === 'react') ? cue : undefined;
+        if (!active[side] || !cue) continue;
+        const old = stack[index - 1]?.totals;
+        const delta = (
+          key: 'attack' | 'shield' | 'poison' | 'heal' | 'cleanse' | 'growth',
+          initial: number,
+        ) => cue.totals[key] - (old?.[key] ?? initial);
+        const changes: string[] = [];
+        for (const [key, initial, name] of [
+          ['attack', 0, 'attack'],
+          ['shield', before[side].shield, 'shield'],
+          ['poison', before[side ? 0 : 1].poison, 'poison'],
+          ['heal', 0, 'healing'],
+          ['cleanse', 0, 'cleanse'],
+          ['growth', 0, 'next-round energy'],
+        ] as const) {
+          const change = delta(key, initial);
+          if (change) changes.push('+' + n(change) + ' ' + name);
+        }
+        if (cue.totals.breaks && !old?.breaks) changes.push('breaks shield at impact');
+        if (cue.totals.powers.length > (old?.powers.length ?? before[side].powers.length))
+          changes.push('Power enters play');
+        if (cue.totals.reduced > (old?.reduced ?? 0))
+          changes.push(n(cue.totals.reduced - (old?.reduced ?? 0)) + ' damage prevented');
+        const summary =
+          cue.kind === 'cancel'
+            ? 'Cancelled'
+            : cue.kind === 'react'
+              ? cue.target
+                ? 'Reacts to ' + label(cue.target)
+                : reactions[cue.id]
+              : changes.join('   •   ') || 'No change to totals';
+        effects[side] = label(cue.id) + ' · ' + (summary ?? 'Reaction');
+        cursor[side]++;
       }
       step++;
-      delay(850, next);
+      show(true);
     };
-    next();
+    advance();
+  }
+
+  private depart(hand: string[], keep?: string) {
+    this.clear('between');
+    const discard = keep ? (remaining(hand, [keep]) ?? hand) : hand;
+    this.text(640, 240, keep ? 'Keeping ' + label(keep) : 'Discarding unplayed cards', mint, 24);
+    this.text(
+      640,
+      299,
+      n(discard.length) + ' to discard   •   Round ' + n(this.model.round + 1) + ' next',
+      cream,
+      18,
+    );
+    const next = () => {
+      this.model.next();
+      this.guide = false;
+      this.fresh(keep);
+    };
+    if (this.speed === 2) {
+      next();
+      return;
+    }
+    if (keep) this.card(185, 480, keep);
+    discard.forEach((id, i) => {
+      const card = this.card(660 + center(i, discard.length, 760, 112), 468, id);
+      this.tweens.add({
+        targets: card,
+        x: 1130,
+        y: 560,
+        alpha: 0,
+        duration: 420,
+        delay: i * 65,
+        ease: 'Cubic.In',
+      });
+    });
+    this.time.delayedCall(690 + discard.length * 65, next);
   }
   private animateCard(cue: Cue, x: number, step: number, speed: number) {
     const { id, kind, target, triggers } = cue,
@@ -895,15 +1020,6 @@ export class StackScene extends Phaser.Scene {
       burst(this, x, 275, { distance: 116 + step * 5, color, count: 14 + step * 4, size: 4, speed });
       if (triggers.length) playSfx('power');
       if (cancel) this.tweens.add({ targets: card, alpha: 0, angle: 14, duration: 260 * speed });
-      else
-        this.tweens.add({
-          targets: card,
-          x: x + (cue.actor ? 170 : -170),
-          y: 205,
-          alpha: 0,
-          duration: 180 * speed,
-          delay: 320 * speed,
-        });
     });
   }
 }

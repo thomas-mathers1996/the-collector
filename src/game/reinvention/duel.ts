@@ -1,16 +1,10 @@
 import { scenario } from '../lab/planner';
 import { shuffle } from '../../engine';
-import { getCard } from '../../content/cards';
+import { budget, drawCount, getCard, legal, reveal } from './planning';
 import {
   activate,
-  budget,
-  deal,
-  drawCount,
   finished,
-  legal,
   remaining,
-  reveal,
-  standard,
   start,
   view,
   type Pair,
@@ -133,7 +127,7 @@ export function decide(v: View, policy: Policy, c?: Commit, shown: string[] = []
   return best;
 }
 export function commit(v: View, plan: string[], priority: number[] = []): Commit {
-  return { v, l: reveal(v, plan, standard, priority), plan: [...plan], used: [] };
+  return { v, l: reveal(v, plan, priority), plan: [...plan], used: [] };
 }
 export function botPlan(s: Side, foe: Side, policy: Policy) {
   let v = view(s, foe);
@@ -180,24 +174,34 @@ export function revise(c: Commit, foe: Commit) {
   automate(c, foe, false);
   c.plan = decide(c.v, 'flex', c, inspect(c, foe));
 }
-export function settle(sides: Pair<Side>, commits: Pair<Commit>, animated = true) {
+export function settle(
+  sides: Pair<Side>,
+  commits: Pair<Commit>,
+  animated = true,
+  keep: Pair<string | undefined> = [undefined, undefined],
+) {
   const result = resolveRound(sides, [turn(commits[0]), turn(commits[1])], animated);
   for (const a of seats) {
     const s = sides[a],
       next = result.after[a];
     const hand = remaining(s.hand, next.powers.slice(s.powers.length));
     if (!hand) throw Error('Missing Power');
-    s.discard.push(...hand, ...s.draws);
-    Object.assign(s, next, { hand: [], draws: [], extra: 0 });
+    const retained = keep[a];
+    const rest = retained ? remaining(hand, [retained]) : hand;
+    if (!rest) throw Error('Missing retained card');
+    s.discard.push(...rest, ...s.draws);
+    Object.assign(s, next, { hand: retained ? [retained] : [], draws: [], extra: 0 });
   }
   return result;
 }
 export function begin(sides: Pair<Side>, round: number, bonus: Pair<number>) {
   for (const a of seats) {
     const s = sides[a];
-    deal(s, round, standard);
+    s.shield = s.powers.includes('iron_memory') ? Math.floor(s.shield / 2) : 0;
+    s.energy = Math.min(8, 2 + s.growth + round);
     // A copied draw grants the extra cards next round without playing a physical draw card.
-    for (let i = 0; i < bonus[a]; i++) {
+    const draw = 5 - s.hand.length + bonus[a];
+    for (let i = 0; i < draw; i++) {
       if (!s.pile.length && !s.discard.length) break;
       if (!s.pile.length) {
         [s.pile, s.rng] = shuffle(s.discard, s.rng);
@@ -267,6 +271,10 @@ export const decks: Record<string, string[]> = {
   ],
 };
 export function deck(name: string) {
+  if (name === 'Finisher')
+    return scenario('Burst').map((id, i, all) =>
+      id === 'haymaker' && i === all.indexOf(id) ? 'meteor_strike' : id,
+    );
   if (name === 'Burst') return scenario(name);
   const d = decks[name];
   if (!d) throw Error('Unknown deck');
@@ -279,14 +287,32 @@ export class Duel {
   private mine?: Commit;
   private bonus: Pair<number> = [0, 0];
   private ready = true;
+  private eligibleCarry: string[] = [];
+  get carryOptions() {
+    return this.keepOne ? [...new Set(this.eligibleCarry)] : [];
+  }
+  carry(id: string) {
+    if (!this.ready || !this.carryOptions.includes(id)) throw Error('Invalid retained card');
+    const side = this.sides[0];
+    const index = side.discard.lastIndexOf(id);
+    if (index < 0) throw Error('Missing retained card');
+    side.discard.splice(index, 1);
+    side.hand.push(id);
+    this.eligibleCarry = [];
+  }
   round = 0;
-  constructor(names: Pair<string>, seed: number) {
+  constructor(
+    names: Pair<string>,
+    seed: number,
+    readonly keepOne = false,
+  ) {
     this.sides = [start(deck(names[0]), seed), start(deck(names[1]), seed ^ 0x9e3779b9)];
     this.next();
   }
   next() {
     if (!this.ready || this.done) throw Error('Invalid round');
     this.ready = false;
+    this.eligibleCarry = [];
     delete this.mine;
     begin(this.sides, ++this.round, this.bonus);
     this.rival = botPlan(this.sides[1], this.sides[0], 'flex');
@@ -338,7 +364,13 @@ export class Duel {
     if (!this.mine || !valid(this.mine, plan)) throw Error('Invalid plan');
     this.mine.plan = [...plan];
     revise(this.rival, this.mine);
-    const result = settle(this.sides, [this.mine, this.rival]);
+    const mine = this.mine;
+    const spare = (c: Commit) => remaining(c.v.hand, [...c.plan, ...c.used.map((r) => r.id)]) ?? [];
+    this.eligibleCarry = spare(mine);
+    const rivalKeep = this.keepOne
+      ? spare(this.rival).sort((a, b) => getCard(b).cost - getCard(a).cost)[0]
+      : undefined;
+    const result = settle(this.sides, [mine, this.rival], true, [undefined, rivalKeep]);
     this.bonus = [result.sums[0].bonus, result.sums[1].bonus];
     this.ready = true;
     delete this.mine;

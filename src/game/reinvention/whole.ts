@@ -1,15 +1,6 @@
-import { getCard } from '../../content/cards';
+import { getCard, legal } from './planning';
 import { assertNever, RULES, type Amount } from '../../engine';
-import {
-  board,
-  remaining,
-  legal,
-  visible,
-  type Board,
-  type Lock,
-  type Pair,
-  type View,
-} from '../lab/simultaneous';
+import { board, remaining, visible, type Board, type Lock, type Pair, type View } from '../lab/simultaneous';
 
 export const reactions: Record<string, string> = {
   deep_breath: 'Inspect their original plan. Hidden cards may change.',
