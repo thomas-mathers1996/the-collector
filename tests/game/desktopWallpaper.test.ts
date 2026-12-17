@@ -19,7 +19,10 @@ describe('desktop wallpaper', () => {
     expect(paintWallpaper()).toEqual(paintWallpaper());
   });
 
-  it('puts the pale sun about two thirds across, above the lake', () => {
-    expect(pixel(paintWallpaper(), 403, 98)).toBe(0xfff0a8);
+  it('keeps the shortcut area clear and both cabin windows lit', () => {
+    const pixels = paintWallpaper();
+    for (let y = 0; y < 220; y++) expect(pixel(pixels, 41, y)).toBe(0x9094d1);
+    for (const x of [496, 510]) expect(pixel(pixels, x, 208)).toBe(0xffbc69);
+    expect(pixel(pixels, 504, 208)).toBe(0x303661);
   });
 });

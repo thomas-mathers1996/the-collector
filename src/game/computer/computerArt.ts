@@ -69,99 +69,119 @@ export const DESKTOP_PALETTE = {
   frame: 0xefe3c4,
   select: 0x8fa6e8,
   selectEdge: 0xc7d3f5,
-  cardRed: 0xd0504a,
-  cardRedLight: 0xec8a74,
   cardBlue: 0x4a64b4,
-  cardBlueLight: 0x8fb0e8,
-  awning: 0xd8524c,
-  shopWall: 0xe9c48a,
-  shopDoor: 0x7a5a8a,
-  glass: 0x8cc8e0,
-  gear: 0xc4c0d0,
-  gearShade: 0x8e8aa2,
-  gearHole: 0x4a4560,
+  outline: 0x32243c,
+  ivory: 0xfff2cc,
+  coral: 0xe75849,
+  honey: 0xffbc69,
 } as const;
 
 const D = DESKTOP_PALETTE;
 
-type Box = readonly [x: number, y: number, w: number, h: number];
-
-/** Two overlapping cards: a red one behind, a blue one in front with a white cross. */
+/** Clip the corners by one pixel and leave a dark lip below each card. */
 function paintRivals(g: Phaser.GameObjects.Graphics, small: boolean): void {
-  const back: Box = small ? [1, 6, 11, 15] : [2, 8, 14, 20];
-  const front: Box = small ? [9, 2, 13, 18] : [13, 2, 17, 24];
-  const arm = small ? 3 : 4;
-  box(g, back[0], back[1], back[2], back[3], D.cardRed);
-  g.fillStyle(D.cardRedLight);
-  g.fillRect(back[0] + 2, back[1] + 2, back[2] - 4, 1);
-  g.fillStyle(P.highlight);
-  g.fillRect(back[0] + 3, back[1] + Math.floor(back[3] / 2) - 1, small ? 2 : 3, small ? 2 : 3);
-  // A one-pixel shadow under the front card.
-  g.fillStyle(P.ink);
-  g.fillRect(front[0] + 1, front[1] + front[3], front[2] - 1, 1);
-  g.fillRect(front[0] + front[2], front[1] + 1, 1, front[3]);
-  box(g, front[0], front[1], front[2], front[3], D.cardBlue);
-  g.fillStyle(D.cardBlueLight);
-  g.fillRect(front[0] + 2, front[1] + 2, front[2] - 4, 1);
-  g.fillRect(front[0] + 2, front[1] + 2, 1, front[3] - 4);
-  const cx = front[0] + Math.floor(front[2] / 2);
-  const cy = front[1] + Math.floor(front[3] / 2);
-  g.fillStyle(P.highlight);
-  g.fillRect(cx - arm, cy, arm * 2 + 1, 1 + (small ? 0 : 1));
-  g.fillRect(cx, cy - arm, 1 + (small ? 0 : 1), arm * 2 + 1);
+  const width = small ? 13 : 17;
+  const height = small ? 17 : 22;
+  function card(x: number, y: number, face: number, shade: number): void {
+    g.fillStyle(D.outline);
+    g.fillRect(x + 1, y, width - 2, height + 1);
+    g.fillRect(x, y + 1, width, height - 1);
+    g.fillStyle(D.ivory);
+    g.fillRect(x + 1, y + 1, width - 2, height - 2);
+    g.fillStyle(shade);
+    g.fillRect(x + 2, y + 2, width - 4, height - 4);
+    g.fillStyle(face);
+    g.fillRect(x + 2, y + 2, width - 5, height - 6);
+    g.fillStyle(P.highlight);
+    g.fillRect(x + 3, y + 3, 2, 1);
+  }
+  card(1, small ? 5 : 8, D.coral, 0xa43849);
+  g.fillStyle(D.honey);
+  const r = small ? 2 : 3;
+  for (let i = -r; i <= r; i++) {
+    const dx = r - Math.abs(i);
+    g.fillRect((small ? 6 : 8) - dx, (small ? 13 : 19) + i, dx * 2 + 1, 1);
+  }
+  const x = small ? 10 : 14;
+  card(x, 2, 0x4368bd, 0x283971);
+  // A four-point glint on the blue card.
+  const cx = x + Math.floor(width / 2);
+  const cy = 2 + Math.floor(height / 2);
+  g.fillStyle(D.ivory);
+  g.fillRect(cx - r - 1, cy, r * 2 + 3, 1);
+  g.fillRect(cx, cy - r - 2, 1, r * 2 + 5);
+  g.fillRect(cx - 1, cy - 1, 3, 3);
+  g.fillStyle(D.honey);
+  g.fillRect(cx, cy, 1, 1);
 }
 
-/** A little shop: a striped awning over a wall with a door and a window. */
 function paintShop(g: Phaser.GameObjects.Graphics, small: boolean): void {
-  const s = small ? 24 : 32;
-  const awningTop = small ? 2 : 3;
-  const awningH = small ? 6 : 8;
-  const stripe = small ? 3 : 4;
-  const wallTop = awningTop + awningH;
-  box(g, 3, wallTop, s - 6, s - wallTop - 1, D.shopWall);
-  // Door and window.
-  const doorW = small ? 6 : 8;
-  const doorTop = wallTop + (small ? 4 : 5);
-  box(g, 5, doorTop, doorW, s - 1 - doorTop, D.shopDoor);
-  g.fillStyle(P.coin);
-  g.fillRect(5 + doorW - 3, doorTop + (small ? 4 : 6), 1, 2);
-  const winX = 5 + doorW + (small ? 2 : 3);
-  const winW = s - 5 - winX;
-  box(g, winX, wallTop + (small ? 3 : 4), winW, small ? 6 : 8, D.glass);
+  const size = small ? ICON_SIZE : DESKTOP_ICON_SIZE;
+  const stripe = 4;
+  const count = small ? 5 : 7;
+  const top = small ? 3 : 4;
+  const sill = small ? 9 : 12;
+  const bottom = size - 2;
+  const door = small ? 6 : 8;
+  box(g, 3, sill, size - 6, bottom - sill, D.ivory);
+  g.fillStyle(0xd98a55);
+  g.fillRect(4, sill, size - 8, 3);
+  g.fillRect(4, bottom - 3, size - 8, 2);
+  box(g, 5, sill + 4, door, bottom - sill - 4, 0x844158);
+  g.fillStyle(D.honey);
+  g.fillRect(door + 2, sill + (small ? 7 : 10), 1, 2);
+  const wx = 6 + door;
+  box(g, wx, sill + 4, size - wx - 5, small ? 6 : 9, 0x55a6bf);
+  g.fillStyle(0xbbeeed);
+  g.fillRect(wx + 1, sill + 5, size - wx - 7, small ? 2 : 4);
   g.fillStyle(P.highlight);
-  g.fillRect(winX + 2, wallTop + (small ? 4 : 5), 2, 1);
-  // Awning: ink outline, red and cream stripes, a notched edge.
-  g.fillStyle(P.ink);
-  g.fillRect(1, awningTop, s - 2, awningH + 1);
-  for (let x = 2; x < s - 2; x += stripe) {
-    g.fillStyle(Math.floor((x - 2) / stripe) % 2 === 0 ? D.awning : P.highlight);
-    g.fillRect(x, awningTop + 1, Math.min(stripe, s - 2 - x), awningH - 1);
-    g.fillRect(x + 1, awningTop + awningH, Math.min(stripe, s - 2 - x) - 2, 1);
+  g.fillRect(wx + 1, sill + 5, 2, 1);
+  // Scalloped striped canopy, with a shaded fold under each stripe.
+  g.fillStyle(D.outline);
+  g.fillRect(2, top - 1, size - 4, 1);
+  g.fillRect(1, top, size - 2, sill - top + 1);
+  for (let i = 0; i < count; i++) {
+    const x = 2 + stripe * i;
+    g.fillStyle(D.outline);
+    g.fillRect(x + 1, sill + 1, 2, 1);
+    g.fillStyle(i % 2 ? 0xe2b784 : 0xad3443);
+    g.fillRect(x, top, stripe, sill - top);
+    g.fillRect(x + 1, sill, 2, 1);
+    g.fillStyle(i % 2 ? D.ivory : D.coral);
+    g.fillRect(x, top, stripe, sill - top - 2);
+    g.fillStyle(i % 2 ? P.highlight : 0xff9573);
+    g.fillRect(x, top, stripe, 1);
   }
 }
 
-/** A grey gear with eight teeth and a dark hub. */
+/** Eight teeth cut on the pixel grid. The light rim faces the upper left. */
 function paintGear(g: Phaser.GameObjects.Graphics, small: boolean): void {
-  const s = small ? 24 : 32;
-  const c = s / 2;
-  const reach = small ? 9 : 12;
-  const diag = small ? 6 : 9;
-  const tooth = small ? 4 : 6;
-  const body = small ? 8 : 11;
-  const hub = small ? 3 : 4;
-  const teeth = [[0, -reach], [0, reach], [-reach, 0], [reach, 0], [-diag, -diag], [diag, -diag], [-diag, diag], [diag, diag]] as const;
-  g.fillStyle(P.ink);
-  for (const [dx, dy] of teeth) g.fillRect(c + dx - tooth / 2, c + dy - tooth / 2, tooth, tooth);
-  g.fillCircle(c, c, body);
-  g.fillStyle(D.gear);
-  for (const [dx, dy] of teeth) g.fillRect(c + dx - tooth / 2 + 1, c + dy - tooth / 2 + 1, tooth - 2, tooth - 2);
-  g.fillCircle(c, c, body - 1);
-  g.fillStyle(D.gearShade);
-  g.fillCircle(c + 1, c + 1, hub + 2);
-  g.fillStyle(P.ink);
-  g.fillCircle(c, c, hub + 1);
-  g.fillStyle(D.gearHole);
-  g.fillCircle(c, c, hub);
+  const size = small ? ICON_SIZE : DESKTOP_ICON_SIZE;
+  const c = size / 2;
+  const radius = small ? 8 : 11;
+  const arm = small ? 2 : 3;
+  const hole = small ? 3 : 4;
+  function inside(x: number, y: number): boolean {
+    const a = Math.abs(x - c + 0.5);
+    const b = Math.abs(y - c + 0.5);
+    return a * a + b * b <= radius * radius ||
+      (Math.min(a, b) < arm && Math.max(a, b) < c - 1) ||
+      (Math.abs(a - b) <= arm && a + b <= (small ? 15 : 20));
+  }
+  for (let y = 1; y < size - 1; y++) {
+    for (let x = 1; x < size - 1; x++) {
+      if (!inside(x, y)) continue;
+      const d = Math.hypot(x - c + 0.5, y - c + 0.5);
+      let colour: number = 0xb5c9de;
+      if (d < hole) colour = 0x51446f;
+      else if (d < hole + 1 || !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1)) colour = D.outline;
+      else if (d < hole + 2) colour = x + y < size ? 0x687298 : P.highlight;
+      else if (!inside(x + 2, y + 2)) colour = 0x687298;
+      else if (!inside(x - 2, y - 2)) colour = P.highlight;
+      g.fillStyle(colour);
+      g.fillRect(x, y, 1, 1);
+    }
+  }
 }
 
 const ICON_PAINTERS: Record<DesktopApp, (g: Phaser.GameObjects.Graphics, small: boolean) => void> = {
