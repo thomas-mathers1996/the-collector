@@ -1134,3 +1134,7 @@ Use a separate Vite development page and isolated browser storage so experiments
 ## 2026-12-16 — Lab-only Power durability
 
 Tested direct attack redirection at 4, 8 and 12 HP to investigate repeatable three-card starts. With Max piloting the draft, all three Powers won 29/200 protected duels and fast poison won 113/200. At 8 HP the first player won 912/1600 and mean length rose from 9.34 to 10.38 turns with both sides choosing targets selectively. Keep this experimental pending human playtests. Methods and counts are in docs/COMBAT_LAB_PLAN.md.
+
+## 2026-12-17 — Simultaneous planning trial
+
+Tom approved a Lab experiment to test whether revealed commitments create useful decisions. Fixed positions changed 83/720 matched outcomes and movable reveals changed 115/720. Selective drawing won 181/720 with the Draw deck against 20/720 for drawing at every opportunity under moderate exposure. Retain both timing options for playtesting. Attackable Powers are shelved. See docs/COMBAT_LAB_PLAN.md for assumptions and limits.

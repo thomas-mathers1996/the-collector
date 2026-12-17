@@ -128,3 +128,150 @@ it('labels the human even when seated second and keeps shared screens neutral', 
   s.p2.human = false;
   expect(new Duel(s).log[0]).toBe('P2 goes first.');
 });
+
+import {
+  budget,
+  deal,
+  activate,
+  legal,
+  reveal,
+  resolve,
+  settle,
+  start,
+  standard,
+  view,
+  visible,
+  type Pair,
+  type Side,
+} from '../../src/game/lab/simultaneous';
+import { choose, prepare, scenario as trialDeck, styles } from '../../src/game/lab/planner';
+import { Table } from '../../src/game/lab/table';
+
+describe('Simultaneous Lab', () => {
+  const empty = () => start([], 1);
+  const fight = (a: string[], b: string[] = []) => resolve([empty(), empty()], [a, b]);
+  it('applies defence before attacks and snapshots both strikes before damage', () => {
+    expect(fight(['guard_up'], ['quick_jab'])[0].hp).toBe(40);
+    expect(fight(['stonewall', 'ramplate'], ['spark', 'heavy_swing']).map((s) => s.hp)).toEqual([36, 36]);
+    expect(fight(['stonewall'], ['shatter'])[0].hp).toBe(38);
+    expect(fight(['counterpoint'], ['shield_tap']).map((s) => s.hp)).toEqual([39, 39]);
+    const a = empty();
+    a.hp = 4;
+    expect(
+      resolve([a, a], [['quick_jab', 'bitter_brew'], ['quick_jab']]).map((s) => [s.hp, s.poison]),
+    ).toEqual([
+      [0, 0],
+      [0, 0],
+    ]);
+    expect(a.hp).toBe(4);
+  });
+  it('orders poison, cleanse, burst, attack triggers and the final tick', () => {
+    expect(fight(['bitter_brew', 'cultivate', 'catalytic_burst'])[1]).toMatchObject({ hp: 32, poison: 3 });
+    expect(fight(['bitter_brew', 'cultivate', 'catalytic_burst'], ['spark', 'antidote'])[1]).toMatchObject({
+      hp: 38,
+      poison: 0,
+    });
+    expect(fight(['spore_engine', 'venom_needle', 'noxious_guard'])[1]).toMatchObject({ hp: 35, poison: 3 });
+    expect(fight(['resonance', 'arcane_note', 'echo_pulse'])[1].hp).toBe(33);
+    expect(fight(['deep_breath', 'spark', 'flicker', 'haymaker'])[1].hp).toBe(18);
+    const a = empty();
+    a.hp = 37;
+    expect(resolve([a, a], [['antidote'], []])[0].hp).toBe(39);
+  });
+  it('requires upfront energy for Flicker and carries growth and half shield', () => {
+    expect(budget(['spark', 'quick_jab', 'flicker', 'heavy_swing'], 0)).toBe(3);
+    expect(budget(['flicker'], 2)).toBe(1);
+    const s = empty();
+    Object.assign(s, fight(['grow', 'iron_memory', 'stonewall'])[0]);
+    deal(s, 2, standard);
+    expect([s.shield, s.energy]).toEqual([2, 5]);
+    deal(s, 8, standard);
+    expect(s.energy).toBe(8);
+  });
+  it('cannot recycle activated draws, overdraw, or react with a draw', () => {
+    const a = start(['spark'], 1);
+    a.energy = 3;
+    a.hand = ['deep_breath', 'arcane_note'];
+    expect(activate(a, 'deep_breath')).toBe(true);
+    expect(a.extra).toBe(1);
+    expect(activate(a, 'arcane_note')).toBe(false);
+    expect(a.energy).toBe(2);
+    expect(legal(view(a, empty()), ['arcane_note'])).toBe(false);
+  });
+  it('locks the most expensive cards, respects tie choice, ceiling, duplicates and forfeits', () => {
+    const a = empty();
+    a.hand = ['quick_jab', 'guard_up', 'stonewall', 'heavy_swing', 'haymaker', 'spark'];
+    a.energy = 8;
+    a.extra = 2;
+    const v = view(a, empty()),
+      p = ['quick_jab', 'guard_up', 'heavy_swing'];
+    const l = reveal(v, p, standard, [1]);
+    expect(visible(v, l)).toEqual(['', 'guard_up', 'heavy_swing']);
+    expect(legal(v, ['stonewall', 'guard_up', 'heavy_swing'], l)).toBe(true);
+    expect(legal(v, ['quick_jab', 'heavy_swing', 'guard_up'], l)).toBe(false);
+    expect(legal(v, [...p, 'stonewall'], l)).toBe(false);
+    expect(legal(v, ['guard_up', 'guard_up', 'heavy_swing'], l)).toBe(false);
+    expect(legal(v, ['spark'], reveal(v, [], standard))).toBe(false);
+    expect(legal(v, ['guard_up', 'spark'], reveal(v, ['guard_up'], standard))).toBe(false);
+    const cheap = ['guard_up', 'stonewall', 'quick_jab'];
+    expect(legal(v, ['guard_up', 'heavy_swing'], reveal(v, cheap, { ...standard, exposure: 'none' }))).toBe(
+      false,
+    );
+    const m = reveal(v, p, { ...standard, reaction: 'move' }, [1]);
+    expect(legal(v, ['heavy_swing', 'guard_up', 'spark'], m)).toBe(true);
+    expect(legal(v, ['heavy_swing', 'spark'], m)).toBe(false);
+  });
+  it('hides the rival plan, freezes both reveals and replays the teaching seed', () => {
+    const t = new Table([trialDeck('Balanced'), trialDeck('Burst')], 8, standard, 'Adaptive');
+    expect(t.shown).toEqual([]);
+    expect(() => { t.next(); }).toThrow();
+    const plan = ['heavy_swing', 'quick_jab'];
+    t.commit(plan, []);
+    expect(t.shown).toEqual(['', 'heavy_swing']);
+    expect(t.draw('deep_breath', plan)).toBe(false);
+    expect(() => {
+      t.play(['stonewall', 'heavy_swing']);
+    }).toThrow();
+    expect(t.play(['heavy_swing', 'stonewall'])[1]?.cards).toEqual(['stonewall', 'heavy_swing']);
+  });
+  it('keeps hidden cards out of AI inputs and decisions', () => {
+    const a = start(trialDeck('Balanced'), 123);
+    deal(a, 1, standard);
+    const b = empty();
+    const before = view(a, b);
+    b.hand = ['haymaker'];
+    a.pile.reverse();
+    const after = view(a, b);
+    expect(after).toEqual(before);
+    for (const style of styles) expect(choose(before, style)).toEqual(choose(after, style));
+  });
+  it('preserves cards and resolves symmetrically across seeds and all policies', () => {
+    const deck = CARDS.map((c) => c.id).sort();
+    for (let seed = 1; seed <= 32; seed++) {
+      const sides: Pair<Side> = [start(deck, seed), start(deck, seed + 100)];
+      const [a, b] = sides;
+      const bot = styles[seed % styles.length] ?? 'Adaptive';
+      for (let r = 1; r <= 60 && a.hp && b.hp; r++) {
+        for (const s of sides) deal(s, r, standard);
+        const x = prepare(a, b, bot),
+          y = prepare(b, a, 'Adaptive');
+        const l = reveal(x, choose(x, bot), standard),
+          m = reveal(y, choose(y, 'Adaptive'), standard);
+        const p = choose(x, bot, l, visible(y, m)),
+          q = choose(y, 'Adaptive', m, visible(x, l));
+        const mirror = resolve(
+          [b, a],
+          [
+            [...b.draws, ...q],
+            [...a.draws, ...p],
+          ],
+        );
+        settle(sides, [l, m], [p, q]);
+        expect(a).toMatchObject(mirror[1]);
+        expect(b).toMatchObject(mirror[0]);
+        for (const s of sides) expect([...s.pile, ...s.discard, ...s.powers].sort()).toEqual(deck);
+      }
+      expect(a.hp * b.hp).toBe(0);
+    }
+  });
+});

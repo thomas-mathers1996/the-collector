@@ -1,3 +1,4 @@
+import { menu } from './pairedMenu';
 import { CARDS, getCard } from '../../content/cards';
 import { DECKS } from '../../content/decks';
 import { RIVALS } from '../../content/rivals';
@@ -115,7 +116,18 @@ function restore(s: Setup, label: string) {
 let advanced = false;
 function setup() {
   header('Practice only · your save is safe');
-  const trial = panel(main, 'You play Poison against Oliver’s Fortress');
+  menu(main, setup, (a, b, seed) => {
+    const s = defaults();
+    s.seed = seed;
+    s.locked = true;
+    s.rules.minDeckSize = s.rules.maxDeckSize = a.length;
+    s.p1.deck = a;
+    s.p2.deck = b;
+    playDuel(s);
+  });
+  const archive = el(main, 'details');
+  el(archive, 'summary', 'Previous experiment · attackable Powers');
+  const trial = panel(archive, 'You play Poison against Oliver’s Fortress');
   trial.className = 'intro';
   el(trial, 'p', 'Get Oliver to 0 health. Play cards from your hand to attack, apply poison or block damage.');
   el(trial, 'p', 'Try the same opening twice. In Original, attacks hit Oliver. In 8 HP, you can also attack his Powers.');

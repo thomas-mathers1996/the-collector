@@ -237,3 +237,15 @@ p {
   .arena ~ .cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .intro { margin-top: 16px; }
 }
+
+.paired { margin-top: 24px; padding: 28px; }
+.paired h2 { margin: 12px 0; }
+.paired details, summary { margin-top: 16px; cursor: pointer; color: #9ae8cb; }
+.pairs { display: flex; gap: 8px; overflow-x: auto; padding: 6px 0; }
+.lane { flex: 1 0 120px; text-align: center; border: 1px solid #544768; background: #241e32; padding: 6px; }
+.lane div, .lane button { width: 100%; min-height: 48px; display: grid; place-content: center; }
+.lane div { color: #cbbfdc; background: #302940; }
+.lane .exposed { color: #ffcec3; background: #542f43; }
+.lane button:disabled { opacity: 1; }
+.lane .selected { outline: 3px solid #ffcb68; }
+.lane small { margin: 6px 0 2px; }

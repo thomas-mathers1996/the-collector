@@ -15,7 +15,7 @@ The Collector is a cosy single-player 2D pixel-art game. The whole world is one 
 
 ## Current status
 
-- **Combat Lab (2026-12-16)** Development-only practice, local two-player duels and seeded AI batches. See `docs/COMBAT_LAB_PLAN.md`.
+- **Combat Lab (2026-12-16)** Development-only practice, local two-player duels, seeded AI batches and a simultaneous planning trial (2026-12-17). See `docs/COMBAT_LAB_PLAN.md`.
 
 - **Phases 1–6 (complete 2026-12-03 to 2026-12-05).** Combat prototype, cards and rivals, collection and deckbuilder, economy and packs, the bedroom, saves and polish. Each phase's status notes, approved scope and milestones are in `docs/HISTORY.md`; decisions and tuning results are in `docs/DECISIONS.md`.
 - **The MVP is complete (2026-12-05).** The player can beat the champion and keep playing (GDD §11). Anything further (GDD §10a ideas, new cards and mechanics, a stalemate rule, final art) needs a new plan approved by the user.
