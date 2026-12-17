@@ -232,7 +232,10 @@ describe('Simultaneous Lab', () => {
     expect(() => {
       t.play(['stonewall', 'heavy_swing']);
     }).toThrow();
-    expect(t.play(['heavy_swing', 'stonewall'])[1]?.cards).toEqual(['stonewall', 'heavy_swing']);
+    const second = t.play(['heavy_swing', 'stonewall'])[1];
+    expect(second?.cards).toEqual(['stonewall', 'heavy_swing']);
+    expect(second?.notes).toContain('You blocked 5 damage');
+    expect(second?.sides[0].hp).toBe(37);
   });
   it('keeps hidden cards out of AI inputs and decisions', () => {
     const a = start(trialDeck('Balanced'), 123);

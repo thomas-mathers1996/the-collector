@@ -255,6 +255,12 @@ export function resolve(initial: Pair<Board>, plans: Pair<string[]>, frames?: Fr
       }
       if (getCard(id).type === 'power') s.powers.push(id);
     }
+    if (frames) {
+      for (const a of seats) {
+        const blocked = Math.min(pair[a].shield, damage[a === 0 ? 1 : 0]);
+        if (blocked) notes.push((a ? 'Rival blocked ' : 'You blocked ') + String(blocked) + ' damage');
+      }
+    }
     hit(pair[0], damage[1]);
     hit(pair[1], damage[0]);
     frames?.push({ cards, sides: [board(pair[0]), board(pair[1])], tick: false, notes });

@@ -102,3 +102,9 @@ The revision denominator approximates opportunity. Some plans have no distinct l
 | Draw on Combo | 179 | 173 | 154 | 155 |
 
 Wins out of 720. Exposure affects both sides. Draw-first sequencing can delay defence and damage, so these results do not isolate information cost. On fresh fixtures fast poison won 146/200, three Powers 75, Deep Breath + Arcane Note + Echo Pulse 19, and Grow + Haymaker + Heavy Swing 88. Human comparison comes before tuning. No changes to ladder, economy or release cards.
+
+### Guided playtest · 2026-12-17
+
+Select **Play guided round** for the fixed seed 8 lesson. It walks through Heavy Swing and Quick Jab, then a swap to Stonewall against a revealed Heavy Swing. Look for 5 blocked and 3 lost HP. Use Next pair to step through, or Auto play to advance the playback. Skip guide leaves your plan intact. In free play you can click to queue, select a slot to replace or swap, or drag a hand card onto a slot. Draw cards lock on activation. Hover over a queued card for its full text. Round history lists the resolved pairs.
+
+Keep mechanics and the AI identical to the study to separate interface confusion from strategy. Show known card effects before resolution and actual block amounts after it. Hidden plays can change the outcome.
