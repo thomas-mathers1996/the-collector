@@ -21,10 +21,10 @@ Baseline: `gpt/combat-reinvention` at `09ecbff` (draft PR #11, which also carrie
 | 1 | Can Tom follow the resolution and explain the outcome? | [001](briefs/001-combat-playtest.md) verified, [002](briefs/002-combat-stability.md) fixes | Claude (build), GPT (review) | 001 Complete · 002 Ready for review |
 | 2 | Does carrying a card make the next deal feel connected? | [001](briefs/001-combat-playtest.md) verified, [002](briefs/002-combat-stability.md) Kept tag | Claude (build), GPT (review) | 001 Complete · 002 Ready for review |
 | 3 | Do expensive cards create real choices before the duel ends? | 001 (exploratory only) | — | Not started |
-| 4 | Review stack interactions, including Shatter and Flicker. | — | — | Not started |
+| 4 | Review stack interactions, including Shatter and Flicker. | [003](briefs/003-response-study.md) (responses: visibility and payoff) | Claude (study), GPT (review) | 003 Building |
 | 5 | Review draw exposure and counterplay. | — | — | Not started |
 | 6 | Consider tournament integration only after combat works. | — | — | Not started |
 
 Ownership: `src/game/reinvention/scene.ts` moved from GPT to Claude on 2026-12-17 (Tom). The rest of `src/game/reinvention/` stays with GPT.
 
-**Next decision (Tom, after GPT reviews brief 002):** whether 002's fixes are ready for Tom's own playtest, and what brief 003 covers (roadmap item 3 or 4).
+**Next decision (Tom, after GPT reviews briefs 002 and 003):** whether 002 is ready for Tom's playtest, and whether 003's evidence points to a response-interface redesign, a payoff change or pilot work.
