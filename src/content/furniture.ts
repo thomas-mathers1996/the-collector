@@ -186,7 +186,7 @@ export const FURNITURE_DEFS: readonly FurnitureDef[] = [
   def({ id: 'dogFigure', name: 'Dog figure', kind: 'onTop', footprint: { w: 1, h: 1 }, sprite: sprite(-6, -12, 12, 12), storable: true }),
   // Flat on the floor.
   def({ id: 'rug', name: 'Rug', kind: 'flat', footprint: { w: 12, h: 8 }, sprite: sprite(0, 0, 96, 64), storable: true }),
-  def({ id: 'cushion', name: 'Floor cushion', kind: 'flat', footprint: { w: 3, h: 3 }, sprite: sprite(0, 2, 24, 18), storable: true }),
+  def({ id: 'cushion', name: 'Small mat', kind: 'flat', footprint: { w: 3, h: 3 }, sprite: sprite(0, 2, 24, 18), storable: true }),
   def({ id: 'doormat', name: 'Doormat', kind: 'flat', footprint: { w: 4, h: 2 }, sprite: sprite(0, 4, 32, 12), storable: false, fixed: true }),
   // On the back wall.
   def({ id: 'hangingPlant', name: 'Hanging plant', kind: 'wallHung', footprint: { w: 3, h: WALL_ROWS }, sprite: sprite(2, 1, 19, 31), storable: true }),
