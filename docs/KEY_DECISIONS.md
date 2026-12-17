@@ -46,3 +46,4 @@ The most important decisions, one line each. Full entries, with reasons and sim 
 - 2026-12-13: F2 in development opens a tweak panel (Tweakpane) for piece offsets, lights and colour tests, with Copy changes; lighting sliders and saving wait for the room branch (Tom). Details in `docs/DECISIONS.md`.
 - 2026-12-15: Claude and GPT share one rulebook, `AGENTS.md`: own branches (`claude/`, `gpt/`), files claimed in `docs/OWNERSHIP.md`, checks before every commit, merges only with Tom's approval (Tom). Details in `docs/DECISIONS.md`.
 - 2026-12-17: The computer is the Classic Desktop: a top strip (Room, day, coins, boosters) instead of a taskbar, a code-drawn sunset wallpaper, a left shortcut column and one 994 × 564 window; the Tournament shortcut waits for the Cup (Tom). Details in `docs/DECISIONS.md`.
+- 2026-12-18 — Tom chose Porch Light for the desktop so the shortcut column sits against clear sky. Both shortcut sizes use the revised artwork.
