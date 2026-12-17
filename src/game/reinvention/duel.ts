@@ -324,6 +324,14 @@ export class Duel {
     this.mine.plan = [...plan];
     return respond(this.mine, this.rival, r);
   }
+  undoResponse() {
+    if (!this.mine) return false;
+    let i = this.mine.used.length - 1;
+    while (i >= 0 && ['deep_breath', 'arcane_note'].includes(this.mine.used[i]?.id ?? '')) i--;
+    if (i < 0) return false;
+    this.mine.used.splice(i, 1);
+    return true;
+  }
   resolve(plan: string[]) {
     if (!this.mine || !valid(this.mine, plan)) throw Error('Invalid plan');
     this.mine.plan = [...plan];

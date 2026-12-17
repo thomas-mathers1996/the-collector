@@ -98,6 +98,7 @@ export interface Totals {
   powers: string[];
   breaks: boolean;
   bonus: number;
+  reduced: number;
 }
 export interface Cue {
   actor: 0 | 1;
@@ -118,6 +119,7 @@ export function build(s: Board, t: Board, mine: Turn, theirs: Turn, actor: 0 | 1
     powers: [...s.powers],
     breaks: false,
     bonus: 0,
+    reduced: 0,
   };
   const immune = theirs.replies.some((r) => r.id === 'antidote');
   let count = 0;
@@ -173,7 +175,10 @@ export function build(s: Board, t: Board, mine: Turn, theirs: Turn, actor: 0 | 1
       }
     }
     for (const r of theirs.replies)
-      if (r.id === 'stonewall' && r.target === index) damage = Math.max(0, damage - 6);
+      if (r.id === 'stonewall' && r.target === index) {
+        sum.reduced += Math.min(6, damage);
+        damage = Math.max(0, damage - 6);
+      }
     sum.attack += damage;
     for (const p of sum.powers) {
       if (p === 'resonance' && count % 3 === 0) {
@@ -203,6 +208,7 @@ export function resolveRound(before: Pair<Board>, turns: Pair<Turn>, animate = t
     build(before[1], before[0], turns[1], turns[0], 1, animate ? cues : undefined),
   ];
   const after: Pair<Board> = [board(before[0]), board(before[1])];
+  const healed: Pair<number> = [0, 0];
   const blocked: Pair<number> = [0, 0],
     tick: Pair<number> = [0, 0],
     hits: Pair<number> = [0, 0];
@@ -218,9 +224,10 @@ export function resolveRound(before: Pair<Board>, turns: Pair<Turn>, animate = t
     me.shield = shield - blocked[a];
     me.poison = Math.max(0, incoming.poison - own.cleanse);
     tick[a] = me.poison;
-    me.hp = Math.max(0, Math.min(RULES.startingHealth, me.hp + own.heal) - hits[a] - tick[a]);
+    healed[a] = Math.min(RULES.startingHealth - me.hp, own.heal);
+    me.hp = Math.max(0, me.hp + healed[a] - hits[a] - tick[a]);
     me.poison = Math.max(0, me.poison - 1);
   }
-  return { after, sums, blocked, hits, tick, cues };
+  return { after, sums, blocked, hits, tick, cues, healed };
 }
 export type Result = ReturnType<typeof resolveRound>;

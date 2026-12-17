@@ -61,6 +61,7 @@ describe('Whole-turn trial', () => {
     expect(valid(b, ['haymaker', 'quick_jab'])).toBe(false);
     expect(respond(a, b, reply('stonewall', 1))).toBe(true);
     expect(run(turn(a), turn(b)).hits[0]).toBe(20);
+    expect(run(turn(a), turn(b)).sums[1].reduced).toBe(6);
   });
   it('prevents double use, invalid targets, using reserved energy for attacks and excess spending', () => {
     const a = setup(['quick_jab', 'guard_up'], ['shatter', 'stonewall', 'counterpoint']),
@@ -87,6 +88,9 @@ describe('Whole-turn trial', () => {
     d.reveal(p, []);
     expect(d.shown).toContain('heavy_swing');
     expect(d.draw('deep_breath', p)).toBe(false);
+    expect(d.react(reply('stonewall', d.shown.indexOf('heavy_swing')), p)).toBe(true);
+    expect(d.undoResponse()).toBe(true);
+    expect(d.undoResponse()).toBe(false);
     expect(d.react(reply('stonewall', d.shown.indexOf('heavy_swing')), p)).toBe(true);
     expect(d.resolve(p).cues.some((e) => e.kind === 'react')).toBe(true);
     expect(() => d.resolve(p)).toThrow();
