@@ -25,8 +25,9 @@ Baseline: `gpt/combat-reinvention` at `09ecbff` (draft PR #11, which also carrie
 | 5 | Review draw exposure and counterplay. | [004](briefs/004-adapt.md) (Adapt: see their plan, change yours) | Claude (build), GPT (review) | 004 Ready for review |
 | 7 | Is one planning phase against a visible enemy intent satisfying, and does timing matter? | [005](briefs/005-enemy-intent.md) (Enemy Intent, Whole vs Sequence) | Claude (build), GPT (review) | 005 Ready for review |
 | 8 | Does discovering a combination make you want to change your deck and play again at once? | [006](briefs/006-combo-playground.md) (Combo Playground, immediate plays, Fixed 3 vs Ramp) | Claude (build), GPT (review) | 006 Ready for review |
+| 9 | Is building an engine mid-duel, racing one or disrupting one rewarding, and can you read the rival's engine? | [007](briefs/007-engine-battles.md) (Engine Battles: Charge, Turrets, Loose Wires, statuses, Jam and Sabotage) | Claude (build), GPT (review) | 007 Building |
 | 6 | Consider tournament integration only after combat works. | — | — | Not started |
 
-Ownership: `src/game/reinvention/scene.ts` moved from GPT to Claude on 2026-12-17, and `duel.ts`, `whole.ts` and `planning.ts` on 2026-12-18 for brief 004 (Tom), carried to `claude/enemy-intent` for brief 005; `scene.ts` then to `claude/combo-playground` for brief 006 (its practice menu entry). The rest of `src/game/reinvention/` stays with GPT.
+Ownership: `src/game/reinvention/scene.ts` moved from GPT to Claude on 2026-12-17, and `duel.ts`, `whole.ts` and `planning.ts` on 2026-12-18 for brief 004 (Tom), carried to `claude/enemy-intent` for brief 005; `scene.ts` then to `claude/combo-playground` for brief 006 (its practice menu entry) and `claude/engine-battles` for brief 007. The rest of `src/game/reinvention/` stays with GPT.
 
 **Next decision (Tom, after GPT reviews briefs 002 to 004):** whether Adapt replaces reserve-and-react, and at what health.
