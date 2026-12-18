@@ -1,4 +1,4 @@
-import { getCard, legal } from './planning';
+import { condition, getCard, legal } from './planning';
 import { assertNever, RULES, type Amount } from '../../engine';
 import { board, remaining, visible, type Board, type Lock, type Pair, type View } from '../lab/simultaneous';
 
@@ -17,6 +17,8 @@ export interface Reply {
 export interface Turn {
   cards: string[];
   replies: Reply[];
+  /** The opponent's frozen public reveal, read by conditional practice cards (Brief 004). */
+  seen?: string[];
 }
 export const seats = [0, 1] as const;
 export function other(a: 0 | 1) {
@@ -71,6 +73,13 @@ export interface Commit {
   l: Lock;
   plan: string[];
   used: Reply[];
+  /** The opponent's public reveal, frozen at reveal before any purchased information. */
+  seen?: string[];
+}
+/** Freeze both public reveals at the moment of reveal (Brief 004). */
+export function freeze(a: Commit, b: Commit) {
+  a.seen = revealTo(b);
+  b.seen = revealTo(a);
 }
 export function revealTo(c: Commit) {
   return visible(c.v, c.l);
@@ -92,7 +101,7 @@ export function respond(self: Commit, foe: Commit, r: Reply) {
 }
 export function turn(c: Commit): Turn {
   if (!valid(c, c.plan)) throw Error('Invalid revised plan');
-  return { cards: [...c.v.draws, ...c.plan], replies: c.used };
+  return { cards: [...c.v.draws, ...c.plan], replies: c.used, ...(c.seen ? { seen: [...c.seen] } : {}) };
 }
 export interface Totals {
   attack: number;
@@ -113,6 +122,8 @@ export interface Cue {
   target: string;
   totals: Totals;
   triggers: string[];
+  /** A conditional card's bonus and the revealed opponent slots that caused it. */
+  bonus?: { text: string; sources: number[] };
 }
 export function build(s: Board, t: Board, mine: Turn, theirs: Turn, actor: 0 | 1 = 0, events?: Cue[]) {
   const sum: Totals = {
@@ -129,9 +140,17 @@ export function build(s: Board, t: Board, mine: Turn, theirs: Turn, actor: 0 | 1
   };
   const immune = theirs.replies.some((r) => r.id === 'antidote');
   let count = 0;
-  function notify(id: string, kind: Cue['kind'], target = '', triggers: string[] = []) {
+  function notify(id: string, kind: Cue['kind'], target = '', triggers: string[] = [], bonus?: Cue['bonus']) {
     if (events)
-      events.push({ actor, id, kind, target, totals: { ...sum, powers: [...sum.powers] }, triggers });
+      events.push({
+        actor,
+        id,
+        kind,
+        target,
+        totals: { ...sum, powers: [...sum.powers] },
+        triggers,
+        ...(bonus ? { bonus } : {}),
+      });
   }
   function play(id: string, index: number) {
     if (index >= 0 && theirs.replies.some((r) => r.id === 'shatter' && r.target === index)) {
@@ -180,6 +199,10 @@ export function build(s: Board, t: Board, mine: Turn, theirs: Turn, actor: 0 | 1
           assertNever(e);
       }
     }
+    // Conditional practice cards add their bonus at their own place in the sequence.
+    const extra = condition(id, mine.seen);
+    damage += extra.damage;
+    sum.shield += extra.shield;
     for (const r of theirs.replies)
       if (r.id === 'stonewall' && r.target === index) {
         sum.reduced += Math.min(6, damage);
@@ -197,7 +220,18 @@ export function build(s: Board, t: Board, mine: Turn, theirs: Turn, actor: 0 | 1
       }
     }
     if (card.type === 'power') sum.powers.push(id);
-    notify(id, index < 0 ? 'copy' : 'play', '', triggers);
+    const gained = extra.damage
+      ? '+' + String(extra.damage) + ' damage'
+      : extra.shield
+        ? '+' + String(extra.shield) + ' shield'
+        : '';
+    notify(
+      id,
+      index < 0 ? 'copy' : 'play',
+      '',
+      triggers,
+      gained ? { text: gained, sources: extra.sources } : undefined,
+    );
   }
   for (const r of mine.replies) {
     const target = theirs.cards[r.target] ?? '';
@@ -207,7 +241,12 @@ export function build(s: Board, t: Board, mine: Turn, theirs: Turn, actor: 0 | 1
   mine.cards.forEach(play);
   return sum;
 }
-export function resolveRound(before: Pair<Board>, turns: Pair<Turn>, animate = true) {
+export function resolveRound(
+  before: Pair<Board>,
+  turns: Pair<Turn>,
+  animate = true,
+  maxHp: number = RULES.startingHealth,
+) {
   const cues: Cue[] = [];
   const sums: Pair<Totals> = [
     build(before[0], before[1], turns[0], turns[1], 0, animate ? cues : undefined),
@@ -230,7 +269,7 @@ export function resolveRound(before: Pair<Board>, turns: Pair<Turn>, animate = t
     me.shield = shield - blocked[a];
     me.poison = Math.max(0, incoming.poison - own.cleanse);
     tick[a] = me.poison;
-    healed[a] = Math.min(RULES.startingHealth - me.hp, own.heal);
+    healed[a] = Math.min(maxHp - me.hp, own.heal);
     me.hp = Math.max(0, me.hp + healed[a] - hits[a] - tick[a]);
     me.poison = Math.max(0, me.poison - 1);
   }

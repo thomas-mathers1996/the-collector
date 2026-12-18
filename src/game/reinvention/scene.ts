@@ -1,12 +1,23 @@
 import Phaser from 'phaser';
-import { budget, drawCount, flickerRefund, getCard, legal, reveal } from './planning';
+import {
+  budget,
+  CONDITIONAL,
+  condition,
+  conditionText,
+  drawCount,
+  flickerRefund,
+  getCard,
+  legal,
+  reveal,
+  whyIllegal,
+} from './planning';
 import { CardView } from '../ui/CardView';
 import { addText, fitText } from '../ui/text';
 import { PLAYER_PORTRAIT, TEXTURE_KEYS as tex } from '../scenes/keys';
 import { playSfx } from '../audio/sound';
 import { burst } from '../ui/fx';
 import { remaining, type Board, type Pair } from '../lab/simultaneous';
-import { Duel, decks } from './duel';
+import { ADAPT, ADAPT_LONG, Duel, ORIGINAL, decks, type Setup } from './duel';
 import {
   build,
   canReact,
@@ -27,11 +38,22 @@ const gold = '#ffcf77',
   mint = '#8ceac6',
   rose = '#ffa39e',
   muted = '#cfbfda';
-const names = [...Object.keys(decks), 'Burst', 'Finisher'];
+const names = [...Object.keys(decks), 'Tactics', 'Burst', 'Finisher'];
+/** Brief 004: the three rule sets Tom compares. */
+type Mode = 'original' | 'adapt' | 'long';
+const modes: Mode[] = ['original', 'adapt', 'long'];
+const modeName: Record<Mode, string> = { original: 'Original', adapt: 'Adapt', long: 'Adapt Long' };
+const modeSetup: Record<Mode, Setup> = { original: ORIGINAL, adapt: ADAPT, long: ADAPT_LONG };
+/**
+ * Two real seeded openings for the Tactics deck (Workshop with Riposte, Ambush and Brace for
+ * Impact). Same seed and player deck, so the same opening hand; only the rival differs.
+ */
+export const ADAPT_DEALS = { seed: 36, attack: 'Fortress', other: 'Storm' };
 const rivalId: Record<string, string> = {
   Fortress: 'oliver',
   Venom: 'violet',
   Workshop: 'max',
+  Tactics: 'max',
   Storm: 'luna',
 };
 const speeds = ['Step', 'Auto', 'Instant'];
@@ -49,6 +71,9 @@ export class StackScene extends Phaser.Scene {
   private seed = 37;
   private speed = 0;
   private keepOne = false;
+  /** Set once Tom picks a hand rule himself; until then it follows the mode's default. */
+  private handChosen = false;
+  private mode: Mode = 'original';
   private plan: string[] = [];
   private order: number[] = [];
   private selected = -1;
@@ -133,37 +158,34 @@ export class StackScene extends Phaser.Scene {
     this.text(
       640,
       207,
-      'Build a combination. Save energy for a response. Both sides strike together.',
+      this.mode === 'original'
+        ? 'Build a combination. Save energy for a response. Both sides strike together.'
+        : 'Build a combination. See their plan. Change yours. Both sides strike together.',
       cream,
     );
     const art = ['heavy_swing', 'stonewall', 'counterpoint', 'bitter_brew', 'echo_pulse'];
     art.forEach((id, i) => {
       this.card(640 + (i - 2) * 160, 331, id);
     });
-    this.button(
-      640,
-      469,
-      388,
-      'Learn to counter   •   Guided duel',
-      () => {
-        this.decks = ['Workshop', 'Fortress'];
-        this.seed = 37;
-        this.startDuel(true);
-      },
-      true,
-    );
-    this.button(640, 515, 272, this.keepOne ? 'Hand rule · Keep one' : 'Hand rule · Fresh five', () => {
+    const setup = modeSetup[this.mode];
+    this.button(435, 462, 265, 'Mode · ' + modeName[this.mode] + ' · ' + n(setup.maxHp) + ' HP   >', () => {
+      this.mode = modes[(modes.indexOf(this.mode) + 1) % modes.length] ?? 'original';
+      if (!this.handChosen) this.keepOne = this.mode !== 'original';
+      this.menu();
+    });
+    this.button(845, 462, 265, this.keepOne ? 'Hand rule · Keep one' : 'Hand rule · Fresh five', () => {
       this.keepOne = !this.keepOne;
+      this.handChosen = true;
       this.menu();
     });
     for (const a of [0, 1] as const)
-      this.button(435 + 410 * a, 558, 265, (a ? 'Rival   ' : 'You   ') + this.decks[a] + '   >', () => {
+      this.button(435 + 410 * a, 508, 265, (a ? 'Rival   ' : 'You   ') + this.decks[a] + '   >', () => {
         this.decks[a] = names[(names.indexOf(this.decks[a]) + 1) % names.length] ?? 'Workshop';
         this.menu();
       });
     this.button(
       640,
-      558,
+      508,
       115,
       'Deal',
       () => {
@@ -172,11 +194,28 @@ export class StackScene extends Phaser.Scene {
       },
       true,
     );
-    this.button(420, 622, 182, 'Back', () => {
+    this.button(640, 554, 300, 'Replay seed ' + n(this.seed) + ' · ' + modeName[this.mode], () => {
+      this.startDuel(false);
+    });
+    this.button(343, 600, 290, 'Guided duel · Original', () => {
+      this.decks = ['Workshop', 'Fortress'];
+      this.seed = 37;
+      this.startDuel(true);
+    });
+    for (const [x, title, rival] of [
+      [640, 'Adapt deal A · big attack', ADAPT_DEALS.attack],
+      [937, 'Adapt deal B · draw engine', ADAPT_DEALS.other],
+    ] as const)
+      this.button(x, 600, 290, title, () => {
+        this.decks = ['Tactics', rival];
+        this.seed = ADAPT_DEALS.seed;
+        this.startDuel(false);
+      });
+    this.button(420, 650, 182, 'Back', () => {
       this.scene.start(this.from);
     });
-    this.speedButton(640, 622);
-    this.button(860, 622, 182, 'Combat Lab', () => {
+    this.speedButton(640, 650);
+    this.button(860, 650, 182, 'Combat Lab', () => {
       location.href = '/src/game/lab/';
     });
   }
@@ -189,7 +228,13 @@ export class StackScene extends Phaser.Scene {
   }
   private startDuel(guide: boolean) {
     this.guide = guide;
-    this.model = new Duel(this.decks, this.seed, !guide && this.keepOne);
+    // The guided duel is always the original lesson: Original rules, Fresh five.
+    this.model = new Duel(
+      this.decks,
+      this.seed,
+      !guide && this.keepOne,
+      guide ? ORIGINAL : modeSetup[this.mode],
+    );
     this.last = '';
     this.kept = '';
     this.fresh();
@@ -215,6 +260,7 @@ export class StackScene extends Phaser.Scene {
       board: b,
       powers: b.powers.map(label),
       hurt,
+      maxHp: this.model.setup.maxHp,
     });
   }
   private hint(s: string) {
@@ -224,7 +270,10 @@ export class StackScene extends Phaser.Scene {
     const c = this.model.locked;
     if (!(c ? valid(c, next) : legal(this.model.state, next))) {
       playSfx('deny');
-      this.hint('That move would break a lock or exceed your plan budget.');
+      this.hint(
+        whyIllegal(this.model.state, next, c?.l) ||
+          'That move would break a lock or exceed your plan budget.',
+      );
       return;
     }
     this.plan = next;
@@ -325,18 +374,34 @@ export class StackScene extends Phaser.Scene {
       c = m.locked,
       locked = c?.l ?? reveal(v, this.plan, this.order);
     const used = c?.used ?? [],
-      free = c ? reserve(v, c.l, used) : v.energy - budget(this.plan, v.draws.length);
+      adapt = m.setup.mode === 'adapt',
+      // Adapt has no reserve: after reveal, show what is left of the revealed plan's budget.
+      free = c
+        ? adapt
+          ? c.l.limit - budget(this.plan, v.draws.length)
+          : reserve(v, c.l, used)
+        : v.energy - budget(this.plan, v.draws.length);
     const seen = m.seen,
       shown = m.shown,
       own = [...v.draws, ...this.plan];
-    const preview = build(v.self, v.foe, { cards: own, replies: used }, { cards: shown, replies: [] });
+    const preview = build(
+      v.self,
+      v.foe,
+      { cards: own, replies: used, ...(c?.seen ? { seen: c.seen } : {}) },
+      { cards: shown, replies: [] },
+    );
+    // Conditional cards (Tactics deck) in hand or plan, and the revealed rival slots that trigger them.
+    const sources = new Map<number, string[]>();
+    if (c?.seen)
+      for (const id of new Set([...v.hand].filter((x) => CONDITIONAL.has(x))))
+        for (const i of condition(id, c.seen).sources) sources.set(i, [...(sources.get(i) ?? []), label(id)]);
     const goal = this.guide && m.round === 1;
     this.button(88, 32, 144, 'Exit practice', () => {
       this.menu();
     });
     this.text(260, 32, 'ROUND ' + n(m.round), gold, 18);
-    this.text(580, 32, c ? '02   REACT' : '01   PLAN', c ? gold : mint, 21);
-    this.text(859, 32, 'Seed ' + n(this.seed), muted);
+    this.text(580, 32, c ? (adapt ? '02   ADAPT' : '02   REACT') : '01   PLAN', c ? gold : mint, 21);
+    this.text(859, 32, (this.guide ? 'Guided' : modeName[this.mode]) + '  •  Seed ' + n(this.seed), muted);
     this.speedButton(1128, 32);
     this.stats(119, 148, v.foe, true);
     this.stats(119, 338, v.self, false);
@@ -345,30 +410,50 @@ export class StackScene extends Phaser.Scene {
     this.text(
       606,
       241,
-      c
-        ? 'Rival reserved ' +
+      c && adapt
+        ? 'Both plans revealed. Changes stay secret until you both clash.'
+        : c
+          ? 'Rival reserved ' +
             n(m.reserved) +
             '    /    ' +
             n(used.length) +
             ' responses paid    /    ' +
             n(locked.limit - budget(this.plan, v.draws.length)) +
             ' plan energy left'
-        : 'Cards resolve in your order. All damage lands together.',
+          : 'Cards resolve in your order. All damage lands together.',
       muted,
     );
     this.box(1129, 243, 262, 338);
     this.text(
       1129,
       100,
-      this.target ? 'Pick a target' : goal ? 'First duel' : c ? 'Your response' : 'Your plan',
+      this.target
+        ? 'Pick a target'
+        : goal
+          ? 'First duel'
+          : c
+            ? adapt
+              ? 'Adapt your plan'
+              : 'Your response'
+            : 'Your plan',
       gold,
       18,
     );
-    let tip = c
-      ? 'Use a gold button to react. Select an unlocked card to replace it.'
-      : 'Click or drag cards to queue. Unspent energy pays for reactions.';
+    const editable = !!c && !c.l.full && c.l.indices.length < this.plan.length;
+    const canAdapt = adapt && !!c && m.canAdapt;
+    let tip = adapt
+      ? c
+        ? canAdapt
+          ? 'Swap or reorder unlocked cards, then Clash. You can only spend what your revealed plan committed.'
+          : 'No other legal plan. Clashing with your revealed plan.'
+        : 'Click or drag cards to queue. Your priciest card locks at reveal. Unspent energy is lost.'
+      : c
+        ? editable
+          ? 'Use a gold button to react. Select an unlocked card to replace it.'
+          : 'Use a gold button to react. Your plan is fully locked.'
+        : 'Click or drag cards to queue. Unspent energy pays for reactions.';
     const hand = remaining(v.hand, [...this.plan, ...used.map((r) => r.id)]) ?? [];
-    if (c && free > 0 && !hand.some((id) => !reactionBlock(c, this.plan, shown, id)))
+    if (!adapt && c && free > 0 && !hand.some((id) => !reactionBlock(c, this.plan, shown, id)))
       tip =
         'No valid reaction. Your ' +
         n(free) +
@@ -384,7 +469,13 @@ export class StackScene extends Phaser.Scene {
     if (this.selected >= 0) tip = 'Click a hand card to replace, or another queued card to swap.';
     if (this.target) tip = reactions[this.target] ?? 'Choose a target.';
     this.info = this.text(1129, 174, tip, cream, 16, 233);
-    this.text(1129, 252, n(free) + (c ? ' reserved' : ' energy free'), gold, 18);
+    this.text(
+      1129,
+      252,
+      n(free) + (adapt ? (c ? ' budget left' : ' energy unused') : c ? ' reserved' : ' energy free'),
+      gold,
+      18,
+    );
     const refund = refundUse(this.plan, v.draws.length, v.energy);
     const paid = refund.enables === undefined ? '' : (this.plan[refund.enables] ?? '');
     if (refund.refund)
@@ -413,7 +504,7 @@ export class StackScene extends Phaser.Scene {
       1129,
       323,
       230,
-      c ? 'Resolve both stacks' : 'Reveal & reserve ' + n(free),
+      c ? (adapt ? 'Clash' : 'Resolve both stacks') : adapt ? 'Reveal plan' : 'Reveal & reserve ' + n(free),
       () => {
         if (c) {
           const outcome = m.resolve(this.plan);
@@ -423,6 +514,12 @@ export class StackScene extends Phaser.Scene {
           this.resetPick();
           playSfx('cardFlip');
           this.paint(false, true);
+          // Adapt: with no distinct legal alternative, show the reveal briefly and clash.
+          if (adapt && !m.canAdapt)
+            this.time.delayedCall(this.speed === 2 ? 600 : 1500, () => {
+              const h = remaining(m.state.hand, this.plan) ?? [];
+              this.play(m.resolve(this.plan), [v.self, v.foe], h, paid);
+            });
         }
       },
       true,
@@ -444,12 +541,17 @@ export class StackScene extends Phaser.Scene {
         this.target
           ? 'Cancel target'
           : c
-            ? used.some((r) => r.id !== 'deep_breath' && r.id !== 'arcane_note')
-              ? 'Undo response'
-              : 'Review locks'
+            ? adapt
+              ? 'Undo changes'
+              : used.some((r) => r.id !== 'deep_breath' && r.id !== 'arcane_note')
+                ? 'Undo response'
+                : 'Review locks'
             : 'Clear plan',
         () => {
-          if (this.target) {
+          if (c && adapt) {
+            if (this.plan.join() === c.l.original.join()) this.hint('Your plan is unchanged.');
+            else this.change([...c.l.original]);
+          } else if (this.target) {
             this.resetPick();
             this.paint();
           } else if (c) {
@@ -481,6 +583,8 @@ export class StackScene extends Phaser.Scene {
       const edge = can || (!enemy && this.selected === i && i >= 0) ? 0xffcf77 : enemy ? 0xb76982 : 0x65bda7;
       const bg = this.box(x, y, w, 124, enemy ? 0x512d46 : 0x25484b, edge);
       if (can) bg.setStrokeStyle(5, edge);
+      const triggers = enemy ? sources.get(index) : undefined;
+      if (triggers) bg.setStrokeStyle(4, 0x8ceac6);
       if (id) {
         const art = this.add.image(x, y - 5, tex.cardArt(getCard(id).artKey));
         art.setDisplaySize(Math.min(108, w - 8), Math.round((Math.min(108, w - 8) * 64) / 120));
@@ -497,7 +601,11 @@ export class StackScene extends Phaser.Scene {
                 : 'Will lock'
               : 'Edit';
         this.text(x, y + 43, state, exposed ? gold : mint);
-        if (!enemy && flickerRefund(id, index)) {
+        if (triggers) fitText(this.text(x, y + 30, '→ ' + triggers.join(', '), mint, 10), w - 6, 10, 8);
+        else if (!enemy && c?.seen && CONDITIONAL.has(id)) {
+          const bonus = conditionText(id, c.seen);
+          fitText(this.text(x, y + 30, bonus || 'Not active', bonus ? mint : muted, 10), w - 6, 10, 8);
+        } else if (!enemy && flickerRefund(id, index)) {
           const badge = this.text(x, y + 25, 'Refund +1', gold);
           fitText(badge, w - 6, 19, 10);
         } else if (!enemy && i >= 0 && i === refund.enables) {
@@ -576,7 +684,7 @@ export class StackScene extends Phaser.Scene {
         y = 557;
       const reason = c ? reactionBlock(c, this.plan, shown, id) : '';
       const canReply = !!c && !reason;
-      const description = reactions[id];
+      const description = adapt ? undefined : reactions[id];
       const hint = description ? (c && reason ? reason + '. ' : 'React · ') + description : rules(id);
       const next = [...this.plan];
       if (this.selected >= 0) next[this.selected] = id;
@@ -648,6 +756,15 @@ export class StackScene extends Phaser.Scene {
           24,
           12,
         );
+      else if (c?.seen && CONDITIONAL.has(id)) {
+        const bonus = conditionText(id, c.seen);
+        fitText(
+          this.text(x, 678, bonus ? 'Active · ' + bonus : 'Not active', bonus ? mint : muted),
+          Math.min(139, Math.floor(1090 / hand.length)),
+          24,
+          12,
+        );
+      }
     });
     if (!hand.length) this.text(640, 551, 'Your hand is empty', muted);
     this.text(
@@ -658,7 +775,10 @@ export class StackScene extends Phaser.Scene {
             used
               .map((r) => label(r.id) + (r.target >= 0 ? ' → ' + label(shown[r.target] ?? '') : ''))
               .join('   /   ')
-        : this.last || 'Hover over dual-purpose cards to see their reaction ability.',
+        : this.last ||
+            (adapt
+              ? 'Your most expensive card locks at reveal. Draws lock at the front.'
+              : 'Hover over dual-purpose cards to see their reaction ability.'),
       muted,
     );
     if (this.target) this.aim = this.add.graphics().setDepth(100);
@@ -719,7 +839,20 @@ export class StackScene extends Phaser.Scene {
           (c) =>
             (c.actor ? 'Rival' : 'You') + ' used ' + label(c.id) + (c.target ? ' on ' + label(c.target) : ''),
         );
-      this.text(640, 420, responses.join('   /   ') || 'No reaction cards played', muted, 16, 1040);
+      const adapt = this.model.setup.mode === 'adapt';
+      const [mineChanged, rivalChanged] = this.model.adapted;
+      this.text(
+        640,
+        420,
+        adapt
+          ? (mineChanged ? 'You adapted your plan' : 'You kept your plan') +
+              '   /   ' +
+              (rivalChanged ? 'Rival adapted its plan' : 'Rival kept its plan')
+          : responses.join('   /   ') || 'No reaction cards played',
+        muted,
+        16,
+        1040,
+      );
       if (this.model.done) {
         if (you.hp !== rival.hp) playSfx(you.hp ? 'victory' : 'defeat');
         this.button(
@@ -732,6 +865,15 @@ export class StackScene extends Phaser.Scene {
           },
           true,
         );
+        // One click to the same seed, decks and hand rule under the other rule sets.
+        const others = this.guide ? [] : modes.filter((x) => x !== this.mode);
+        others.forEach((other, i) => {
+          this.button(640 + (i ? 150 : -150), 600, 280, 'Same seed · ' + modeName[other], () => {
+            this.mode = other;
+            this.keepOne = this.model.keepOne;
+            this.startDuel(false);
+          });
+        });
       } else {
         const choices = this.model.carryOptions;
         if (choices.length) {
@@ -784,9 +926,10 @@ export class StackScene extends Phaser.Scene {
     const targeted = new Set<Cue>();
     const latest = (side: 0 | 1): Totals | undefined => stacks[side]?.[cursor[side] - 1]?.totals;
     // Shown values from the previous step, so a panel only pops what just changed.
-    let shownBefore = project(before, [undefined, undefined]);
+    const max = this.model.setup.maxHp;
+    let shownBefore = project(before, [undefined, undefined], max);
     const panels = () => {
-      const now = project(before, [latest(0), latest(1)]);
+      const now = project(before, [latest(0), latest(1)], max);
       for (const side of [0, 1] as const) {
         const was = shownBefore[side];
         const panel = this.stats(
@@ -837,7 +980,7 @@ export class StackScene extends Phaser.Scene {
       cursor[0] = stacks[0]?.length ?? 0;
       cursor[1] = stacks[1]?.length ?? 0;
       this.text(640, 66, 'SHARED IMPACT', gold, 24);
-      const final = project(before, [r.sums[0], r.sums[1]]);
+      const final = project(before, [r.sums[0], r.sums[1]], max);
       const poisonDelay = 520;
       for (const side of [0, 1] as const) {
         drawStack(side);
@@ -970,6 +1113,13 @@ export class StackScene extends Phaser.Scene {
           if (change) changes.push('+' + n(change) + ' ' + name);
         }
         if (cue.totals.breaks && !old?.breaks) changes.push('breaks shield at impact');
+        if (cue.bonus) {
+          const opp = this.model.lastSeen[side];
+          const by = cue.bonus.sources.map((i) => opp[i]).filter((x): x is string => !!x);
+          changes.push(
+            'condition met' + (by.length ? ' (' + [...new Set(by.map(label))].join(', ') + ')' : ''),
+          );
+        }
         if (cue.totals.powers.length > (old?.powers.length ?? before[side].powers.length))
           changes.push('Power enters play');
         const note = changed.get(cue);

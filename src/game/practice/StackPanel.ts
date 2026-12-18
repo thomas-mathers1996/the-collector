@@ -25,6 +25,8 @@ export interface PanelSide {
   /** Names of the Powers in play. */
   powers?: string[];
   hurt?: boolean;
+  /** Starting and maximum health (Brief 004 Adapt Long uses 60). */
+  maxHp?: number;
 }
 
 /** One numeric value with its status icon, e.g. the shield chip. */
@@ -88,12 +90,14 @@ export class StackPanel {
   private readonly poisonChip: Chip;
   private readonly left: number;
   private hp: number;
+  private readonly max: number;
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly side: PanelSide,
   ) {
     const { x, y, foe, board } = side;
+    this.max = side.maxHp ?? RULES.startingHealth;
     const tone = foe ? '#ffa39e' : '#8ceac6';
     scene.add.rectangle(x, y + 4, 202, 148, 0x100f1a);
     scene.add
@@ -142,10 +146,10 @@ export class StackPanel {
   }
 
   private width(hp: number) {
-    return Math.round((BAR * Math.max(0, hp)) / RULES.startingHealth);
+    return Math.round((BAR * Math.max(0, hp)) / this.max);
   }
   private mood(hp: number) {
-    return hp < 12 ? 'worried' : 'neutral';
+    return hp < this.max * 0.3 ? 'worried' : 'neutral';
   }
   private face(mood: 'neutral' | 'hurt' | 'worried') {
     const id = this.side.portrait;
@@ -153,7 +157,7 @@ export class StackPanel {
     return this.scene.textures.exists(key) ? key : TEXTURE_KEYS.portrait(id);
   }
   private showHp(hp: number) {
-    this.hpText.setText(String(hp) + ' / ' + String(RULES.startingHealth));
+    this.hpText.setText(String(hp) + ' / ' + String(this.max));
   }
 
   /** During resolution: the shield and poison so far, and the health at stake. */

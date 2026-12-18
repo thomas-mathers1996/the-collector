@@ -25,7 +25,11 @@ export interface Projection {
  * `latest[a]` is side a's totals after its last resolved cue (undefined before
  * its first), so cards not yet shown never count.
  */
-export function project(before: Pair<Board>, latest: Pair<Totals | undefined>): Pair<Projection> {
+export function project(
+  before: Pair<Board>,
+  latest: Pair<Totals | undefined>,
+  maxHp: number = RULES.startingHealth,
+): Pair<Projection> {
   const one = (a: 0 | 1): Projection => {
     const own = latest[a];
     const incoming = latest[a === 0 ? 1 : 0];
@@ -35,7 +39,7 @@ export function project(before: Pair<Board>, latest: Pair<Totals | undefined>): 
     const blocked = Math.min(shield, attack);
     const hit = attack - blocked;
     const tick = Math.max(0, (incoming?.poison ?? before[a].poison) - (own?.cleanse ?? 0));
-    const healed = Math.min(RULES.startingHealth - before[a].hp, own?.heal ?? 0);
+    const healed = Math.min(maxHp - before[a].hp, own?.heal ?? 0);
     return {
       hp: Math.max(0, before[a].hp + healed - hit - tick),
       shield,
