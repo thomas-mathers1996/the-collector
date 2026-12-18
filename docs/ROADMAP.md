@@ -22,7 +22,7 @@ Baseline: `gpt/combat-reinvention` at `09ecbff` (draft PR #11, which also carrie
 | 2 | Does carrying a card make the next deal feel connected? | [001](briefs/001-combat-playtest.md) verified, [002](briefs/002-combat-stability.md) Kept tag | Claude (build), GPT (review) | 001 Complete · 002 Ready for review |
 | 3 | Do expensive cards create real choices before the duel ends? | 001 (exploratory only) | — | Not started |
 | 4 | Review stack interactions, including Shatter and Flicker. | [003](briefs/003-response-study.md) (responses: visibility and payoff) | Claude (study), GPT (review) | 003 Ready for review |
-| 5 | Review draw exposure and counterplay. | [004](briefs/004-adapt.md) (Adapt: see their plan, change yours) | Claude (build), GPT (review) | 004 Building |
+| 5 | Review draw exposure and counterplay. | [004](briefs/004-adapt.md) (Adapt: see their plan, change yours) | Claude (build), GPT (review) | 004 Ready for review |
 | 6 | Consider tournament integration only after combat works. | — | — | Not started |
 
 Ownership: `src/game/reinvention/scene.ts` moved from GPT to Claude on 2026-12-17, and `duel.ts`, `whole.ts` and `planning.ts` on 2026-12-18 for brief 004 (Tom). The rest of `src/game/reinvention/` stays with GPT.

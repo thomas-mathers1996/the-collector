@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | **Building** |
+| Status | **Ready for review** |
 | Planned and reviewed by | GPT |
 | Built by | Claude |
 | Decides | Tom |
@@ -63,6 +63,82 @@ Report compactly
 
 Test legality, draw locks, duplicate cards, empty plans, tied costs, one-sided auto-advance, unchanged plans, undo, hidden information, condition timing, HP/healing/forecast parity, Keep One, and Original regression. Run repository checks and browser smoke tests including repeated transitions and both guided comparisons. Return a working link, two quick instructions, screenshots, branch/SHA, draft PR or blocker, checks and a compact result table. Separate inherited PR changes. Mark Ready for review. Stop for Tom and GPT review.
 
-## Results
+## Results (Claude, 2026-12-18)
 
-Pending.
+Status: **Ready for review**. Development practice only (`/?stacks`). No production combat, card pool, collection, tournament, save, Combat Lab or economy changes. Original is unchanged and stays the default.
+
+### How to play the comparison
+
+`npm run dev` in this worktree, open `/?stacks` (on Tom's PC the session left it running at http://localhost:5191/?stacks).
+
+1. **Adapt deal A · big attack** and **Adapt deal B · draw engine** (menu, bottom row) deal the same opening (seed 36, Tactics deck) against Oliver, who reveals Heavy Swing, and against Luna, who activates Arcane Note and reveals Counterpoint and Flicker. Play Heavy Swing + Guard Up, reveal, then select Guard Up and click Riposte, Ambush or Guard Up again. Deal A: Riposte ends round one 32 / 29, Guard Up 33 / 33. Deal B: Ambush 32 / 33, Riposte 35 / 35, Guard Up 36 / 39. Real seeded openings, not scripted fixtures.
+2. **Mode** cycles Original · 40 HP, Adapt · 40 HP, Adapt Long · 60 HP. **Replay seed N** replays the current seed, decks and hand rule in the chosen mode, and the end screen has **Same seed · (other mode)** buttons. Adapt defaults to Keep one until you pick a hand rule yourself; set Fresh five for a matched comparison. The guided duel is always Original.
+
+### What changed
+
+- `duel.ts`: a `Setup` (mode, max HP, ramp, search, revise) with `ORIGINAL`, `ADAPT`, `ADAPT_LONG`; the slow ramp; `plans()` and `revisions()` (every legal pre-reveal plan, every legal revision under the lock, original first); `revealBoth`; `Duel` takes a setup and reports `canAdapt`, `adapted` and the frozen reveals. The original local search is still the default bot.
+- `whole.ts`: the frozen public reveal (`freeze`, `Turn.seen`), condition bonuses at the card's own step (`Cue.bonus`), max HP in the resolver.
+- `planning.ts`: Riposte, Ambush and Brace for Impact (practice only, existing art), `condition()`, and `whyIllegal()` reasons ("Needs 7 energy. Your revealed plan committed 3", "Locked cards stay in place", "… costs more than your highest locked card (2)", "You only hold so many copies").
+- `scene.ts`: mode, replay and deal buttons; Adapt screens (01 PLAN, 02 ADAPT, Clash, Undo changes, budget left, no React or reserve, card text never changes); conditions shown as "Active · +4 damage" or "Not active" with the triggering rival card outlined and marked "→ Riposte"; a fully locked or no-alternative plan shows the reveal for 1.5 s then clashes. `StackPanel` and `project()` take max HP.
+- Tactics deck: Workshop with Counterpoint → Riposte, Antidote → Ambush, Shatter → Brace for Impact. All existing decks are unchanged.
+
+### Study
+
+Reproduce: `npx tsx src/game/practice/adaptStudyRun.ts` (45 seeds, about 30 s; `… 2` for a smoke batch). The original bot still reproduces brief 003 exactly (184 / 352 / 3,009). Matched arms use the full study search for both players: every legal plan before reveal and every legal revision after it (cap 4,000, never reached in 46,854 searches), scored with the existing one-round evaluation from the player's view (hidden cards as Jabs, conditions only after reveal). It does not look ahead or model the rival's revision. W/D/L is seat one; every draw was a double knockout; there were no safety stops.
+
+**1 · Rules only** (16 ordered matchups × 45 seeds = 720, Fresh five, 40 HP, standard ramp)
+
+| Arm | W / D / L | Double KO | Median / p90 rounds | Reached 6 / 8 energy |
+| --- | --- | --- | --- | --- |
+| Original, original bot (baseline) | 183 / 349 / 188 | 349 (48%) | 4 / 5 | 620 / 20 |
+| Original, full search | 169 / 379 / 172 | 379 (53%) | 4 / 5 | 555 / 5 |
+| Adapt, full search | 150 / 427 / 143 | 427 (59%) | 4 / 5 | 537 / 8 |
+| Adapt, no revisions | 164 / 407 / 149 | 407 (57%) | 4 / 5 | 517 / 8 |
+
+| Arm (player-rounds) | Could change | Changed | Reorder / replace | Cosmetic | Helped / hurt / mixed | Survival flipped | Placeholder lock / then changed |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Original, full (5,606) | 5,012 (89%) | 180 (3%) | 0 / 180 | 28 | 90 / 34 / 28 | 26 | 417 / 2 |
+| Adapt, full (5,590) | 5,146 (92%) | 167 (3%) | 0 / 167 | 28 | 81 / 35 / 23 | 24 | 351 / 1 |
+
+**2 · Cards vs rules** (seat one Workshop or Tactics vs the four decks, 180 games each, Fresh five, 40 HP)
+
+| Arm | W / D / L | Changed rounds | Helped / hurt |
+| --- | --- | --- | --- |
+| Original · Workshop | 38 / 103 / 39 | 50 of 1,440 | 28 / 5 |
+| Original · Tactics | 55 / 84 / 41 | 127 of 1,452 | 78 / 14 |
+| Adapt · Workshop | 37 / 116 / 27 | 41 of 1,438 | 19 / 8 |
+| Adapt · Tactics | 59 / 87 / 34 | 138 of 1,454 | 89 / 20 |
+| Adapt, no revisions · Workshop | 40 / 116 / 24 | — | — |
+| Adapt, no revisions · Tactics | 48 / 90 / 42 | — | — |
+| Adapt · Tactics · Keep one | 51 / 104 / 25 | 116 of 1,368 | 63 / 7 |
+
+**3 · Adapt health and ramp** (720 games each, plus Burst and Finisher vs Fortress, 45 each)
+
+| Arm | W / D / L | Double KO | Median / p90 rounds | Reached 6 / 8 | Meteor drawn / affordable / used | Finisher vs paired Burst |
+| --- | --- | --- | --- | --- | --- | --- |
+| 40 HP | 150 / 427 / 143 | 59% | 4 / 5 | 537 / 8 | 45 / 17 / 15 | 10 changed (win→draw 7, draw→loss 3) |
+| 60 HP | 186 / 338 / 196 | 47% | 5 / 6 | 720 / 142 | 45 / 33 / 32 | 14 changed, mixed |
+| 80 HP | 257 / 238 / 225 | 33% | 6 / 7 | 720 / 398 | 45 / 42 / 42 | 6 changed, mostly to draws |
+| 60 HP, slow ramp | 238 / 263 / 219 | 37% | 6 / 7 | 179 / 0 | 45 / 12 / 8 | 14 changed, mostly worse |
+
+### What it shows
+
+1. **The Adapt rule alone does not create choices with these decks.** A legal change existed in about 9 of 10 player-rounds, but the full-search pilot changed only 3% of them and the change mattered in about 2%. Double knockouts rose (379 → 427 of 720), and revisions themselves added 20 (407 → 427). Only a few cards in the four decks are worth more after seeing the rival's plan.
+2. **Cards that read the reveal do.** Tactics roughly triples changed rounds (41 → 138), the changes helped four times as often as they hurt, and revisions are worth +11 wins to Tactics (48 → 59) but nothing to Workshop (40 → 37). The interaction comes from the cards, not from the rule.
+3. **Health moves length, not the knockout problem.** 60 HP gives 5 / 6 rounds and 47% double KOs; 80 HP 6 / 7 and 33%; 60 HP slow 6 / 7 and 37% but nobody reaches 8 energy. None is near the 6–9 rounds and under-10% aspiration. More health makes Meteor usable (15 → 32 → 42 uses).
+4. **Placeholders don't bypass planning.** Cheap one-cost locks happen (351 of 5,590), but the cost ceiling then limits replacements to one-cost cards, and the pilot almost never revised after one (1).
+5. **No reorders.** The search keeps the original on ties and never found a reorder worth more under its one-round score. Reorders matter only for Flicker, Ramplate, Echo Pulse and Powers.
+
+Ambiguous: one-round scoring, no model of the rival's revision, and a bot that never bluffs. Human players may value a change differently. Seat-one W/D/L is not balance: both seats use the same pilot.
+
+**Examples** (reproduce with `play([...], seed, { ...ADAPT, search: 'full' })` in `adaptStudy.ts`):
+
+- Survival: Workshop vs Workshop, seed 17, round 3, seat two: Counterpoint + Haymaker → Guard Up + Haymaker kept seat two alive.
+- Helpful swap: Workshop vs Workshop, seed 16, round 4, seat two: Counterpoint → Quick Jab dealt 2 more.
+- Original was better: Workshop vs Workshop, seed 6, round 4, seat one: Shatter → Antidote let the rival keep 2 health.
+
+### Checks
+
+Typecheck, lint, 601 tests and the build pass. New `tests/game/adapt.test.ts` (11): lock legality and reasons, tied costs, copies, empty and fully locked plans, draw locks, no reactions in Adapt, one-sided auto-advance, hidden-information independence, condition timing and frozen reveal, max-HP healing, forecast and bot, slow ramp, Original guided 38 / 37 regression, private revision against the same reveal, determinism, Keep one. Browser (Edge, 24 checks, run twice, all pass): guided duel unchanged, Original still has React and Dual purpose, Adapt defaults, deals A and B (same opening), swap, illegal-move reason, Undo, summary, no-choice auto-advance, Adapt Long 60 / 60, steady object counts over repeated starts, no page errors.
+
+**PR:** compare `claude/response-study...claude/adapt` for brief 004 alone. Against `main` the PR also carries briefs 001–003 and GPT's unmerged Combat Lab and reinvention branches.
