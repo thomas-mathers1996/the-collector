@@ -280,6 +280,10 @@ const worse = wires.filter((x) => margin(x.withWire) < margin(x.without));
 console.log(
   `\nMatched states (first affordable Wire in each duel that had one, ${String(wires.length)} states): played first then piloted, ${String(wW)} wins; held this turn while the pilot plays its best other line, ${String(wO)} wins. Playing it was better in ${String(better.length)}, worse in ${String(worse.length)}, the same in ${String(wires.length - better.length - worse.length)} (margin: win or loss, then health lead). The pilot itself chose the Wire first in ${String(wires.filter((x) => x.pilotPlaysWire).length)}.`,
 );
+const live4 = wires.filter((x) => x.rivalCharge >= 4);
+console.log(
+  `Of those, ${String(live4.length)} had the rival at 4+ Charge: with the Wire ${String(live4.filter((x) => outcome(x.withWire) === 'W').length)} wins, without ${String(live4.filter((x) => outcome(x.without) === 'W').length)}; better ${String(live4.filter((x) => margin(x.withWire) > margin(x.without)).length)}, worse ${String(live4.filter((x) => margin(x.withWire) < margin(x.without)).length)}.`,
+);
 const show = (x: WireSample) =>
   `${x.label} (rival Charge ${String(x.rivalCharge)}): with Wire ${outcome(x.withWire)} round ${String(x.withWire.round)}, without ${outcome(x.without)} round ${String(x.without.round)}`;
 if (better[0]) console.log(`- Example where the Wire helped: ${show(better[0])}.`);

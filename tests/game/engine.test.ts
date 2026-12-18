@@ -1,6 +1,7 @@
 // Brief 007: Engine Battles rules (src/game/combo/rules.ts).
 import { describe, expect, it } from 'vitest';
 import { card, COLLECTION, ENGINE_STARTERS } from '../../src/game/combo/cards';
+import { pilotTurn } from '../../src/game/combo/enginePilot';
 import {
   endPlayerTurn,
   forecast,
@@ -406,5 +407,22 @@ describe('Brief 007 matches', () => {
       return trace;
     };
     expect(run()).toEqual(run());
+  });
+  it('every study duel ends, and the pilot replays it exactly', () => {
+    const run = (deck: string, rival: string) => {
+      let g = newGame({ seed: 5, deck: ENGINE_STARTERS[deck] ?? [], rival, mode: 'fixed' }).game;
+      const trace: number[] = [];
+      while (!g.over) {
+        g = pilotTurn(g).game;
+        trace.push(g.sides[0].hp, g.sides[1].hp, g.sides[1].charge);
+      }
+      return trace;
+    };
+    for (const [deck, rival] of [
+      ['Rush', 'Engineer'],
+      ['Engine', 'Aggressor'],
+      ['Control', 'Controller'],
+    ] as const)
+      expect(run(deck, rival)).toEqual(run(deck, rival));
   });
 });

@@ -892,11 +892,13 @@ export class ComboScene extends Phaser.Scene {
     const chip = this.add
       .rectangle(x, y, w, 22, silenced ? 0x2a2433 : valid ? 0x5a4520 : 0x3b2f52)
       .setStrokeStyle(valid ? 3 : 2, valid ? 0xffcf77 : silenced ? 0x645373 : 0xc9a6ff);
-    const t = addText(this, x, y, silenced ? label + ' (silenced)' : label, {
+    const t = addText(this, x, y, label, {
       color: silenced ? muted : cream,
       fontSize: '12px',
     }).setOrigin(0.5);
     fitText(t, w - 6, 20, 8);
+    // Silenced: struck through and dimmed, still on the board.
+    if (silenced) this.add.rectangle(x, y, w - 10, 2, 0xffa39e);
     if (valid) this.tweens.add({ targets: chip, alpha: 0.6, duration: 380, yoyo: true, repeat: -1 });
     chip
       .setInteractive({ useHandCursor: aimed })

@@ -2,7 +2,7 @@
 // rules, playback and editor as the playground, with a board that shows both engines: each side's
 // Powers, Charge and statuses, and what the start of the rival's next turn will do before its plan.
 import Phaser from 'phaser';
-import { addText, fitText } from '../ui/text';
+import { addText, fitText, setTextSize } from '../ui/text';
 import { PLAYER_PORTRAIT, TEXTURE_KEYS as tex } from '../scenes/keys';
 import { playSfx } from '../audio/sound';
 import { card, ENGINE_RIVALS, ENGINE_STARTERS } from './cards';
@@ -18,6 +18,7 @@ import {
   mint,
   muted,
   n,
+  violet,
   rose,
   snapshot,
   SPEEDS,
@@ -235,7 +236,10 @@ export class EngineScene extends ComboScene {
     this.text(274, 306, 'YOUR ENGINE', mint, 10).setOrigin(0, 0.5);
     const mine = forecast(g, 0);
     fitText(
-      this.text(274, 322, 'Your next start: ' + startWords(mine, g, 0), muted, 10, 236).setOrigin(0, 0.5),
+      addText(this, 274, 322, 'Your next start: ' + startWords(mine, g, 0), {
+        color: muted,
+        fontSize: '10px',
+      }).setOrigin(0, 0.5),
       236,
       16,
       8,
@@ -246,14 +250,13 @@ export class EngineScene extends ComboScene {
     this.planRow(g);
     this.calloutBox = this.add.container(0, 0);
     this.rightColumn(g);
-    this.message = this.text(
-      720,
-      450,
-      this.replay !== undefined ? (REPLAYS[this.replay]?.hint ?? '') : 'Click a card to play it now.',
-      mint,
-      12,
-      440,
-    );
+    this.message = this.text(720, 446, 'Click a card to play it now.', mint, 12, 440);
+    // A replay's note sits in the middle of the board, clear of the hand.
+    const rp = this.replay !== undefined ? REPLAYS[this.replay] : undefined;
+    if (rp) {
+      this.box(732, 384, 424, 76, 0x221d2e, 0x463c52);
+      fitText(this.text(732, 384, rp.hint, violet, 10, 408), 408, 68, 8);
+    }
     if (this.choosing !== undefined || this.aiming !== undefined)
       this.button(
         1118,
@@ -448,12 +451,12 @@ export class EngineScene extends ComboScene {
   /** What the start of the rival's turn will do, before its card row. Updated after every action. */
   private forecastStrip(g: Game) {
     const f = forecast(g, 1);
-    const box = this.box(732, 76, 424, 42, f.lethal ? 0x4a2030 : 0x2b2539, f.lethal ? 0xffa39e : 0x846995);
+    const box = this.box(732, 78, 424, 48, f.lethal ? 0x4a2030 : 0x2b2539, f.lethal ? 0xffa39e : 0x846995);
     this.text(528, 62, 'WHEN THE RIVAL’S TURN STARTS', rose, 10).setOrigin(0, 0.5);
     const words = f.lethal
       ? 'LETHAL: its start alone would finish you. ' + startWords(f, g, 1)
       : startWords(f, g, 1);
-    fitText(this.text(528, 84, words, f.lethal ? rose : cream, 12, 412).setOrigin(0, 0.5), 412, 22, 8);
+    fitText(this.text(528, 86, words, f.lethal ? rose : cream, 12, 412).setOrigin(0, 0.5), 412, 30, 8);
     // A cue when the threat changes because of something you did.
     const key = String(g.round);
     const was = this.lastThreat;
@@ -489,7 +492,12 @@ export class EngineScene extends ComboScene {
       this.text(x - 42, 124, n(i + 1), rose, 10);
       fitText(this.text(x + 8, 130, def.name, cream, 12), 80, 18, 8);
       this.add.image(x, 156, tex.cardArt(def.art)).setScale(0.4);
-      fitText(this.text(x, 196, planText(g, c), gold, 10, 98), 98, 30, 8);
+      fitText(
+        this.text(x, 196, def.kind === 'power' ? powerShort(c.id) : planText(g, c), gold, 10, 98),
+        98,
+        30,
+        8,
+      );
       if (short) {
         this.add.rectangle(x, 168, 104, 96, 0x0b0910, 0.55);
         this.text(x, 168, 'CAN’T AFFORD\n(will skip)', rose, 10);
@@ -505,6 +513,13 @@ export class EngineScene extends ComboScene {
         );
       });
     });
+  }
+
+  /** Messages stay on two lines, clear of the hand. */
+  protected override say(s: string, warn = false) {
+    super.say(s, warn);
+    setTextSize(this.message, 12);
+    fitText(this.message, 440, 36, 8);
   }
 
   protected override showCallouts() {
@@ -540,10 +555,23 @@ function startWords(f: ReturnType<typeof forecast>, g: Game, seat: 0 | 1): strin
     const shots = f.shots.map((s) => n(s.amount)).join(' + ');
     parts.push(
       seat === 1
-        ? `Turret${f.shots.length > 1 ? 's' : ''} fire ${shots}: ${n(f.incoming)} to your health`
-        : `Turret${f.shots.length > 1 ? 's' : ''} fire ${shots}`,
+        ? `${f.shots.length > 1 ? 'Turrets fire' : 'Turret fires'} ${shots}: ${n(f.incoming)} to your health`
+        : `${f.shots.length > 1 ? 'Turrets fire' : 'Turret fires'} ${shots}`,
     );
   }
   if (parts.length === 1) parts.push('no start effects');
   return parts.join('  ·  ');
+}
+
+/** A Power in the rival's plan, in a few words. */
+function powerShort(id: string): string {
+  const c = card(id);
+  if (c.start?.kind === 'turret') return 'Power: fires its Charge every start';
+  if (c.start?.kind === 'charge') return `Power: +${n(c.start.amount)} Charge every start; Wires for you`;
+  if (c.start?.kind === 'energy') return `Power: +${n(c.start.amount)} energy every start`;
+  if (c.chargeTimes) return 'Power: doubles its Charge gains';
+  if (c.thorns) return `Power: Thorns ${n(c.thorns)}`;
+  if (c.hitBonus) return `Power: +${n(c.hitBonus)} per Attack hit`;
+  if (c.shieldTimes) return 'Power: doubles shield gains';
+  return 'Power: ' + c.text;
 }
