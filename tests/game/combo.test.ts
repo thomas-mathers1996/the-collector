@@ -340,6 +340,7 @@ describe('Brief 006 matches', () => {
     newGame({ seed: 1, deck: STARTERS.Bulwark ?? [], rival: 'Fortress', mode: 'ramp' });
     expect(JSON.stringify(STARTERS)).toBe(before);
     expect(getCard('quick_jab').effects).toEqual([{ op: 'damage', amount: 4 }]);
-    expect(COLLECTION).toHaveLength(32);
+    // 24 brief 006 cards, 10 brief 007 cards and 8 basics.
+    expect(COLLECTION).toHaveLength(42);
   });
 });

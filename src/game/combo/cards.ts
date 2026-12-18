@@ -25,7 +25,18 @@ export type Op =
   | { op: 'overcharge' }
   | { op: 'mirror' }
   /** Rummage: discard the chosen card. */
-  | { op: 'discard_chosen' };
+  | { op: 'discard_chosen' }
+  /** Discharge (brief 007): consume all your Charge, then one printed hit of twice that. */
+  | { op: 'discharge' }
+  /** Loose Wire: remove up to this much enemy Charge. */
+  | { op: 'drain_charge'; amount: number }
+  | { op: 'strength'; amount: number }
+  /** Apply Weakness to the opponent. */
+  | { op: 'weaken'; amount: number }
+  /** Jam: silence the chosen enemy Power. */
+  | { op: 'jam' }
+  /** Sabotage: shuffle the chosen enemy Power into its owner's draw pile. */
+  | { op: 'sabotage' };
 
 /** What a Power reacts to. Every event belongs to one side ("you"). */
 export type TriggerOn =
@@ -51,7 +62,14 @@ export interface Trigger {
   ops: (x: TriggerInfo) => Op[];
 }
 export type Kind = 'attack' | 'skill' | 'power';
-export type Theme = 'shield' | 'hits' | 'poison' | 'life' | 'cards' | 'basic';
+export type Theme = 'shield' | 'hits' | 'poison' | 'life' | 'cards' | 'engine' | 'disrupt' | 'basic';
+/** What a card must be pointed at: another card in your hand, or an active enemy Power. */
+export type Target = 'hand' | 'foe_power' | 'foe_power_live';
+/** Recurring start-of-turn effects (brief 007), applied in this order: energy, charge, turret. */
+export interface StartEffect {
+  kind: 'energy' | 'charge' | 'turret';
+  amount: number;
+}
 
 export interface ComboCard {
   id: string;
@@ -71,8 +89,20 @@ export interface ComboCard {
   shieldTimes?: number;
   /** Share of shield kept at the start of your turn (Iron Memory, rival only). */
   keepShield?: number;
-  /** Needs a target in hand (Rummage). */
-  target?: boolean;
+  /** Needs a chosen target: a card in hand (Rummage) or an enemy Power (Jam, Sabotage). */
+  target?: Target;
+  /** Brief 007: what this Power does at the start of each of your later turns. */
+  start?: StartEffect;
+  /** Multiplier on each positive Charge gain (Amplifier). */
+  chargeTimes?: number;
+  /** Thorns granted while active and not silenced (Barbed Guard). */
+  thorns?: number;
+  /** Dynamo: when it enters play, shuffle two Loose Wires into the opposing draw pile. */
+  onEnter?: 'wires';
+  /** Removed from combat after it resolves (Loose Wire). */
+  exhaust?: true;
+  /** Made during a duel, never part of a deck or the collection (Loose Wire). */
+  generated?: true;
   /** Only in rival decks, not in the sandbox collection. */
   rivalOnly?: boolean;
 }
@@ -312,7 +342,7 @@ export const SANDBOX: readonly ComboCard[] = [
     art: 'deep_breath',
     text: 'Discard another card from your hand, then draw 2.',
     ops: [{ op: 'discard_chosen' }, { op: 'draw', amount: 2 }],
-    target: true,
+    target: 'hand',
   }),
   c({
     id: 'desperate_bargain',
@@ -367,6 +397,149 @@ export const SANDBOX: readonly ComboCard[] = [
     triggers: [{ on: 'healed', ops: (x) => (x.amount > 0 ? [{ op: 'hit', amount: x.amount }] : []) }],
   }),
 ];
+
+/** Brief 007: engines, Charge, statuses and disruption. Provisional values from the brief. */
+export const ENGINE_CARDS: readonly ComboCard[] = [
+  c({
+    id: 'dynamo',
+    name: 'Dynamo',
+    cost: 1,
+    kind: 'power',
+    theme: 'engine',
+    group: 'spellcasting',
+    art: 'spark',
+    text: 'Your later turn starts: gain 2 Charge. Enters: 2 Loose Wires into the enemy draw pile.',
+    ops: [],
+    start: { kind: 'charge', amount: 2 },
+    onEnter: 'wires',
+  }),
+  c({
+    id: 'amplifier',
+    name: 'Amplifier',
+    cost: 1,
+    kind: 'power',
+    theme: 'engine',
+    group: 'spellcasting',
+    art: 'resonance',
+    text: 'Double each Charge you gain. Copies multiply.',
+    ops: [],
+    chargeTimes: 2,
+  }),
+  c({
+    id: 'auto_turret',
+    name: 'Auto Turret',
+    cost: 2,
+    kind: 'power',
+    theme: 'engine',
+    group: 'fortress',
+    art: 'ramplate',
+    text: 'Your later turn starts: deal damage equal to your Charge.',
+    ops: [],
+    start: { kind: 'turret', amount: 0 },
+  }),
+  c({
+    id: 'discharge',
+    name: 'Discharge',
+    cost: 1,
+    kind: 'attack',
+    theme: 'engine',
+    group: 'spellcasting',
+    art: 'catalytic_burst',
+    text: 'Spend all your Charge. Deal double that in one hit.',
+    ops: [{ op: 'discharge' }],
+  }),
+  c({
+    id: 'generator',
+    name: 'Generator',
+    cost: 2,
+    kind: 'power',
+    theme: 'engine',
+    group: 'spellcasting',
+    art: 'flicker',
+    text: 'Your later turn starts: gain 1 extra energy.',
+    ops: [],
+    start: { kind: 'energy', amount: 1 },
+  }),
+  c({
+    id: 'battle_cry',
+    name: 'Battle Cry',
+    cost: 1,
+    kind: 'skill',
+    theme: 'hits',
+    group: 'neutral',
+    art: 'haymaker',
+    text: 'Gain 1 Strength: your Attack hits deal 1 more.',
+    ops: [{ op: 'strength', amount: 1 }],
+  }),
+  c({
+    id: 'barbed_guard',
+    name: 'Barbed Guard',
+    cost: 1,
+    kind: 'power',
+    theme: 'disrupt',
+    group: 'fortress',
+    art: 'noxious_guard',
+    text: 'Thorns 2: each enemy Attack hit that costs you health takes 2 back.',
+    ops: [],
+    thorns: 2,
+  }),
+  c({
+    id: 'sapping_strike',
+    name: 'Sapping Strike',
+    cost: 1,
+    kind: 'attack',
+    theme: 'disrupt',
+    group: 'poison',
+    art: 'shatter',
+    text: 'Deal 3 damage. Apply 1 Weakness.',
+    ops: [
+      { op: 'hit', amount: 3 },
+      { op: 'weaken', amount: 1 },
+    ],
+  }),
+  c({
+    id: 'jam',
+    name: 'Jam',
+    cost: 1,
+    kind: 'skill',
+    theme: 'disrupt',
+    group: 'neutral',
+    art: 'counterpoint',
+    text: "Silence an enemy Power until its owner's next turn ends.",
+    ops: [{ op: 'jam' }],
+    target: 'foe_power_live',
+  }),
+  c({
+    id: 'sabotage',
+    name: 'Sabotage',
+    cost: 2,
+    kind: 'skill',
+    theme: 'disrupt',
+    group: 'neutral',
+    art: 'flicker',
+    text: "Shuffle an enemy Power into its owner's draw pile.",
+    ops: [{ op: 'sabotage' }],
+    target: 'foe_power',
+  }),
+];
+
+/** Generated during a duel; never in a deck or the collection. */
+export const LOOSE_WIRE: ComboCard = {
+  id: 'loose_wire',
+  name: 'Loose Wire',
+  cost: 1,
+  kind: 'skill',
+  theme: 'engine',
+  group: 'neutral',
+  art: 'spark',
+  text: 'Remove up to 4 enemy Charge. Draw 1. Remove this Wire.',
+  ops: [
+    { op: 'drain_charge', amount: 4 },
+    { op: 'draw', amount: 1 },
+  ],
+  exhaust: true,
+  generated: true,
+};
 
 /** Familiar basics with their ordinary printed effects and costs. */
 export const BASICS: readonly ComboCard[] = [
@@ -479,7 +652,9 @@ function rival(
   return { ...basic(id, name, cost, kind, group, text, ops), rivalOnly: true };
 }
 
-const registry = new Map<string, ComboCard>([...SANDBOX, ...BASICS, ...RIVAL_CARDS].map((x) => [x.id, x]));
+const registry = new Map<string, ComboCard>(
+  [...SANDBOX, ...ENGINE_CARDS, LOOSE_WIRE, ...BASICS, ...RIVAL_CARDS].map((x) => [x.id, x]),
+);
 export function card(id: string): ComboCard {
   const found = registry.get(id);
   if (!found) throw new Error(`Unknown combo card "${id}".`);
@@ -491,8 +666,8 @@ export function defineTestCard(def: ComboCard): () => void {
   return () => registry.delete(def.id);
 }
 
-/** The sandbox collection, in browse order: the 24 new cards, then the basics. */
-export const COLLECTION: readonly string[] = [...SANDBOX, ...BASICS].map((x) => x.id);
+/** The sandbox collection, in browse order: the 24 brief 006 cards, the 10 brief 007 cards, then the basics. */
+export const COLLECTION: readonly string[] = [...SANDBOX, ...ENGINE_CARDS, ...BASICS].map((x) => x.id);
 export const THEMES: readonly { theme: Theme | 'all'; label: string }[] = [
   { theme: 'all', label: 'All' },
   { theme: 'shield', label: 'Shield' },
@@ -500,6 +675,8 @@ export const THEMES: readonly { theme: Theme | 'all'; label: string }[] = [
   { theme: 'poison', label: 'Poison' },
   { theme: 'life', label: 'Health' },
   { theme: 'cards', label: 'Cards' },
+  { theme: 'engine', label: 'Engine' },
+  { theme: 'disrupt', label: 'Disrupt' },
   { theme: 'basic', label: 'Basics' },
 ];
 
@@ -545,8 +722,18 @@ export const STARTERS: Readonly<Record<string, readonly string[]>> = {
   ],
 };
 
-/** The rivals: two existing practice decks on ordinary rules. */
-export const RIVALS: Readonly<Record<string, { portrait: string; cards: readonly string[] }>> = {
+export interface RivalDef {
+  portrait: string;
+  cards: readonly string[];
+  /** Brief 007: the rival's specialty, one line. */
+  specialty?: string;
+  /** Brief 007: what its planner values (multipliers on the shared plan score). */
+  weights?: Partial<Record<PlanTerm, number>>;
+}
+export type PlanTerm = 'damage' | 'poison' | 'shield' | 'powers' | 'charge' | 'drain' | 'disrupt' | 'status';
+
+/** The brief 006 rivals: two existing practice decks on ordinary rules. */
+export const RIVALS: Readonly<Record<string, RivalDef>> = {
   Fortress: {
     portrait: 'oliver',
     cards: [
@@ -582,3 +769,97 @@ export const RIVALS: Readonly<Record<string, { portrait: string; cards: readonly
     ],
   },
 };
+
+/** Brief 007: three editable 15-card starters. No archetype is required. */
+export const ENGINE_STARTERS: Readonly<Record<string, readonly string[]>> = {
+  // Direct damage, Flurry and burst; no Powers needed.
+  Rush: [
+    ...n(3, 'quick_jab'),
+    ...n(2, 'flurry'),
+    ...n(2, 'heavy_swing'),
+    ...n(2, 'battle_cry'),
+    ...n(2, 'overcharge'),
+    'echo',
+    ...n(2, 'desperate_bargain'),
+    'hoarder',
+  ],
+  // Shield generation into Living Armour and Fortress, with Generators for long-term energy.
+  Engine: [
+    'living_armour',
+    'fortress',
+    ...n(2, 'generator'),
+    ...n(3, 'rapid_guard'),
+    ...n(2, 'guard_up'),
+    ...n(2, 'shield_bash'),
+    ...n(2, 'quick_jab'),
+    'deep_breath',
+    'ramplate',
+  ],
+  // Suppression, poison and sustain; Toxic Bloom and Venom Rush to finish.
+  Control: [
+    ...n(2, 'jam'),
+    'sabotage',
+    ...n(2, 'sapping_strike'),
+    'barbed_guard',
+    ...n(2, 'venom_needle'),
+    ...n(2, 'bitter_brew'),
+    'toxic_bloom',
+    ...n(2, 'venom_rush'),
+    ...n(2, 'second_chance'),
+  ],
+};
+
+/** Brief 007 rivals: real shuffled decks, full visible intent, no hidden scaling. */
+export const ENGINE_RIVALS: Readonly<Record<string, RivalDef>> = {
+  Engineer: {
+    portrait: 'luna',
+    specialty: 'Builds Charge with Dynamos and Amplifiers, then lets Auto Turrets fire it every turn.',
+    // The brief's starting list, unchanged (12 cards).
+    cards: [
+      ...n(2, 'dynamo'),
+      ...n(2, 'auto_turret'),
+      'amplifier',
+      'generator',
+      'discharge',
+      ...n(2, 'guard_up'),
+      'quick_jab',
+      'heavy_swing',
+      'ramplate',
+    ],
+    weights: { powers: 1.3, charge: 1.2 },
+  },
+  Aggressor: {
+    portrait: 'max',
+    specialty: 'Early pressure: Strength, Aftershock and Overcharged Flurries.',
+    cards: [
+      ...n(3, 'quick_jab'),
+      ...n(2, 'heavy_swing'),
+      ...n(2, 'flurry'),
+      ...n(2, 'battle_cry'),
+      'aftershock',
+      ...n(2, 'overcharge'),
+      'guard_up',
+    ],
+    weights: { damage: 1.25, shield: 0.6 },
+  },
+  Controller: {
+    portrait: 'oliver',
+    specialty: 'Punishes blind Powers and multi-hit Attacks: Jam, Barbed Guard, Weakness and poison.',
+    cards: [
+      ...n(2, 'jam'),
+      ...n(2, 'sapping_strike'),
+      'barbed_guard',
+      ...n(2, 'venom_needle'),
+      'bitter_brew',
+      ...n(2, 'quick_jab'),
+      'heavy_swing',
+      ...n(2, 'guard_up'),
+    ],
+    weights: { disrupt: 1.4, status: 1.3 },
+  },
+};
+
+/** Any rival, from either set. */
+export function rivalDef(name: string): RivalDef | undefined {
+  return RIVALS[name] ?? ENGINE_RIVALS[name];
+}
