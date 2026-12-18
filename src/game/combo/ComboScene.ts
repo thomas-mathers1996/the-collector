@@ -8,7 +8,7 @@ import { addText, fitText, setTextSize } from '../ui/text';
 import { PLAYER_PORTRAIT, TEXTURE_KEYS as tex } from '../scenes/keys';
 import { playSfx, type Sfx } from '../audio/sound';
 import { burst, rise } from '../ui/fx';
-import { card, COLLECTION, RIVALS, STARTERS, THEMES, type ComboCard, type Theme } from './cards';
+import { card, COLLECTION, rivalDef, RIVALS, STARTERS, THEMES, type ComboCard, type Theme } from './cards';
 import {
   allocation,
   DEMOS,
@@ -17,6 +17,7 @@ import {
   newGame,
   play,
   planText,
+  targetsFor,
   whyNot,
   type Card,
   type EnergyMode,
@@ -26,7 +27,8 @@ import {
 } from './rules';
 
 export const COMBO_KEY = 'combo-playground';
-const gold = '#ffcf77',
+export const ENGINE_KEY = 'engine-battles';
+export const gold = '#ffcf77',
   cream = '#fff0ce',
   mint = '#8ceac6',
   rose = '#ffa39e',
@@ -34,26 +36,35 @@ const gold = '#ffcf77',
   violet = '#c9a6ff',
   green = '#9be59b',
   muted = '#cfbfda';
-const n = String;
-const SPEEDS = ['Normal', 'Fast', 'Instant'] as const;
+export const n = String;
+export const SPEEDS = ['Normal', 'Fast', 'Instant'] as const;
 const SPEED_SCALE = [1, 0.35, 0];
-const CUSTOM = 'Custom';
+export const CUSTOM = 'Custom';
 
+export interface Memory {
+  decks: Record<string, string[]>;
+  slot: string;
+  rival: string;
+  mode: EnergyMode;
+  seed: number;
+  speed: number;
+  breakdown: boolean;
+}
 /** Kept in memory for the session, so edits survive between duels and screens. */
-const memory = {
+const memory: Memory = {
   decks: Object.fromEntries([
     ...Object.entries(STARTERS).map(([k, v]) => [k, [...v]]),
     [CUSTOM, []],
   ]) as Record<string, string[]>,
   slot: 'Bulwark',
   rival: 'Fortress',
-  mode: 'ramp' as EnergyMode,
+  mode: 'ramp',
   seed: 1,
   speed: 0,
   breakdown: true,
 };
 
-function definition(id: string, temp = false): CardDefinition {
+export function definition(id: string, temp = false): CardDefinition {
   const c = card(id);
   return {
     id: c.id,
@@ -71,13 +82,13 @@ function definition(id: string, temp = false): CardDefinition {
 type Screen = 'home' | 'edit' | 'duel';
 
 /** One side's numbers on screen: portrait, health bar, shield, poison. */
-class Gauge {
-  private readonly bar: Phaser.GameObjects.Rectangle;
-  private readonly hpText: Phaser.GameObjects.Text;
-  private readonly shield: Phaser.GameObjects.Text;
-  private readonly poison: Phaser.GameObjects.Text;
-  private readonly shieldIcon: Phaser.GameObjects.Image;
-  private readonly poisonIcon: Phaser.GameObjects.Image;
+export class Gauge {
+  protected readonly bar: Phaser.GameObjects.Rectangle;
+  protected readonly hpText: Phaser.GameObjects.Text;
+  protected readonly shield: Phaser.GameObjects.Text;
+  protected readonly poison: Phaser.GameObjects.Text;
+  protected readonly shieldIcon: Phaser.GameObjects.Image;
+  protected readonly poisonIcon: Phaser.GameObjects.Image;
   readonly frame: Phaser.GameObjects.Rectangle;
   readonly portrait: Phaser.GameObjects.Image;
   constructor(
@@ -162,33 +173,47 @@ interface Tally {
 }
 
 export class ComboScene extends Phaser.Scene {
-  private from = 'stack-practice';
-  private screen: Screen = 'home';
-  private game_: Game | undefined;
+  protected mem: Memory = memory;
+  protected homeLabel = 'Back to the playground';
+  protected from = 'stack-practice';
+  /** Jam or Sabotage waiting for an enemy Power to be chosen (brief 007). */
+  protected aiming: number | undefined;
+  protected screen: Screen = 'home';
+  protected game_: Game | undefined;
   /** What started the current duel, for rematches. */
-  private start_: { demo?: number } = {};
-  private gauges: [Gauge, Gauge] | undefined;
-  private busy = false;
-  private choosing: number | undefined;
-  private message!: Phaser.GameObjects.Text;
-  private energyText!: Phaser.GameObjects.Text;
-  private calloutBox!: Phaser.GameObjects.Container;
-  private playing:
+  protected start_: { demo?: number } = {};
+  protected gauges: [Gauge, Gauge] | undefined;
+  protected busy = false;
+  protected choosing: number | undefined;
+  protected message!: Phaser.GameObjects.Text;
+  protected energyText!: Phaser.GameObjects.Text;
+  protected calloutBox!: Phaser.GameObjects.Container;
+  protected playing:
     | { events: GameEvent[]; i: number; timer: Phaser.Time.TimerEvent | undefined; done: () => void }
     | undefined;
-  private tallies = new Map<number, Tally>();
-  private shownCard: Phaser.GameObjects.Container | undefined;
-  private planTiles: Phaser.GameObjects.Rectangle[] = [];
-  private powerChips: [Map<number, Phaser.GameObjects.Rectangle>, Map<number, Phaser.GameObjects.Rectangle>] =
-    [new Map<number, Phaser.GameObjects.Rectangle>(), new Map<number, Phaser.GameObjects.Rectangle>()];
-  private filter: Theme | 'all' = 'all';
-  private preview: string = 'living_armour';
-  private confirmReset = false;
+  protected tallies = new Map<number, Tally>();
+  protected shownCard: Phaser.GameObjects.Container | undefined;
+  protected planTiles: Phaser.GameObjects.Rectangle[] = [];
+  protected powerChips: [
+    Map<number, Phaser.GameObjects.Rectangle>,
+    Map<number, Phaser.GameObjects.Rectangle>,
+  ] = [new Map<number, Phaser.GameObjects.Rectangle>(), new Map<number, Phaser.GameObjects.Rectangle>()];
+  protected filter: Theme | 'all' = 'all';
+  protected preview: string = 'living_armour';
+  protected confirmReset = false;
+  protected page = 0;
   /** The last play's summary, for the optional breakdown. */
-  private lastSummary: string[] = [];
+  protected lastSummary: string[] = [];
 
-  constructor() {
-    super(COMBO_KEY);
+  constructor(key = COMBO_KEY) {
+    super(key);
+  }
+  protected starters(): Readonly<Record<string, readonly string[]>> {
+    return STARTERS;
+  }
+  /** Leave this screen for the one that opened it. */
+  protected leave() {
+    this.scene.start(this.from, { from: 'title' });
   }
   create(data: { from?: string }) {
     if (data.from) this.from = data.from;
@@ -207,8 +232,8 @@ export class ComboScene extends Phaser.Scene {
   get isBusy() {
     return this.busy;
   }
-  private escape = () => {
-    if (this.screen === 'duel' && this.choosing !== undefined) {
+  protected escape = () => {
+    if (this.screen === 'duel' && (this.choosing !== undefined || this.aiming !== undefined)) {
       this.cancelChoice();
       return;
     }
@@ -216,18 +241,21 @@ export class ComboScene extends Phaser.Scene {
       this.finish();
       return;
     }
-    if (this.screen === 'home') this.scene.start(this.from, { from: 'title' });
+    if (this.screen === 'home') this.leave();
     else this.home();
   };
-  private endKey = () => {
+  protected endKey = () => {
     if (this.screen === 'duel') this.endTurn();
   };
 
   // ---- Drawing helpers ------------------------------------------------------------------------
-  private clear(screen: Screen) {
+  protected clear(screen: Screen) {
     this.screen = screen;
     this.busy = false;
-    if (screen !== 'duel') this.choosing = undefined;
+    if (screen !== 'duel') {
+      this.choosing = undefined;
+      this.aiming = undefined;
+    }
     this.playing = undefined;
     this.time.removeAllEvents();
     this.tweens.killAll();
@@ -235,7 +263,7 @@ export class ComboScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(0x191624);
     for (let y = 0; y < 720; y += 48) this.add.rectangle(640, y + 23, 1280, 46, 0x241e31);
   }
-  private text(x: number, y: number, s: string, color = cream, size = 16, w = 0) {
+  protected text(x: number, y: number, s: string, color = cream, size = 16, w = 0) {
     return addText(this, x, y, s, {
       color,
       fontSize: n(size) + 'px',
@@ -245,11 +273,11 @@ export class ComboScene extends Phaser.Scene {
       ...(w ? { wordWrap: { width: w } } : {}),
     }).setOrigin(0.5);
   }
-  private box(x: number, y: number, w: number, h: number, color = 0x30283f, edge = 0x645373) {
+  protected box(x: number, y: number, w: number, h: number, color = 0x30283f, edge = 0x645373) {
     this.add.rectangle(x, y + 4, w, h, 0x100f1a);
     return this.add.rectangle(x, y, w, h, color).setStrokeStyle(2, edge);
   }
-  private button(
+  protected button(
     x: number,
     y: number,
     w: number,
@@ -275,7 +303,7 @@ export class ComboScene extends Phaser.Scene {
   }
 
   // ---- Home ------------------------------------------------------------------------------------
-  private home() {
+  protected home() {
     this.clear('home');
     this.text(640, 40, 'THE COLLECTOR    /    PRACTICE', mint, 18);
     this.text(640, 84, 'Combo Playground', gold, 40);
@@ -307,19 +335,19 @@ export class ComboScene extends Phaser.Scene {
     });
     this.text(640, 372, 'PLAY A DUEL  ·  normally shuffled, no preloaded Powers, 80 health each', muted);
     this.text(150, 414, 'Your deck', muted);
-    const slots = Object.keys(memory.decks);
+    const slots = Object.keys(this.mem.decks);
     slots.forEach((s, i) => {
-      const count = memory.decks[s]?.length ?? 0;
+      const count = this.mem.decks[s]?.length ?? 0;
       this.button(
         330 + i * 200,
         414,
         190,
         `${s} (${n(count)})`,
         () => {
-          memory.slot = s;
+          this.mem.slot = s;
           this.home();
         },
-        memory.slot === s ? 'on' : 'plain',
+        this.mem.slot === s ? 'on' : 'plain',
       );
     });
     this.text(150, 466, 'Rival', muted);
@@ -330,10 +358,10 @@ export class ComboScene extends Phaser.Scene {
         190,
         r,
         () => {
-          memory.rival = r;
+          this.mem.rival = r;
           this.home();
         },
-        memory.rival === r ? 'on' : 'plain',
+        this.mem.rival === r ? 'on' : 'plain',
       );
     });
     this.text(150, 518, 'Energy', muted);
@@ -344,14 +372,14 @@ export class ComboScene extends Phaser.Scene {
         190,
         m === 'fixed' ? 'Fixed 3' : 'Ramp 3 → 8',
         () => {
-          memory.mode = m;
+          this.mem.mode = m;
           this.home();
         },
-        memory.mode === m ? 'on' : 'plain',
+        this.mem.mode === m ? 'on' : 'plain',
       );
     });
-    this.text(860, 518, `Seed ${n(memory.seed)}`, muted);
-    const deck = memory.decks[memory.slot] ?? [];
+    this.text(860, 518, `Seed ${n(this.mem.seed)}`, muted);
+    const deck = this.mem.decks[this.mem.slot] ?? [];
     this.button(
       450,
       590,
@@ -375,25 +403,37 @@ export class ComboScene extends Phaser.Scene {
       44,
     );
     if (!deck.length) this.text(640, 630, 'This deck is empty. Add cards in Edit deck first.', rose, 12);
-    this.button(640, 680, 260, 'Back to Stack practice', () =>
-      this.scene.start(this.from, { from: 'title' }),
+    this.button(640, 680, 260, 'Back to Stack practice', () => {
+      this.leave();
+    });
+    // Brief 007: Engine Battles, a prominent entry of its own.
+    this.button(
+      1100,
+      44,
+      300,
+      'NEW · Engine Battles  >',
+      () => {
+        this.scene.start(ENGINE_KEY, { from: COMBO_KEY });
+      },
+      'primary',
+      44,
     );
   }
 
   // ---- Deck editor ---------------------------------------------------------------------------
-  private editor() {
+  protected editor() {
     this.clear('edit');
-    const slot = memory.slot;
-    const deck = memory.decks[slot] ?? [];
+    const slot = this.mem.slot;
+    const deck = this.mem.decks[slot] ?? [];
     this.text(140, 28, 'EDIT DECK', gold, 24);
-    Object.keys(memory.decks).forEach((s, i) => {
+    Object.keys(this.mem.decks).forEach((s, i) => {
       this.button(
         340 + i * 136,
         28,
         128,
         s,
         () => {
-          memory.slot = s;
+          this.mem.slot = s;
           this.confirmReset = false;
           this.editor();
         },
@@ -403,19 +443,51 @@ export class ComboScene extends Phaser.Scene {
     });
     THEMES.forEach((t, i) => {
       this.button(
-        70 + i * 118,
+        62 + i * 94,
         76,
-        110,
+        88,
         t.label,
         () => {
           this.filter = t.theme;
+          this.page = 0;
           this.editor();
         },
         this.filter === t.theme ? 'on' : 'plain',
         30,
       );
     });
-    const ids = COLLECTION.filter((id) => this.filter === 'all' || card(id).theme === this.filter);
+    const all = COLLECTION.filter((id) => this.filter === 'all' || card(id).theme === this.filter);
+    const perPage = 32;
+    const pages = Math.max(1, Math.ceil(all.length / perPage));
+    this.page = Math.min(this.page, pages - 1);
+    const ids = all.slice(this.page * perPage, (this.page + 1) * perPage);
+    if (pages > 1) {
+      this.button(
+        300,
+        700,
+        120,
+        '<  Prev',
+        () => {
+          this.page = (this.page + pages - 1) % pages;
+          this.editor();
+        },
+        'plain',
+        26,
+      );
+      this.text(430, 700, `Page ${n(this.page + 1)} of ${n(pages)}`, muted, 12);
+      this.button(
+        560,
+        700,
+        120,
+        'Next  >',
+        () => {
+          this.page = (this.page + 1) % pages;
+          this.editor();
+        },
+        'plain',
+        26,
+      );
+    }
     const cols = 4;
     const tileW = 200,
       tileH = 66;
@@ -472,7 +544,7 @@ export class ComboScene extends Phaser.Scene {
       },
       deck.length ? 'primary' : 'plain',
     );
-    const starter = STARTERS[slot];
+    const starter = this.starters()[slot];
     const resetLabel = this.confirmReset
       ? 'Click again to reset'
       : starter
@@ -489,13 +561,13 @@ export class ComboScene extends Phaser.Scene {
           this.editor();
           return;
         }
-        memory.decks[slot] = starter ? [...starter] : [];
+        this.mem.decks[slot] = starter ? [...starter] : [];
         this.confirmReset = false;
         this.editor();
       },
       this.confirmReset ? 'warn' : 'plain',
     );
-    this.button(1070, 686, 360, 'Back to the playground', () => {
+    this.button(1070, 686, 360, this.homeLabel, () => {
       this.home();
     });
     this.message = this.text(
@@ -506,7 +578,7 @@ export class ComboScene extends Phaser.Scene {
       12,
     );
   }
-  private tile(x: number, y: number, w: number, h: number, id: string, deck: string[]) {
+  protected tile(x: number, y: number, w: number, h: number, id: string, deck: string[]) {
     const c = card(id);
     const count = deck.filter((d) => d === id).length;
     const bg = this.box(x, y, w, h, count ? 0x2f3f45 : 0x30283f, count ? 0x8ceac6 : 0x645373);
@@ -563,7 +635,7 @@ export class ComboScene extends Phaser.Scene {
       true,
     );
   }
-  private smallButton(x: number, y: number, s: string, fn: () => void, enabled: boolean) {
+  protected smallButton(x: number, y: number, s: string, fn: () => void, enabled: boolean) {
     const b = this.box(x, y, 24, 22, enabled ? 0x483958 : 0x2a2433, enabled ? 0xffcf77 : 0x463c52);
     this.text(x, y - 1, s, enabled ? gold : muted, 16);
     if (enabled)
@@ -572,40 +644,40 @@ export class ComboScene extends Phaser.Scene {
         fn();
       });
   }
-  private change(id: string, by: number) {
-    const deck = memory.decks[memory.slot] ?? [];
+  protected change(id: string, by: number) {
+    const deck = this.mem.decks[this.mem.slot] ?? [];
     if (by > 0) deck.push(id);
     else {
       const i = deck.lastIndexOf(id);
       if (i >= 0) deck.splice(i, 1);
     }
-    memory.decks[memory.slot] = deck;
+    this.mem.decks[this.mem.slot] = deck;
     this.preview = id;
     this.confirmReset = false;
     this.editor();
   }
 
   // ---- Starting play ---------------------------------------------------------------------------
-  private startDemo(i: number) {
+  protected startDemo(i: number) {
     this.choosing = undefined;
     this.start_ = { demo: i };
-    this.game_ = demoGame(i, memory.seed, 'Fortress').game;
+    this.game_ = demoGame(i, this.mem.seed, 'Fortress').game;
     this.duel();
   }
-  private startDuel(sameSeed = true) {
-    const deck = memory.decks[memory.slot] ?? [];
+  protected startDuel(sameSeed = true) {
+    const deck = this.mem.decks[this.mem.slot] ?? [];
     if (!deck.length) {
       playSfx('deny');
       this.editor();
       return;
     }
-    if (!sameSeed) memory.seed++;
+    if (!sameSeed) this.mem.seed++;
     this.choosing = undefined;
     this.start_ = {};
-    this.game_ = newGame({ seed: memory.seed, deck, rival: memory.rival, mode: memory.mode }).game;
+    this.game_ = newGame({ seed: this.mem.seed, deck, rival: this.mem.rival, mode: this.mem.mode }).game;
     this.duel();
   }
-  private rematch(fresh: boolean) {
+  protected rematch(fresh: boolean) {
     if (this.start_.demo !== undefined) {
       this.startDemo(this.start_.demo);
       return;
@@ -614,14 +686,14 @@ export class ComboScene extends Phaser.Scene {
   }
 
   // ---- The duel --------------------------------------------------------------------------------
-  private duel() {
+  protected duel() {
     const g = this.game_;
     if (!g) {
       this.home();
       return;
     }
     this.clear('duel');
-    const rival = RIVALS[g.rival];
+    const rival = rivalDef(g.rival);
     // Top bar.
     this.button(
       70,
@@ -640,7 +712,7 @@ export class ComboScene extends Phaser.Scene {
       this,
       290,
       24,
-      g.demo ? `Teaching hand · ${g.demo}` : `${memory.slot} vs ${g.rival} · ${energy} · Seed ${n(g.seed)}`,
+      g.demo ? `Teaching hand · ${g.demo}` : `${this.mem.slot} vs ${g.rival} · ${energy} · Seed ${n(g.seed)}`,
       { color: muted, fontSize: '12px' },
     ).setOrigin(0, 0.5);
     if (!g.demo)
@@ -650,7 +722,7 @@ export class ComboScene extends Phaser.Scene {
         150,
         g.mode === 'fixed' ? 'Switch to Ramp' : 'Switch to Fixed 3',
         () => {
-          memory.mode = g.mode === 'fixed' ? 'ramp' : 'fixed';
+          this.mem.mode = g.mode === 'fixed' ? 'ramp' : 'fixed';
           this.startDuel(true);
         },
         'plain',
@@ -660,9 +732,9 @@ export class ComboScene extends Phaser.Scene {
       810,
       24,
       170,
-      `Speed · ${SPEEDS[memory.speed] ?? ''}`,
+      `Speed · ${SPEEDS[this.mem.speed] ?? ''}`,
       () => {
-        memory.speed = (memory.speed + 1) % SPEEDS.length;
+        this.mem.speed = (this.mem.speed + 1) % SPEEDS.length;
         if (!this.busy) this.duel();
       },
       'plain',
@@ -672,9 +744,9 @@ export class ComboScene extends Phaser.Scene {
       980,
       24,
       150,
-      memory.breakdown ? 'Breakdown · on' : 'Breakdown · off',
+      this.mem.breakdown ? 'Breakdown · on' : 'Breakdown · off',
       () => {
-        memory.breakdown = !memory.breakdown;
+        this.mem.breakdown = !this.mem.breakdown;
         if (!this.busy) this.duel();
       },
       'plain',
@@ -753,7 +825,7 @@ export class ComboScene extends Phaser.Scene {
       30,
     );
     this.setEnergy(g.sides[0].energy, allocation(g.mode, g.round));
-    if (memory.breakdown) {
+    if (this.mem.breakdown) {
       this.box(1118, 560, 300, 236, 0x221d2e, 0x463c52);
       this.text(1118, 458, 'LAST PLAY', muted, 10);
       addText(this, 978, 474, this.breakdownLines().join('\n'), {
@@ -771,12 +843,12 @@ export class ComboScene extends Phaser.Scene {
       12,
       600,
     );
-    if (this.choosing !== undefined)
+    if (this.choosing !== undefined || this.aiming !== undefined)
       this.button(
         1118,
         690,
         200,
-        'Cancel Rummage  (Esc)',
+        `Cancel ${card(this.game_?.sides[0].hand.find((c) => c.uid === (this.choosing ?? this.aiming))?.id ?? 'rummage').name}  (Esc)`,
         () => {
           this.cancelChoice();
         },
@@ -787,37 +859,85 @@ export class ComboScene extends Phaser.Scene {
     this.handRow(g);
     if (g.over) this.result(g);
   }
-  private setGauges(s: Snapshot) {
+  protected setGauges(s: Snapshot) {
     if (!this.gauges) return;
     for (const k of [0, 1] as const) this.gauges[k].set(s.hp[k], s.shield[k], s.poison[k]);
   }
-  private setEnergy(e: number, base: number) {
+  protected setEnergy(e: number, base: number) {
     this.energyText.setText(`Energy ${n(e)}${e > base ? '  (+' + n(e - base) + ')' : ''}`);
   }
-  private powers(g: Game) {
+  protected powers(g: Game) {
     this.powerChips = [
       new Map<number, Phaser.GameObjects.Rectangle>(),
       new Map<number, Phaser.GameObjects.Rectangle>(),
     ];
-    for (const seat of [0, 1] as const) {
-      const ps = g.sides[seat].powers;
-      const y = seat === 0 ? 404 : 198;
-      ps.forEach((p, i) => {
-        const x = 18 + (i % 2) * 122;
-        const yy = y + Math.floor(i / 2) * 26;
-        const chip = this.add.rectangle(x + 58, yy, 116, 22, 0x3b2f52).setStrokeStyle(2, 0xc9a6ff);
-        const t = addText(this, x + 58, yy, card(p.id).name, { color: cream, fontSize: '12px' }).setOrigin(
-          0.5,
-        );
-        fitText(t, 110, 20, 8);
-        chip.setInteractive().on('pointerover', () => {
-          this.say(`${card(p.id).name}: ${card(p.id).text}`);
-        });
-        this.powerChips[seat].set(p.uid, chip);
+    for (const seat of [0, 1] as const)
+      g.sides[seat].powers.forEach((p, i) => {
+        const at = this.chipSpot(seat, i);
+        this.chip(g, seat, p, at.x, at.y, at.w);
       });
-    }
   }
-  private planRow(g: Game) {
+  /** Where Power chip number `i` of a side goes (centre and width). */
+  protected chipSpot(seat: 0 | 1, i: number) {
+    return { x: 18 + (i % 2) * 122 + 58, y: (seat === 0 ? 404 : 198) + Math.floor(i / 2) * 26, w: 116 };
+  }
+  /** One active Power: hover inspects it; while aiming a Jam or Sabotage, valid targets light up. */
+  protected chip(g: Game, seat: 0 | 1, p: Card, x: number, y: number, w: number) {
+    const silenced = p.silencedUntil !== undefined;
+    const twins = g.sides[seat].powers.filter((q) => q.id === p.id);
+    const label = card(p.id).name + (twins.length > 1 ? ` ${n(twins.indexOf(p) + 1)}` : '');
+    const aimed = this.aiming !== undefined && seat === 1;
+    const aimId = g.sides[0].hand.find((c) => c.uid === this.aiming)?.id ?? '';
+    const valid = aimed && targetsFor(g, 0, aimId).includes(p.uid);
+    const chip = this.add
+      .rectangle(x, y, w, 22, silenced ? 0x2a2433 : valid ? 0x5a4520 : 0x3b2f52)
+      .setStrokeStyle(valid ? 3 : 2, valid ? 0xffcf77 : silenced ? 0x645373 : 0xc9a6ff);
+    const t = addText(this, x, y, silenced ? label + ' (silenced)' : label, {
+      color: silenced ? muted : cream,
+      fontSize: '12px',
+    }).setOrigin(0.5);
+    fitText(t, w - 6, 20, 8);
+    if (valid) this.tweens.add({ targets: chip, alpha: 0.6, duration: 380, yoyo: true, repeat: -1 });
+    chip
+      .setInteractive({ useHandCursor: aimed })
+      .on('pointerover', () => {
+        if (aimed)
+          this.say(
+            valid ? `Target ${label}?` : `${label}: ${whyNot(g, 0, this.aiming ?? 0, p.uid) ?? ''}`,
+            !valid,
+          );
+        else this.say(this.powerInfo(g, seat, p));
+      })
+      .on('pointerdown', () => {
+        if (!aimed || this.aiming === undefined) return;
+        if (!valid) {
+          playSfx('deny');
+          this.say(`${label}: ${whyNot(g, 0, this.aiming, p.uid) ?? ''}`, true);
+          return;
+        }
+        const r = play(g, this.aiming, p.uid);
+        this.aiming = undefined;
+        this.apply(r.game, r.events, r.error);
+      });
+    this.powerChips[seat].set(p.uid, chip);
+  }
+  /** Exact timing and state of one Power, for inspection. */
+  protected powerInfo(g: Game, seat: 0 | 1, p: Card): string {
+    const c = card(p.id);
+    const whose = seat === 0 ? 'Yours' : "The rival's";
+    const timing = c.start
+      ? ' Fires at the start of its owner’s turns, never on the turn it entered.'
+      : c.triggers?.length
+        ? ' Triggers as it happens.'
+        : ' Always on while active.';
+    const quiet =
+      p.silencedUntil !== undefined
+        ? ` SILENCED: no effects until the end of ${seat === 0 ? 'your' : 'its'} next turn, then it comes back by itself.`
+        : '';
+    const now = c.start?.kind === 'turret' ? ` Owner's Charge now: ${n(g.sides[seat].charge)}.` : '';
+    return `${whose} ${c.name}: ${c.text}${timing}${now}${quiet}`;
+  }
+  protected planRow(g: Game) {
     this.planTiles = [];
     const x0 = 290;
     this.text(x0 + 6, 64, 'RIVAL PLAN', rose, 12).setOrigin(0, 0.5);
@@ -844,7 +964,7 @@ export class ComboScene extends Phaser.Scene {
       if (done) tile.setAlpha(0.4);
     });
   }
-  private handRow(g: Game) {
+  protected handRow(g: Game) {
     const hand = g.sides[0].hand;
     const span = 800;
     const step = hand.length > 1 ? Math.min(150, span / (hand.length - 1)) : 0;
@@ -860,12 +980,7 @@ export class ComboScene extends Phaser.Scene {
       );
       view.home = { x: x - 70, y: 468 };
       view.setDepth(10 + i);
-      const why = whyNot(
-        g,
-        0,
-        c.uid,
-        card(c.id).target ? hand.find((x2) => x2.uid !== c.uid)?.uid : undefined,
-      );
+      const why = whyNot(g, 0, c.uid, sampleTarget(g, c));
       const choosingThis = this.choosing !== undefined;
       view.setPlayable(choosingThis ? c.uid !== this.choosing : !why);
       if (c.temp) {
@@ -884,11 +999,11 @@ export class ComboScene extends Phaser.Scene {
     });
     if (!hand.length) this.text(470, 566, 'No cards in hand. End the turn when you are ready.', muted, 12);
   }
-  private say(s: string, warn = false) {
+  protected say(s: string, warn = false) {
     this.message.setText(s).setColor(warn ? rose : mint);
   }
 
-  private clickCard(c: Card, view: CardView) {
+  protected clickCard(c: Card, view: CardView) {
     const g = this.game_;
     if (!g || this.busy || g.over) return;
     if (this.choosing !== undefined) {
@@ -901,7 +1016,27 @@ export class ComboScene extends Phaser.Scene {
       this.apply(r.game, r.events, r.error);
       return;
     }
+    if (this.aiming !== undefined) {
+      if (c.uid === this.aiming) this.cancelChoice();
+      else this.say('Choose an enemy Power first (Esc cancels, no cost).', true);
+      return;
+    }
     const def = card(c.id);
+    if (def.target && def.target !== 'hand') {
+      const why = whyNot(g, 0, c.uid, sampleTarget(g, c));
+      if (why) {
+        playSfx('deny');
+        view.shake();
+        this.say(why, true);
+        return;
+      }
+      this.aiming = c.uid;
+      this.duel();
+      this.say(
+        `${def.name}: click a highlighted enemy Power (click ${def.name} again or Esc to cancel, no cost).`,
+      );
+      return;
+    }
     if (def.target) {
       const why = whyNot(g, 0, c.uid, g.sides[0].hand.find((x) => x.uid !== c.uid)?.uid);
       if (why) {
@@ -924,12 +1059,13 @@ export class ComboScene extends Phaser.Scene {
     }
     this.apply(r.game, r.events);
   }
-  private cancelChoice() {
+  protected cancelChoice() {
     this.choosing = undefined;
+    this.aiming = undefined;
     this.duel();
     this.say('Cancelled. Nothing was spent.');
   }
-  private endTurn() {
+  protected endTurn() {
     const g = this.game_;
     if (!g || this.busy || g.over || this.screen !== 'duel') return;
     if (this.choosing !== undefined) this.cancelChoice();
@@ -938,7 +1074,7 @@ export class ComboScene extends Phaser.Scene {
   }
 
   // ---- Playback -------------------------------------------------------------------------------
-  private apply(next: Game, events: GameEvent[], error?: string) {
+  protected apply(next: Game, events: GameEvent[], error?: string) {
     if (error) {
       playSfx('deny');
       this.say(error, true);
@@ -961,7 +1097,7 @@ export class ComboScene extends Phaser.Scene {
       this.duel();
       this.showCallouts();
     };
-    if (SPEED_SCALE[memory.speed] === 0 || !events.length) {
+    if (SPEED_SCALE[this.mem.speed] === 0 || !events.length) {
       for (const e of events) this.tally(e);
       this.summarise(events);
       finished();
@@ -988,7 +1124,7 @@ export class ComboScene extends Phaser.Scene {
       for (const o of this.children.list) if (o instanceof CardView) o.setAlpha(0.3);
     this.stepPlayback();
   }
-  private finish() {
+  protected finish() {
     const p = this.playing;
     if (!p) return;
     p.timer?.remove();
@@ -996,7 +1132,7 @@ export class ComboScene extends Phaser.Scene {
     this.summarise(p.events);
     p.done();
   }
-  private stepPlayback() {
+  protected stepPlayback() {
     const p = this.playing;
     if (!p) return;
     if (p.i >= p.events.length) {
@@ -1005,13 +1141,13 @@ export class ComboScene extends Phaser.Scene {
       return;
     }
     const e = p.events[p.i++] as GameEvent;
-    const ms = this.visual(e) * (SPEED_SCALE[memory.speed] ?? 1);
+    const ms = this.visual(e) * (SPEED_SCALE[this.mem.speed] ?? 1);
     p.timer = this.time.delayedCall(Math.max(16, ms), () => {
       this.stepPlayback();
     });
   }
   /** Draw one event and return how long it should hold the screen, in ms at normal speed. */
-  private visual(e: GameEvent): number {
+  protected visual(e: GameEvent): number {
     const gs = this.gauges;
     if (!gs) return 0;
     this.setGauges(e.after);
@@ -1171,9 +1307,72 @@ export class ComboScene extends Phaser.Scene {
         return 220;
       case 'skip':
         this.say(
-          `The rival skips ${card(e.card?.id ?? '').name} (${e.reason === 'energy' ? 'not enough energy' : 'no longer in hand'}).`,
+          `The rival skips ${card(e.card?.id ?? '').name} (${e.reason === 'energy' ? 'not enough energy' : e.reason === 'fizzle' ? 'its target is gone: it fizzles, nothing spent' : 'no longer in hand'}).`,
+          true,
         );
+        return 420;
+      case 'charge':
+        float('+' + n(e.amount ?? 0) + ' Charge', gold, (e.amount ?? 0) >= 6);
+        sfx('energy');
+        return 260;
+      case 'charge_spend':
+        if (e.amount) float('-' + n(e.amount) + ' Charge', gold);
+        return 160;
+      case 'charge_drain':
+        float(e.amount ? '-' + n(e.amount) + ' Charge' : 'no Charge', green);
+        this.say(`Loose Wire pulls ${n(e.amount ?? 0)} Charge from ${e.target === 1 ? 'the rival' : 'you'}.`);
+        sfx('shieldDown');
         return 300;
+      case 'strength':
+        float('+' + n(e.amount ?? 0) + ' Strength', rose);
+        sfx('power');
+        return 220;
+      case 'weakness':
+        float('+' + n(e.amount ?? 0) + ' Weakness', violet);
+        sfx('poison');
+        return 220;
+      case 'weakness_end':
+        this.say(`${e.target === 0 ? 'Your' : "The rival's"} Weakness wears off.`);
+        return 160;
+      case 'silence':
+      case 'sabotage':
+      case 'restore': {
+        const name = card(e.card?.id ?? '').name;
+        const chip = e.card ? this.powerChips[e.target].get(e.card.uid) : undefined;
+        if (chip) {
+          chip.setAlpha(e.kind === 'restore' ? 1 : 0.35);
+          this.tweens.add({ targets: chip, scaleX: 1.25, scaleY: 1.25, duration: 120, yoyo: true });
+        }
+        const whose = e.target === 0 ? 'Your' : "The rival's";
+        this.say(
+          e.kind === 'silence'
+            ? `${whose} ${name} is silenced until the end of its owner's next turn.`
+            : e.kind === 'sabotage'
+              ? `${whose} ${name} is shuffled back into its owner's draw pile.`
+              : `${whose} ${name} is active again.`,
+          e.kind !== 'restore' && e.target === 0,
+        );
+        sfx(e.kind === 'restore' ? 'power' : 'shieldDown');
+        return e.kind === 'restore' ? 260 : 420;
+      }
+      case 'wires': {
+        const t = gs[e.target].centre;
+        burst(this, t.x - 74, t.y - 14, { color: [0xffcf77, 0xfff0ce], count: 14, distance: 34 });
+        float(`+${n(e.amount ?? 0)} Loose Wires`, gold);
+        this.say(
+          e.target === 0
+            ? 'Dynamo shuffles 2 Loose Wires into YOUR draw pile. Each one drains 4 of the rival’s Charge.'
+            : 'Your Dynamo shuffles 2 Loose Wires into the rival’s draw pile.',
+          e.target === 0,
+        );
+        sfx('shuffle');
+        return 520;
+      }
+      case 'fizzle':
+        this.say('It fizzles: the target is gone.', true);
+        return 300;
+      case 'exhaust':
+        return 80;
       case 'turn_end':
         if (e.actor === 0) this.say('The rival plays its plan.');
         return e.actor === 0 ? 300 : 120;
@@ -1197,7 +1396,7 @@ export class ComboScene extends Phaser.Scene {
         return e.kind satisfies never;
     }
   }
-  private showPlayed(c: Card) {
+  protected showPlayed(c: Card) {
     this.shownCard?.destroy();
     const view = new CardView(this, 0, 0, { cardId: c.id, instanceId: c.uid }, definition(c.id, c.temp));
     const box = this.add.container(860, 316, [view]).setDepth(120);
@@ -1206,7 +1405,7 @@ export class ComboScene extends Phaser.Scene {
     this.tweens.add({ targets: box, alpha: 1, y: box.y - 10, duration: 140 });
     this.shownCard = box;
   }
-  private tally(e: GameEvent) {
+  protected tally(e: GameEvent) {
     const key = e.source?.uid;
     if (key === undefined || e.actor !== 0) return;
     let t = this.tallies.get(key);
@@ -1237,7 +1436,7 @@ export class ComboScene extends Phaser.Scene {
     else if (e.kind === 'lose_hp') t.lost += e.amount ?? 0;
   }
   /** "Living Armour · 4 hits · 12 damage", one line per card that did something. */
-  private lines(): string[] {
+  protected lines(): string[] {
     const out: string[] = [];
     for (const t of this.tallies.values()) {
       const parts: string[] = [];
@@ -1256,7 +1455,7 @@ export class ComboScene extends Phaser.Scene {
     }
     return out;
   }
-  private showCallouts() {
+  protected showCallouts() {
     this.calloutBox.removeAll(true);
     this.lines()
       .slice(-6)
@@ -1266,10 +1465,10 @@ export class ComboScene extends Phaser.Scene {
       });
     this.calloutBox.setDepth(130);
   }
-  private breakdownLines() {
+  protected breakdownLines() {
     return [...this.lastSummary, ...this.lines()];
   }
-  private summarise(events: GameEvent[]) {
+  protected summarise(events: GameEvent[]) {
     const mine = events.filter((e) => e.actor === 0);
     const dealt = events
       .filter((e) => e.kind === 'hit' && e.target === 1)
@@ -1285,7 +1484,7 @@ export class ComboScene extends Phaser.Scene {
   }
 
   // ---- The end of a match ----------------------------------------------------------------------
-  private result(g: Game) {
+  protected result(g: Game) {
     if (!g.over) return;
     const win = g.over.reason === 'ko' && g.over.winner === 0;
     const title =
@@ -1334,14 +1533,24 @@ export class ComboScene extends Phaser.Scene {
   }
 }
 
-function snapshot(g: Game): Snapshot {
+export function snapshot(g: Game): Snapshot {
   const [a, b] = g.sides;
   return {
     hp: [a.hp, b.hp],
     shield: [a.shield, b.shield],
     poison: [a.poison, b.poison],
     energy: [a.energy, b.energy],
+    charge: [a.charge, b.charge],
+    strength: [a.strength, b.strength],
+    weakness: [a.weakness, b.weakness],
   };
+}
+/** A legal target for checking whether a card could be played now. */
+export function sampleTarget(g: Game, c: Card): number | undefined {
+  const t = card(c.id).target;
+  if (t === 'hand') return g.sides[0].hand.find((x) => x.uid !== c.uid)?.uid;
+  if (t) return targetsFor(g, 0, c.id)[0];
+  return undefined;
 }
 
 export type { ComboCard };

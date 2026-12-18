@@ -7,12 +7,14 @@
 // its own consequences before the next one starts. See resolveAction.
 import {
   card,
-  RIVALS,
+  rivalDef,
   STARTERS,
   type Amount,
   type ComboCard,
   type Kind,
   type Op,
+  type PlanTerm,
+  type StartEffect,
   type TriggerOn,
 } from './cards';
 
@@ -24,6 +26,8 @@ export interface Card {
   id: string;
   /** A Mirror Ink copy: vanishes when played or when it leaves the hand. */
   temp?: true;
+  /** An active Power silenced by Jam until the end of its owner's turn number N (brief 007). */
+  silencedUntil?: number;
 }
 export interface Side {
   name: string;
@@ -40,6 +44,15 @@ export interface Side {
   powers: Card[];
   /** This side's own shuffle stream. */
   rng: number;
+  /** Brief 007. Charge persists until spent or drained. */
+  charge: number;
+  /** Persists: +1 per stack to each printed Attack hit. */
+  strength: number;
+  /** -1 per stack to each printed Attack hit, through the end of turn number `weakUntil`. */
+  weakness: number;
+  weakUntil: number;
+  /** Turns this side has started (silence and Weakness count in these). */
+  turns: number;
 }
 /** Counters and pending modifiers for the side whose turn it is. Reset each turn. */
 export interface TurnState {
@@ -60,6 +73,8 @@ export interface Game {
   turn: TurnState;
   /** The rival's committed plan for this round, in order. */
   plan: Card[];
+  /** Brief 007: the enemy Power each targeted plan card will hit (plan card uid to Power uid). */
+  planTargets: Record<number, number>;
   /** How many plan cards have been dealt with (played or skipped) this rival turn. */
   planDone: number;
   over: false | { winner: Seat | 'draw'; reason: 'ko' | 'timeout' };
@@ -99,6 +114,18 @@ export type EventKind =
   | 'discard'
   | 'vanish'
   | 'skip'
+  | 'charge'
+  | 'charge_spend'
+  | 'charge_drain'
+  | 'strength'
+  | 'weakness'
+  | 'weakness_end'
+  | 'silence'
+  | 'restore'
+  | 'sabotage'
+  | 'wires'
+  | 'exhaust'
+  | 'fizzle'
   | 'turn_end'
   | 'ko'
   | 'timeout';
@@ -108,6 +135,9 @@ export interface Snapshot {
   shield: [number, number];
   poison: [number, number];
   energy: [number, number];
+  charge: [number, number];
+  strength: [number, number];
+  weakness: [number, number];
 }
 /**
  * One thing that happened. `actor` caused it, `target` is the side it changed (owner and target
@@ -178,6 +208,11 @@ function side(name: string, hp: number, rng: number): Side {
     discard: [],
     powers: [],
     rng,
+    charge: 0,
+    strength: 0,
+    weakness: 0,
+    weakUntil: 0,
+    turns: 0,
   };
 }
 function cards(g: Game, ids: readonly string[]) {
@@ -187,7 +222,7 @@ function cards(g: Game, ids: readonly string[]) {
 /** A new match: both decks shuffled from the seed, round 1 dealt and the rival's plan committed. */
 export function newGame(config: Config): { game: Game; events: GameEvent[] } {
   const hp = config.maxHp ?? MAX_HP;
-  const rival = RIVALS[config.rival];
+  const rival = rivalDef(config.rival);
   if (!rival) throw new Error(`Unknown rival "${config.rival}".`);
   const g: Game = {
     seed: config.seed,
@@ -197,6 +232,7 @@ export function newGame(config: Config): { game: Game; events: GameEvent[] } {
     sides: [side('You', hp, config.seed * 7919 + 1), side(config.rival, hp, config.seed * 104729 + 2)],
     turn: freshTurn(0),
     plan: [],
+    planTargets: {},
     planDone: 0,
     over: false,
     nextUid: 1,
@@ -236,7 +272,9 @@ type Task =
   | { t: 'repeat'; ctx: Ctx; ops: Op[] }
   | { t: 'enter'; ctx: Ctx; card: Card }
   | { t: 'after_play'; ctx: Ctx; card: Card; kind: Kind }
-  | { t: 'finish'; ctx: Ctx; card: Card };
+  | { t: 'finish'; ctx: Ctx; card: Card }
+  /** A Power's start-of-turn effect (Generator, Dynamo, Auto Turret). */
+  | { t: 'start'; ctx: Ctx; effect: StartEffect };
 
 export class LoopError extends Error {
   constructor(
@@ -263,6 +301,9 @@ class Run {
         shield: [a.shield, b.shield],
         poison: [a.poison, b.poison],
         energy: [a.energy, b.energy],
+        charge: [a.charge, b.charge],
+        strength: [a.strength, b.strength],
+        weakness: [a.weakness, b.weakness],
       },
     };
     this.events.push(ev);
@@ -293,6 +334,17 @@ class Run {
 }
 
 const foe = (s: Seat): Seat => (s === 0 ? 1 : 0);
+/** Active Powers that are not silenced: only these have continuous, triggered or start effects. */
+export function live(s: Side): Card[] {
+  return s.powers.filter((p) => p.silencedUntil === undefined);
+}
+export function thorns(s: Side): number {
+  return live(s).reduce((t, p) => t + (card(p.id).thorns ?? 0), 0);
+}
+/** Shuffle cards into a pile at seeded random places, with the pile owner's own stream. */
+function insertRandom(s: Side, cards: Card[]) {
+  for (const c of cards) s.draw.splice(Math.floor(next(s) * (s.draw.length + 1)), 0, c);
+}
 const src = (c: Card | undefined) => (c ? { uid: c.uid, id: c.id } : undefined);
 
 function amount(g: Game, a: Amount, actor: Seat): number {
@@ -313,7 +365,7 @@ function triggers(
   except?: number,
 ) {
   const out: Task[] = [];
-  for (const p of r.g.sides[seat].powers) {
+  for (const p of live(r.g.sides[seat])) {
     if (p.uid === except) continue;
     for (const t of card(p.id).triggers ?? []) {
       if (t.on !== on) continue;
@@ -367,8 +419,11 @@ function run(r: Run, task: Task) {
       const target = g.sides[them];
       let dmg = task.amount;
       if (task.printed) {
-        // Additive bonuses first, then the multiplier (Aftershock, then Overcharge).
-        for (const p of me.powers) dmg += card(p.id).hitBonus ?? 0;
+        // Additive bonuses first (Aftershock, Strength), then Weakness (never below 0), then the
+        // multiplier (Overcharge). Triggered and Power damage is never modified.
+        for (const p of live(me)) dmg += card(p.id).hitBonus ?? 0;
+        dmg += me.strength;
+        dmg = Math.max(0, dmg - me.weakness);
         dmg *= ctx.mult ?? 1;
       }
       if (dmg <= 0) return;
@@ -380,11 +435,28 @@ function run(r: Run, task: Task) {
       if (g.over || dmg === blocked) return;
       const count = ++g.turn.hits[ctx.actor];
       triggers(r, ctx.actor, 'unblocked_hit', ev, { amount: dmg - blocked, count });
+      // Thorns answer each printed Attack hit that cost health, before the next hit, never other
+      // Thorns or Power damage. Pushed last, so it resolves first.
+      const spikes = task.printed ? thorns(target) : 0;
+      if (spikes > 0) {
+        const barb = live(target).find((p) => card(p.id).thorns) as Card;
+        const tev = r.emit({
+          kind: 'trigger',
+          actor: them,
+          target: them,
+          source: src(barb),
+          parent: ev.id,
+          amount: spikes,
+        });
+        r.push([
+          { t: 'hit', amount: spikes, printed: false, ctx: { actor: them, source: barb, parent: tev.id } },
+        ]);
+      }
       return;
     }
     case 'shield': {
       let gain = task.amount;
-      for (const p of me.powers) gain *= card(p.id).shieldTimes ?? 1;
+      for (const p of live(me)) gain *= card(p.id).shieldTimes ?? 1;
       if (gain <= 0) return;
       me.shield += gain;
       const ev = r.emit({ ...base, kind: 'shield_gain', target: ctx.actor, amount: gain });
@@ -405,10 +477,33 @@ function run(r: Run, task: Task) {
       r.emit({ ...base, kind: 'repeat', target: them });
       r.push(task.ops.map((o): Task => ({ t: 'op', op: o, ctx })));
       return;
-    case 'enter':
+    case 'enter': {
       me.powers.push(task.card);
-      r.emit({ ...base, kind: 'power_enter', target: ctx.actor, card: task.card });
+      const ev = r.emit({ ...base, kind: 'power_enter', target: ctx.actor, card: task.card });
+      // Only an actual play makes Wires; start triggers and restored Powers never do.
+      if (card(task.card.id).onEnter === 'wires') {
+        const wires: Card[] = [0, 1].map(() => ({ uid: g.nextUid++, id: 'loose_wire' }));
+        insertRandom(g.sides[them], wires);
+        r.emit({ ...base, kind: 'wires', target: them, amount: wires.length, parent: ev.id });
+      }
       return;
+    }
+    case 'start': {
+      const e = task.effect;
+      // Each start effect announces itself as its Power's trigger.
+      const tev = r.emit({ ...base, kind: 'trigger', target: ctx.actor, amount: e.amount });
+      const at = { ...base, parent: tev.id };
+      if (e.kind === 'energy') {
+        me.energy += e.amount;
+        r.emit({ ...at, kind: 'energy', target: ctx.actor, amount: e.amount });
+      } else if (e.kind === 'charge') {
+        let gain = e.amount;
+        for (const p of live(me)) gain *= card(p.id).chargeTimes ?? 1;
+        me.charge += gain;
+        r.emit({ ...at, kind: 'charge', target: ctx.actor, amount: gain });
+      } else r.push([{ t: 'hit', amount: me.charge, printed: false, ctx: { ...ctx, parent: tev.id } }]);
+      return;
+    }
     case 'after_play': {
       const ev = r.events.find((e) => e.kind === 'play' && e.id === ctx.parent);
       if (ev)
@@ -425,7 +520,8 @@ function run(r: Run, task: Task) {
     case 'finish': {
       const c = task.card;
       if (card(c.id).kind === 'power') return;
-      if (c.temp) r.emit({ ...base, kind: 'vanish', target: ctx.actor, card: c, reason: 'played' });
+      if (card(c.id).exhaust) r.emit({ ...base, kind: 'exhaust', target: ctx.actor, card: c });
+      else if (c.temp) r.emit({ ...base, kind: 'vanish', target: ctx.actor, card: c, reason: 'played' });
       else me.discard.push(c);
       return;
     }
@@ -544,6 +640,50 @@ function op(r: Run, o: Op, ctx: Ctx) {
       triggers(r, ctx.actor, 'deliberate_discard', ev, { amount: 1 });
       return;
     }
+    case 'discharge': {
+      const spent = me.charge;
+      me.charge = 0;
+      r.emit({ ...base, kind: 'charge_spend', target: ctx.actor, amount: spent });
+      r.push([{ t: 'hit', amount: spent * 2, printed, ctx }]);
+      return;
+    }
+    case 'drain_charge': {
+      const removed = Math.min(o.amount, g.sides[them].charge);
+      g.sides[them].charge -= removed;
+      r.emit({ ...base, kind: 'charge_drain', target: them, amount: removed });
+      return;
+    }
+    case 'strength':
+      me.strength += o.amount;
+      r.emit({ ...base, kind: 'strength', target: ctx.actor, amount: o.amount });
+      return;
+    case 'weaken': {
+      const t = g.sides[them];
+      t.weakness += o.amount;
+      // Through the end of the affected side's next turn; new stacks share one expiry.
+      t.weakUntil = t.turns + 1;
+      r.emit({ ...base, kind: 'weakness', target: them, amount: o.amount });
+      return;
+    }
+    case 'jam':
+    case 'sabotage': {
+      const t = g.sides[them];
+      const p = t.powers.find((x) => x.uid === ctx.chosen);
+      if (!p || (o.op === 'jam' && p.silencedUntil !== undefined)) {
+        r.emit({ ...base, kind: 'fizzle', target: them });
+        return;
+      }
+      if (o.op === 'jam') {
+        p.silencedUntil = t.turns + 1;
+        r.emit({ ...base, kind: 'silence', target: them, card: p });
+      } else {
+        t.powers = t.powers.filter((x) => x !== p);
+        const back: Card = { uid: p.uid, id: p.id };
+        insertRandom(t, [back]);
+        r.emit({ ...base, kind: 'sabotage', target: them, card: back });
+      }
+      return;
+    }
     default:
       return o satisfies never;
   }
@@ -580,12 +720,32 @@ export function whyNot(g: Game, seat: Seat, uid: number, chosen?: number): strin
   const def = card(c.id);
   if (def.cost > s.energy) return `Needs ${def.cost} energy (you have ${s.energy}).`;
   if (def.id === 'mirror_ink' && !g.turn.lastAttack) return 'Play an Attack first this turn.';
-  if (def.target) {
+  if (def.target === 'hand') {
     if (s.hand.length < 2) return 'Needs another card in hand to discard.';
     if (chosen === undefined) return 'Choose a card to discard.';
     if (chosen === uid || !s.hand.some((x) => x.uid === chosen)) return 'Choose another card in your hand.';
+  } else if (def.target) {
+    const ok = targetsFor(g, seat, def.id);
+    if (!ok.length)
+      return def.target === 'foe_power_live'
+        ? 'Needs an active, unsilenced enemy Power.'
+        : 'Needs an active enemy Power.';
+    if (chosen === undefined) return 'Choose an enemy Power.';
+    if (!ok.includes(chosen))
+      return g.sides[foe(seat)].powers.some((p) => p.uid === chosen)
+        ? 'That Power is already silenced.'
+        : 'Choose an active enemy Power.';
   }
   return undefined;
+}
+
+/** The enemy Powers a Jam or Sabotage played by `seat` may target now. */
+export function targetsFor(g: Game, seat: Seat, id: string): number[] {
+  const t = card(id).target;
+  const ps = g.sides[foe(seat)].powers;
+  if (t === 'foe_power') return ps.map((p) => p.uid);
+  if (t === 'foe_power_live') return live(g.sides[foe(seat)]).map((p) => p.uid);
+  return [];
 }
 
 export interface Result {
@@ -669,11 +829,18 @@ function playCard(r: Run, seat: Seat, uid: number, chosen?: number) {
 }
 
 // ---- Turns ----------------------------------------------------------------------------------
+/**
+ * The start of a side's turn, once, in this order (brief 007): shield resets (Iron Memory keeps
+ * half), energy is allocated plus each active Generator, each active Dynamo grants Charge (through
+ * active Amplifiers), then each active Auto Turret fires the current Charge. Activation order within
+ * each group. Lethal stops the rest. Nothing fires on the turn a Power is installed.
+ */
 function startTurn(r: Run, seat: Seat) {
   const g = r.g;
   const s = g.sides[seat];
   g.turn = freshTurn(seat);
-  const keep = s.powers.reduce((k, p) => Math.max(k, card(p.id).keepShield ?? 0), 0);
+  s.turns++;
+  const keep = live(s).reduce((k, p) => Math.max(k, card(p.id).keepShield ?? 0), 0);
   const kept = Math.floor(s.shield * keep);
   if (s.shield !== kept) {
     const lost = s.shield - kept;
@@ -688,7 +855,7 @@ function startTurn(r: Run, seat: Seat) {
     });
   }
   s.energy = allocation(g.mode, g.round);
-  r.emit({
+  const ev = r.emit({
     kind: 'turn_start',
     actor: seat,
     target: seat,
@@ -696,6 +863,15 @@ function startTurn(r: Run, seat: Seat) {
     parent: undefined,
     amount: s.energy,
   });
+  const tasks: Task[] = [];
+  for (const kind of ['energy', 'charge', 'turret'] as const)
+    for (const p of live(s)) {
+      const effect = card(p.id).start;
+      if (effect?.kind !== kind) continue;
+      tasks.push({ t: 'start', effect, ctx: { actor: seat, source: p, parent: ev.id } });
+    }
+  r.push(tasks);
+  r.drain();
 }
 
 function endTurn(r: Run, seat: Seat) {
@@ -739,6 +915,24 @@ function endTurn(r: Run, seat: Seat) {
     });
     ko(r);
   }
+  // Jam and Weakness last through the end of the affected side's next turn.
+  if (s.weakness > 0 && s.turns >= s.weakUntil) {
+    const had = s.weakness;
+    s.weakness = 0;
+    r.emit({
+      kind: 'weakness_end',
+      actor: seat,
+      target: seat,
+      source: undefined,
+      parent: undefined,
+      amount: had,
+    });
+  }
+  for (const p of s.powers)
+    if (p.silencedUntil !== undefined && s.turns >= p.silencedUntil) {
+      delete p.silencedUntil;
+      r.emit({ kind: 'restore', actor: seat, target: seat, source: src(p), parent: undefined, card: p });
+    }
   s.energy = 0;
   r.emit({ kind: 'turn_end', actor: seat, target: seat, source: undefined, parent: undefined });
   g.turn = freshTurn(foe(seat));
@@ -759,11 +953,13 @@ function startRound(r: Run) {
   r.emit({ kind: 'round', actor: 0, target: 0, source: undefined, parent: undefined, amount: g.round });
   // The rival draws and commits first, from its own cards and the public board.
   deal(r, 1);
-  g.plan = planRival(g);
+  const plan = planRival(g);
+  g.plan = plan.cards;
+  g.planTargets = plan.targets;
   g.planDone = 0;
   r.emit({ kind: 'plan', actor: 1, target: 1, source: undefined, parent: undefined, amount: g.plan.length });
   startTurn(r, 0);
-  deal(r, 0);
+  if (!g.over) deal(r, 0);
 }
 
 /** End the player's turn: cleanup and poison, the rival's whole turn, then the next round. */
@@ -779,7 +975,11 @@ export function endPlayerTurn(g0: Game): Result {
   return { game: g, events: r.events, steps: r.steps };
 }
 
-/** The rival plays its committed plan in order. No peeking, no replanning. */
+/**
+ * The rival plays its committed plan in order. No peeking, no replanning: a card it can no longer
+ * pay for is skipped (later affordable cards still play), and a card whose announced target is gone
+ * fizzles without spending anything.
+ */
 function rivalTurn(r: Run) {
   const g = r.g;
   startTurn(r, 1);
@@ -788,81 +988,206 @@ function rivalTurn(r: Run) {
     if (g.over) return;
     g.planDone++;
     const inHand = s.hand.some((x) => x.uid === c.uid);
-    const why = !inHand ? 'gone' : card(c.id).cost > s.energy ? 'energy' : undefined;
+    const target = g.planTargets[c.uid];
+    const why = !inHand
+      ? 'gone'
+      : card(c.id).cost > s.energy
+        ? 'energy'
+        : card(c.id).target && (target === undefined || !targetsFor(g, 1, c.id).includes(target))
+          ? 'fizzle'
+          : undefined;
     if (why) {
       r.emit({ kind: 'skip', actor: 1, target: 1, source: src(c), parent: undefined, card: c, reason: why });
       continue;
     }
-    playCard(r, 1, c.uid);
+    playCard(r, 1, c.uid, target);
     r.drain();
   }
 }
 
 // ---- The rival's plan -----------------------------------------------------------------------
+interface Step {
+  card: Card;
+  target?: number;
+}
 /** Every legal ordering of the rival's hand within its energy, duplicates collapsed. */
-function orderings(hand: Card[], energy: number): Card[][] {
-  const out: Card[][] = [[]];
+function orderings(g: Game, hand: Card[], energy: number): Step[][] {
+  const out: Step[][] = [[]];
   const seen = new Set<string>(['']);
-  const walk = (left: Card[], chosen: Card[], spent: number) => {
+  // Jam and Sabotage choose among distinct enemy Powers (the first eligible copy of each).
+  const choices = (c: Card): (number | undefined)[] => {
+    if (!card(c.id).target) return [undefined];
+    const byId = new Map<string, number>();
+    for (const uid of targetsFor(g, 1, c.id)) {
+      const id = g.sides[0].powers.find((p) => p.uid === uid)?.id ?? '';
+      if (!byId.has(id)) byId.set(id, uid);
+    }
+    return [...byId.values()];
+  };
+  const walk = (left: Card[], chosen: Step[], spent: number) => {
     const ids = new Set<string>();
     for (const c of left) {
       if (ids.has(c.id)) continue;
       ids.add(c.id);
       const cost = card(c.id).cost;
       if (spent + cost > energy) continue;
-      const nextChosen = [...chosen, c];
-      const key = nextChosen.map((x) => x.id).join();
-      if (!seen.has(key)) {
-        seen.add(key);
-        out.push(nextChosen);
+      for (const target of choices(c)) {
+        const step: Step = target === undefined ? { card: c } : { card: c, target };
+        const nextChosen = [...chosen, step];
+        const key = nextChosen.map((x) => `${x.card.id}>${String(x.target ?? '')}`).join();
+        if (!seen.has(key)) {
+          seen.add(key);
+          out.push(nextChosen);
+        }
+        walk(
+          left.filter((x) => x !== c),
+          nextChosen,
+          spent + cost,
+        );
       }
-      walk(
-        left.filter((x) => x !== c),
-        nextChosen,
-        spent + cost,
-      );
     }
   };
   walk(hand, [], 0);
   return out;
 }
 
+/** A copy for forecasting: hidden cards blanked (the player's) or put in a fixed order (the rival's). */
+function publicCopy(g: Game): Game {
+  const copy = structuredClone(g);
+  copy.sides[0].hand = [];
+  copy.sides[0].draw = [];
+  copy.sides[0].discard = [];
+  copy.sides[1].draw.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return copy;
+}
+
 /**
  * The rival's ordered plan: every legal ordering is played out on a copy of the public board
- * (the player's hand and piles are never read) and scored on its own consequences. Ties keep the
- * first found. A modest, deterministic opponent on ordinary card rules.
+ * (the player's hand and piles are never read, its own draw order is hidden) and scored on its
+ * consequences. Its energy is what the start of its turn will give it now (Generators included).
+ * Ties keep the first found. A modest, deterministic opponent on ordinary card rules.
  */
-export function planRival(g: Game): Card[] {
-  const energy = allocation(g.mode, g.round);
-  let best: Card[] = [];
+export function planRival(g: Game): { cards: Card[]; targets: Record<number, number> } {
+  const base = publicCopy({ ...g, plan: [], planTargets: {}, planDone: 0, over: false });
+  const probe = structuredClone(base);
+  startTurn(new Run(probe), 1);
+  const energy = probe.over ? 0 : probe.sides[1].energy;
+  const weights = rivalDef(g.rival)?.weights ?? {};
+  let best: Step[] = [];
   let bestScore = -Infinity;
-  for (const plan of orderings(g.sides[1].hand, energy)) {
-    const copy: Game = structuredClone({ ...g, plan, planDone: 0, over: false as const });
-    // Only public numbers matter to the rival's own turn; blank the player's private cards.
-    copy.sides[0].hand = [];
-    copy.sides[0].draw = [];
-    copy.sides[0].discard = [];
+  for (const plan of orderings(g, g.sides[1].hand, energy)) {
+    const copy = structuredClone(base);
+    copy.plan = plan.map((x) => x.card);
+    copy.planTargets = targetsOf(plan);
     const r = new Run(copy);
     rivalTurn(r);
-    const score = rivalScore(g, copy);
+    const score = rivalScore(base, copy, weights);
     if (score > bestScore + 1e-9) {
       bestScore = score;
       best = plan;
     }
   }
-  return best;
+  return { cards: best.map((x) => x.card), targets: targetsOf(best) };
 }
-function rivalScore(before: Game, after: Game) {
+function targetsOf(plan: Step[]): Record<number, number> {
+  const out: Record<number, number> = {};
+  for (const x of plan) if (x.target !== undefined) out[x.card.uid] = x.target;
+  return out;
+}
+
+/** How much a Power is worth keeping (rival planning and the study pilot). */
+export function powerValue(id: string): number {
+  const v: Record<string, number> = {
+    auto_turret: 9,
+    dynamo: 8,
+    amplifier: 6,
+    generator: 6,
+    living_armour: 7,
+    fortress: 7,
+    aftershock: 6,
+    barbed_guard: 5,
+  };
+  return v[id] ?? 5;
+}
+const liveValue = (s: Side) => live(s).reduce((a, p) => a + powerValue(p.id), 0);
+
+function rivalScore(before: Game, after: Game, weights: Partial<Record<PlanTerm, number>>) {
   const [p0, r0] = before.sides;
   const [p1, r1] = after.sides;
   if (p1.hp <= 0) return 10_000;
-  const dealt = p0.hp - p1.hp + (p0.shield - p1.shield) * 0.3;
-  const poison = (p1.poison - p0.poison) * 2.2;
-  const shield = Math.min(r1.shield, 24) * 0.7;
+  const w = (k: PlanTerm) => weights[k] ?? 1;
+  const dealt = (p0.hp - p1.hp + (p0.shield - p1.shield) * 0.3) * w('damage');
+  const poison = (p1.poison - p0.poison) * 2.2 * w('poison');
+  const shield = Math.min(r1.shield, 24) * 0.7 * w('shield');
   const healed = r1.hp - r0.hp;
   const cleanse = (r0.poison - r1.poison) * 1.5;
-  const powers = (r1.powers.length - r0.powers.length) * 7;
-  return dealt + poison + shield + healed + cleanse + powers + after.turn.plays * 0.01;
+  const powers = (r1.powers.length - r0.powers.length) * 7 * w('powers');
+  // Brief 007 terms; all zero against the brief 006 rivals.
+  const turrets = (s: Side) => live(s).filter((p) => card(p.id).start?.kind === 'turret').length;
+  const charge = (r1.charge - r0.charge) * (0.5 + 0.5 * turrets(r1)) * w('charge');
+  const drain = (p0.charge - p1.charge) * (1 + turrets(p1)) * w('drain');
+  const disrupt = (liveValue(p0) - liveValue(p1)) * w('disrupt');
+  const status = ((r1.strength - r0.strength) * 4 + (p1.weakness - p0.weakness) * 2.5) * w('status');
+  return (
+    dealt +
+    poison +
+    shield +
+    healed +
+    cleanse +
+    powers +
+    charge +
+    drain +
+    disrupt +
+    status +
+    after.turn.plays * 0.01
+  );
+}
+
+// ---- Forecasts ----------------------------------------------------------------------------------
+export interface Forecast {
+  /** Energy the side will have when its next turn starts, Generators included. */
+  energy: number;
+  generators: number;
+  chargeGain: number;
+  chargeAfter: number;
+  /** Each Turret shot: its uid and damage, then how much the current shield would block. */
+  shots: { uid: number; amount: number; blocked: number }[];
+  /** Health it would cost the other side, on today's shield. */
+  incoming: number;
+  /** The start alone would end the match. */
+  lethal: boolean;
+}
+/**
+ * What the start of \`seat\`'s next turn will do if nothing changes, from public state only. Runs on
+ * a copy: the real game and its randomness never move.
+ */
+export function forecast(g: Game, seat: Seat): Forecast {
+  const copy = publicCopy(g);
+  const s = copy.sides[seat];
+  const before = s.charge;
+  const r = new Run(copy);
+  // The round number the start will use.
+  if (seat === 0 && g.turn.seat === 0) copy.round++;
+  startTurn(r, seat);
+  const shots = r.events
+    .filter((e) => e.kind === 'hit' && e.actor === seat && e.source)
+    .map((e) => ({ uid: e.source?.uid ?? 0, amount: e.amount ?? 0, blocked: e.blocked ?? 0 }));
+  const gens = r.events.filter((e) => e.kind === 'energy' && e.actor === seat);
+  return {
+    energy: s.energy,
+    generators: gens.reduce((a, e) => a + (e.amount ?? 0), 0),
+    chargeGain: r.events
+      .filter((e) => e.kind === 'charge' && e.actor === seat)
+      .reduce((a, e) => a + (e.amount ?? 0), 0),
+    chargeAfter:
+      before +
+      r.events
+        .filter((e) => e.kind === 'charge' && e.actor === seat)
+        .reduce((a, e) => a + (e.amount ?? 0), 0),
+    shots,
+    incoming: shots.reduce((a, x) => a + x.amount - x.blocked, 0),
+    lethal: copy.over !== false,
+  };
 }
 
 // ---- Views and helpers for the screen --------------------------------------------------------
@@ -890,6 +1215,15 @@ export function planText(g: Game, c: Card): string {
     else if (o.op === 'cleanse') parts.push(`cleanse ${o.amount}`);
     else if (o.op === 'draw') parts.push(`draw ${o.amount}`);
     else if (o.op === 'break_shield') parts.push('breaks your shield');
+    else if (o.op === 'discharge')
+      parts.push(`${String(forecast(g, 1).chargeAfter * 2)}+ damage (2 × its Charge)`);
+    else if (o.op === 'drain_charge') parts.push(`removes up to ${String(o.amount)} of your Charge`);
+    else if (o.op === 'strength') parts.push(`+${String(o.amount)} Strength`);
+    else if (o.op === 'weaken') parts.push(`${String(o.amount)} Weakness`);
+    else if (o.op === 'jam' || o.op === 'sabotage') {
+      const t = g.sides[0].powers.find((p) => p.uid === g.planTargets[c.uid]);
+      parts.push(`${o.op === 'jam' ? 'silences' : 'shuffles away'} your ${t ? card(t.id).name : '(gone)'}`);
+    }
   }
   if (def.kind === 'power') parts.push(def.text);
   return parts.join(' · ');
