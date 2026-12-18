@@ -19,6 +19,8 @@ export interface Turn {
   replies: Reply[];
   /** The opponent's frozen public reveal, read by conditional practice cards (Brief 004). */
   seen?: string[];
+  /** Brief 005: how many draw cards the opponent actually activated (Ambush). */
+  foeDraws?: number;
 }
 export const seats = [0, 1] as const;
 export function other(a: 0 | 1) {
@@ -200,7 +202,7 @@ export function build(s: Board, t: Board, mine: Turn, theirs: Turn, actor: 0 | 1
       }
     }
     // Conditional practice cards add their bonus at their own place in the sequence.
-    const extra = condition(id, mine.seen);
+    const extra = condition(id, mine.seen, mine.foeDraws);
     damage += extra.damage;
     sum.shield += extra.shield;
     for (const r of theirs.replies)

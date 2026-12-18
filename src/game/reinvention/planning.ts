@@ -49,9 +49,10 @@ export const CONDITIONAL = new Set(practice.map((c) => c.id));
 /**
  * The bonus a practice card gains from the rival's frozen public reveal (Brief 004).
  * `seen` is that reveal: activated draws first, then the plan with '' for hidden slots.
- * `sources` are the revealed slots that triggered it.
+ * `sources` are the revealed slots that triggered it. Brief 005 (Intent) passes `foeDraws`, the
+ * number of draw cards the rival actually activated: Ambush then counts those, seen or not.
  */
-export function condition(id: string, seen: readonly string[] | undefined) {
+export function condition(id: string, seen: readonly string[] | undefined, foeDraws?: number) {
   const none = { damage: 0, shield: 0, sources: [] as number[] };
   if (!seen || !CONDITIONAL.has(id)) return none;
   const slots = seen.map((card, i) => ({ card, i })).filter((x) => x.card);
@@ -61,7 +62,7 @@ export function condition(id: string, seen: readonly string[] | undefined) {
   }
   if (id === 'ambush') {
     const draws = slots.filter((x) => drawCount(x.card) > 0).map((x) => x.i);
-    return { damage: 3 * draws.length, shield: 0, sources: draws };
+    return { damage: 3 * (foeDraws ?? draws.length), shield: 0, sources: draws };
   }
   let top = 0;
   for (const x of slots) top = Math.max(top, getCard(x.card).cost);
