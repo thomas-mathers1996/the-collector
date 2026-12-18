@@ -157,7 +157,7 @@ function samples(deck: string, rival: string, mode: EnergyMode, seed: number) {
   while (!g.over && (!wire || !jam)) {
     const me = g.sides[0];
     const w = me.hand.find((c) => c.id === 'loose_wire');
-    if (!wire && w && me.energy >= 1) {
+    if (!wire && w && me.energy >= 1 && g.sides[1].charge >= 2) {
       const pick = choose(g);
       wire = {
         label: label + String(g.round),
@@ -278,7 +278,7 @@ const wO = wires.filter((x) => outcome(x.without) === 'W').length;
 const better = wires.filter((x) => margin(x.withWire) > margin(x.without));
 const worse = wires.filter((x) => margin(x.withWire) < margin(x.without));
 console.log(
-  `\nMatched states (first affordable Wire in each duel that had one, ${String(wires.length)} states): played first then piloted, ${String(wW)} wins; held this turn while the pilot plays its best other line, ${String(wO)} wins. Playing it was better in ${String(better.length)}, worse in ${String(worse.length)}, the same in ${String(wires.length - better.length - worse.length)} (margin: win or loss, then health lead). The pilot itself chose the Wire first in ${String(wires.filter((x) => x.pilotPlaysWire).length)}.`,
+  `\nMatched states (first affordable Wire in each duel while the rival had 2+ Charge, ${String(wires.length)} states): played first then piloted, ${String(wW)} wins; held this turn while the pilot plays its best other line, ${String(wO)} wins. Playing it was better in ${String(better.length)}, worse in ${String(worse.length)}, the same in ${String(wires.length - better.length - worse.length)} (margin: win or loss, then health lead). The pilot itself chose the Wire first in ${String(wires.filter((x) => x.pilotPlaysWire).length)}.`,
 );
 const live4 = wires.filter((x) => x.rivalCharge >= 4);
 console.log(
@@ -286,8 +286,10 @@ console.log(
 );
 const show = (x: WireSample) =>
   `${x.label} (rival Charge ${String(x.rivalCharge)}): with Wire ${outcome(x.withWire)} round ${String(x.withWire.round)}, without ${outcome(x.without)} round ${String(x.without.round)}`;
-if (better[0]) console.log(`- Example where the Wire helped: ${show(better[0])}.`);
-if (worse[0]) console.log(`- Example where it hurt: ${show(worse[0])}.`);
+const helped = better.find((x) => outcome(x.withWire) === 'W' && outcome(x.without) === 'L') ?? better[0];
+const hurt = worse.find((x) => outcome(x.withWire) === 'L' && outcome(x.without) === 'W') ?? worse[0];
+if (helped) console.log(`- Example where the Wire helped: ${show(helped)}.`);
+if (hurt) console.log(`- Example where it hurt: ${show(hurt)}.`);
 
 // Jam and Sabotage.
 console.log('\n## Jam and Sabotage targets\n');
