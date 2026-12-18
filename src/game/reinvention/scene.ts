@@ -31,6 +31,7 @@ import {
 } from './whole';
 import { StackPanel } from '../practice/StackPanel';
 import { describeReactions, project, refundOn, refundUse } from '../practice/stackFeedback';
+import { IntentScene, INTENT_KEY } from './intentScene';
 
 export const KEY = 'stack-practice';
 const gold = '#ffcf77',
@@ -90,6 +91,8 @@ export class StackScene extends Phaser.Scene {
   }
   create(data: { from: string }) {
     this.from = data.from;
+    // Brief 005: the Enemy Intent screen lives beside this one (added once, never replaces it).
+    if (!this.game.scene.keys[INTENT_KEY]) this.scene.add(INTENT_KEY, IntentScene, false);
     this.menu();
     this.input.keyboard?.on('keydown-ESC', this.escape, this);
     this.events.once('shutdown', () => {
@@ -162,6 +165,16 @@ export class StackScene extends Phaser.Scene {
         ? 'Build a combination. Save energy for a response. Both sides strike together.'
         : 'Build a combination. See their plan. Change yours. Both sides strike together.',
       cream,
+    );
+    this.button(
+      985,
+      157,
+      220,
+      'Try Enemy Intent  >',
+      () => {
+        this.scene.start(INTENT_KEY, { from: KEY });
+      },
+      true,
     );
     const art = ['heavy_swing', 'stonewall', 'counterpoint', 'bitter_brew', 'echo_pulse'];
     art.forEach((id, i) => {
