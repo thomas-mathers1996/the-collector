@@ -4,7 +4,7 @@
 import Phaser from 'phaser';
 import type { CardDefinition } from '../../engine';
 import { CardView } from '../ui/CardView';
-import { addText, fitText } from '../ui/text';
+import { addText, fitText, setTextSize } from '../ui/text';
 import { PLAYER_PORTRAIT, TEXTURE_KEYS as tex } from '../scenes/keys';
 import { playSfx, type Sfx } from '../audio/sound';
 import { burst, rise } from '../ui/fx';
@@ -520,35 +520,33 @@ export class ComboScene extends Phaser.Scene {
     });
     this.add.circle(x - w / 2 + 16, y - 16, 11, 0x1b1726).setStrokeStyle(2, 0xffcf77);
     this.text(x - w / 2 + 16, y - 16, n(c.cost), gold, 12);
-    fitText(
-      addText(this, x - w / 2 + 32, y - 17, c.name, {
-        color: cream,
-        fontSize: '13px',
-        fontStyle: 'bold',
-      }).setOrigin(0, 0.5),
-      w - 64,
-      20,
-      8,
-    );
+    const name = addText(this, x - w / 2 + 32, y - 17, c.name, {
+      color: cream,
+      fontSize: '13px',
+      fontStyle: 'bold',
+    }).setOrigin(0, 0.5);
+    // A long name drops its bold, then steps down to the small face.
+    if (name.width > w - 92) name.setFontStyle('');
+    if (name.width > w - 92) setTextSize(name, 10);
     const kindName = c.kind === 'power' ? 'Power' : c.kind === 'attack' ? 'Attack' : 'Skill';
     fitText(
-      addText(this, x - w / 2 + 8, y + 10, kindName + ' · ' + c.text, {
+      addText(this, x - w / 2 + 8, y + 12, kindName + ' · ' + c.text, {
         color: c.kind === 'power' ? violet : c.kind === 'attack' ? rose : blue,
         fontSize: '10px',
-        wordWrap: { width: w - 84 },
+        wordWrap: { width: w - 16 },
         lineSpacing: 1,
       }).setOrigin(0, 0.5),
-      w - 80,
-      30,
+      w - 14,
+      38,
       8,
     );
     if (count) {
-      this.add.circle(x + w / 2 - 12, y - 18, 10, 0x2f6f62).setStrokeStyle(2, 0x8ceac6);
-      this.text(x + w / 2 - 12, y - 18, n(count), cream, 12);
+      this.add.circle(x + w / 2 - 4, y + h / 2 - 4, 11, 0x2f6f62).setStrokeStyle(2, 0x8ceac6);
+      this.text(x + w / 2 - 4, y + h / 2 - 4, '×' + n(count), cream, 10);
     }
     this.smallButton(
-      x + w / 2 - 50,
-      y + 16,
+      x + w / 2 - 42,
+      y - 17,
       '−',
       () => {
         this.change(id, -1);
@@ -556,8 +554,8 @@ export class ComboScene extends Phaser.Scene {
       count > 0,
     );
     this.smallButton(
-      x + w / 2 - 18,
-      y + 16,
+      x + w / 2 - 14,
+      y - 17,
       '+',
       () => {
         this.change(id, 1);
@@ -566,7 +564,7 @@ export class ComboScene extends Phaser.Scene {
     );
   }
   private smallButton(x: number, y: number, s: string, fn: () => void, enabled: boolean) {
-    const b = this.box(x, y, 26, 22, enabled ? 0x483958 : 0x2a2433, enabled ? 0xffcf77 : 0x463c52);
+    const b = this.box(x, y, 24, 22, enabled ? 0x483958 : 0x2a2433, enabled ? 0xffcf77 : 0x463c52);
     this.text(x, y - 1, s, enabled ? gold : muted, 16);
     if (enabled)
       b.setInteractive({ useHandCursor: true }).on('pointerdown', () => {
@@ -767,7 +765,7 @@ export class ComboScene extends Phaser.Scene {
     }
     this.message = this.text(
       600,
-      410,
+      426,
       g.demo ? (DEMOS.find((d) => d.title === g.demo)?.goal ?? '') : 'Click a card to play it now.',
       mint,
       12,
@@ -785,7 +783,7 @@ export class ComboScene extends Phaser.Scene {
         'warn',
         30,
       );
-    if (g.demo) this.text(600, 216, DEMOS.find((d) => d.title === g.demo)?.setup ?? '', violet, 10, 620);
+    if (g.demo) this.text(520, 218, DEMOS.find((d) => d.title === g.demo)?.setup ?? '', violet, 10, 480);
     this.handRow(g);
     if (g.over) this.result(g);
   }
@@ -951,7 +949,12 @@ export class ComboScene extends Phaser.Scene {
     this.lastSummary = [];
     this.busy = true;
     // Lock the hand at once: no stale or double input while the chain plays.
-    for (const o of this.children.list) if (o instanceof CardView) o.disableInput();
+    const played = events.find((e) => e.kind === 'play' && e.actor === 0)?.card?.uid;
+    for (const o of [...this.children.list])
+      if (o instanceof CardView) {
+        o.disableInput();
+        if (o.instance.instanceId === played && o.y > 400) o.destroy();
+      }
     const finished = () => {
       this.playing = undefined;
       this.busy = false;
@@ -1197,9 +1200,8 @@ export class ComboScene extends Phaser.Scene {
   private showPlayed(c: Card) {
     this.shownCard?.destroy();
     const view = new CardView(this, 0, 0, { cardId: c.id, instanceId: c.uid }, definition(c.id, c.temp));
-    view.setScale(0.8);
-    const box = this.add.container(860, 318, [view]).setDepth(120);
-    view.setPosition(-56, -78);
+    const box = this.add.container(860, 316, [view]).setDepth(120);
+    view.setPosition(-70, -98);
     box.setAlpha(0);
     this.tweens.add({ targets: box, alpha: 1, y: box.y - 10, duration: 140 });
     this.shownCard = box;
