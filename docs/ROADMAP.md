@@ -23,8 +23,9 @@ Baseline: `gpt/combat-reinvention` at `09ecbff` (draft PR #11, which also carrie
 | 3 | Do expensive cards create real choices before the duel ends? | 001 (exploratory only) | — | Not started |
 | 4 | Review stack interactions, including Shatter and Flicker. | [003](briefs/003-response-study.md) (responses: visibility and payoff) | Claude (study), GPT (review) | 003 Ready for review |
 | 5 | Review draw exposure and counterplay. | [004](briefs/004-adapt.md) (Adapt: see their plan, change yours) | Claude (build), GPT (review) | 004 Ready for review |
+| 7 | Is one planning phase against a visible enemy intent satisfying, and does timing matter? | [005](briefs/005-enemy-intent.md) (Enemy Intent, Whole vs Sequence) | Claude (build), GPT (review) | 005 Building |
 | 6 | Consider tournament integration only after combat works. | — | — | Not started |
 
-Ownership: `src/game/reinvention/scene.ts` moved from GPT to Claude on 2026-12-17, and `duel.ts`, `whole.ts` and `planning.ts` on 2026-12-18 for brief 004 (Tom). The rest of `src/game/reinvention/` stays with GPT.
+Ownership: `src/game/reinvention/scene.ts` moved from GPT to Claude on 2026-12-17, and `duel.ts`, `whole.ts` and `planning.ts` on 2026-12-18 for brief 004 (Tom), carried to `claude/enemy-intent` for brief 005. The rest of `src/game/reinvention/` stays with GPT.
 
 **Next decision (Tom, after GPT reviews briefs 002 to 004):** whether Adapt replaces reserve-and-react, and at what health.
